@@ -160,6 +160,14 @@ namespace BaGio12.Gameplay
             GUI.color = previous;
         }
 
+        // Bo góc; border > 0 chỉ vẽ viền. Dùng cho khung điện thoại Đêm 2-3 (#166).
+        public static void Round(Rect r, Color color, float radius, float border = 0)
+        {
+            if (layerAlpha * color.a <= .002f) return;
+            float k = Scale;
+            GUI.DrawTexture(S(r), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, Fade(color, layerAlpha), border * k, radius * k);
+        }
+
         static void Texture(Rect r, Texture2D texture, Color color)
         {
             if (layerAlpha * color.a <= .002f) return;
