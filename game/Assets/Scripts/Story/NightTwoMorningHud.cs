@@ -83,7 +83,7 @@ namespace BaGio12.Story
             if (id == "ended") { DrawEnded(); return; }
             if (id == "") { DrawPlay(); return; }
             float age = Now - screenAt, rise = HudKit.Reveal(age, .04f, .26f);
-            HudKit.Backdrop(.97f * HudKit.OutCubic(Mathf.Clamp01(age / .2f)));
+            ScreenBackdrop(HudKit.OutCubic(Mathf.Clamp01(age / .2f)));
             HudKit.Push(rise, 0, 14 * (1 - rise));
             if (page != "") DrawPage();
             else if (story.player.ActivePhone == 1 && State.stage >= MorningStage.Evening) DrawNganEvening();
@@ -196,11 +196,29 @@ namespace BaGio12.Story
             HudKit.Footer("N", "Đóng sổ tay", "Esc", "Đóng");
         }
 
+        // #166: máy ở Đêm 2-3 nằm trong khung điện thoại trên nền cảnh làm mờ, như máy Ngân ở Đêm 1,
+        // thay cho chữ trên nền đen toàn màn hình. Nội dung nằm trong màn hình máy, lựa chọn trả lời ở bên phải khung.
+        // Máy gần giữa màn hình như Đêm 1, nhưng chừa chỗ bên phải cho lựa chọn trả lời.
+        public static Rect PhoneScreen => new Rect(Mathf.Max(HudKit.Margin, HudKit.Width * .5f - 470), 50, 470, 890);
+        const float PhonePad = 28, Bezel = 18, TabBodyTop = 290;
+
+        void ScreenBackdrop(float shown)
+        {
+            if (page != "" || story.player.ActivePhone == 0) { HudKit.Backdrop(.97f * shown); return; }
+            HudKit.Backdrop(.62f * shown);
+            var s = PhoneScreen;
+            var body = new Rect(s.x - Bezel, s.y - Bezel, s.width + 2 * Bezel, s.height + 2 * Bezel);
+            HudKit.Round(body, new Color(.012f, .012f, .014f, shown), 64);
+            HudKit.Round(body, HudKit.Fade(HudKit.Paper, .22f * shown), 64, 2);
+            HudKit.Round(s, new Color(.055f, .052f, .05f, shown), 48);
+            HudKit.Round(new Rect(s.center.x - 36, s.y - 11, 72, 5), HudKit.Fade(HudKit.Paper, .18f * shown), 2.5f);
+            HudKit.Round(new Rect(s.center.x - 70, s.yMax - 18, 140, 5), HudKit.Fade(HudKit.Paper, .45f * shown), 2.5f);
+        }
+
         static void PhoneLayout(out float left, out float listWidth, out float choiceX, out float choiceWidth)
         {
-            left = HudKit.Margin;
-            float inner = HudKit.Width - 2 * HudKit.Margin;
-            listWidth = Mathf.Min(1040, inner * .56f); choiceX = left + listWidth + 80; choiceWidth = HudKit.Width - HudKit.Margin - choiceX;
+            left = PhoneScreen.x + PhonePad; listWidth = PhoneScreen.width - 2 * PhonePad;
+            choiceX = PhoneScreen.xMax + Bezel + 80; choiceWidth = Mathf.Min(900, HudKit.Width - HudKit.Margin - choiceX);
         }
 
         void DrawOwnPhone()
@@ -208,12 +226,14 @@ namespace BaGio12.Story
             PhoneLayout(out float left, out float listWidth, out _, out _);
             HudKit.Heading(left, 70, story.State.clock, "Máy của bạn", listWidth);
             CloseAction("Cất máy");
-            HudKit.Label(new Rect(left, 214, listWidth, 30), "Sức khỏe   ·   Bước chân theo từng quãng hai phút, ngày 25/11", 20, HudKit.Fade(HudKit.Warm, .7f));
+            const string health = "Sức khỏe   ·   Bước chân theo từng quãng hai phút, ngày 25/11";
+            float healthHeight = HudKit.TextHeight(health, 20, listWidth), listTop = 214 + healthHeight + 16;
+            HudKit.Label(new Rect(left, 214, listWidth, healthHeight + 4), health, 20, HudKit.Fade(HudKit.Warm, .7f));
             string steps = story.State.night1_slept
                 ? "02:40   38 bước\n02:42   42\n02:44   33\n02:46   37\n02:48   28\n02:50   35\n02:52 đến 03:04   0 đến 2 bước mỗi quãng\n03:06   41\n03:08   39\n03:10   33\n03:12   32\n03:14   27\n03:16 đến 03:28   0 đến 2 bước mỗi quãng\n03:30   32\n03:32   34\n03:34   25"
                 : "02:40   3 bước\n02:46   5\n02:52   2\n03:06   4\n03:14   3\n03:24   5\n03:32   2";
             float total = HudKit.TextHeight(steps, 25, listWidth - 20);
-            scroll = HudKit.BeginScroll(new Rect(left, 256, listWidth, HudKit.Height - 256 - 180), scroll, listWidth - 20, total);
+            scroll = HudKit.BeginScroll(new Rect(left, listTop, listWidth, PhoneScreen.yMax - listTop - 30), scroll, listWidth - 20, total);
             HudKit.Label(new Rect(0, 0, listWidth - 20, total + 4), steps, 25, HudKit.Fade(HudKit.Paper, .9f));
             HudKit.EndScroll();
             if (story.State.hasNganPhone) HudKit.Footer("1", "Máy Ngân", "Esc", "Cất máy");
