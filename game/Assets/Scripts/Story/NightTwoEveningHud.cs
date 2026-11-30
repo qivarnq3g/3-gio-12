@@ -19,10 +19,8 @@ namespace BaGio12.Story
             {
                 switch (State.stage)
                 {
-                    case MorningStage.Evening: return "21:00. Đói. Xe ở nhà xe, đi mua cơm. Máy Ngân (1) còn nhiều thứ để xem.";
-                    case MorningStage.ToRice: return "Chạy ra quán cơm. Tới điểm dừng thì xuống xe.";
-                    case MorningStage.RiceShop: return State.hasRice ? "Bật máy ở xe, về nhà trọ." : riceShop == null ? MissingEveningAssets : "Mua cơm ở quán.";
-                    case MorningStage.RiceReturn: return "Chạy về nhà trọ.";
+                    case MorningStage.Evening: return "Bạn xuống nhà xe và lên xe máy để đến quán cơm. Bạn vẫn có thể xem máy Ngân (1).";
+                    case MorningStage.RiceShop: return State.hasRice ? "Bạn lên xe trước quán cơm để về nhà trọ." : riceCounter == null ? MissingEveningAssets : "Bạn vào quán cơm và mua một phần cơm ở tủ kính.";
                     case MorningStage.Home: return "Ăn tối. Khi xong, ra nệm chọn đi ngủ hay thức canh.";
                     case MorningStage.Vigil: return "Thức canh. Đứng yên lâu là ngủ gật.";
                     default: return "Hết đêm 2.";

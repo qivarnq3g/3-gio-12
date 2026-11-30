@@ -55,18 +55,14 @@ public static class NightThreeRegression
         Check(!night.BeginThree() && story.State.prologue_beaten==2 && story.observers.All(x=>!x.enabled),"handoff/observer isolation");
         Check(night.Third.odometer==(firstSlept?12426:12415)+(secondSlept?11:0),"overnight odometer branch");
     }
-    static void Drive()
-    {
-        for(int i=0;i<2000 && night.Third.routeMetres<FixedRouteRide.Length;i++)night.ThreeRideTick(true,false,.1f);
-        Check(night.ThreeDismount(),"gas route arrival");
-    }
     static void MorningTrip()
     {
         Check(night.StopThreeAlarm(),"wake");Check(!night.ThreeMount(),"remote mount");
-        story.player.Teleport(NightTwoMorning.Parking);Check(night.ThreeMount() && !night.ThreeDismount(),"mount/premature exit");
-        night.ThreeRideTick(true,false,.1f);var mid=story.CaptureSave();float metres=night.Third.routeMetres;
-        Check(NightSaveData.Valid(mid) && story.ApplySave(mid) && night.Third.riding && story.player.ExternalUI && night.Third.routeMetres==metres,"mid-ride reload");
-        Drive();Check(!night.ThreeMount(),"left without fuel");Check(night.RefuelThree() && night.ThreeMount(),"refuel/return");Drive();
+        NightTwoSceneFixtures.TakeBikeTrip(story, NightTwoMorning.Parking, NightTwoMorning.ThreeGas, "07:00", "07:10");
+        Check(night.Third.stage==NightThreeStage.GasStation && !night.ThreeMount(),"left without fuel");
+        Check(night.RefuelThree(),"refuel");
+        NightTwoSceneFixtures.TakeBikeTrip(story, NightTwoMorning.ThreeGas, NightTwoMorning.Parking, "07:10", "07:20");
+        Check(night.Third.stage==NightThreeStage.MorningRoom,"gas return");
         Check(!night.ThreeNap(),"remote/no alarm nap accepted");
         story.player.Teleport(NightTwoMorning.Room);Check(!night.ThreeNap(),"nap without 13:00 alarm");
         story.player.SetPhone(1);Check(!night.OpenThreePhoneTab("profile"),"profile revealed before evening");
@@ -116,7 +112,7 @@ public static class NightThreeRegression
                 Check(!night.SendThreePhoto(night.Third.photos[0].id),"wrong photo verified");
                 story.player.SetPhone(1);Check(!night.SendThreePhoto(night.Third.photos[1].id),"Ngân phone sends own photo");
                 story.player.SetPhone(2);Check(night.SendThreePhoto(night.Third.photos[1].id),"proof send");
-                var bad=story.CaptureSave();bad.state.nightThree.speed=float.NaN;
+                var bad=story.CaptureSave();bad.state.nightThree.odometer=float.NaN;
                 Check(!NightSaveData.Valid(bad) && !story.ApplySave(bad) && night.Third.sentCasePhoto,"invalid snapshot mutated state");
                 Check(persistence.Flush(),"save sent photo");
                 Check(night.OpenThreePhoneTab("photos"),"own gallery tab");
