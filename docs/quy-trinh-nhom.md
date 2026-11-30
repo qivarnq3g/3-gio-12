@@ -2,7 +2,7 @@
 
 Nhóm "3 GIỜ 12", đồ án thực tế Công nghệ phần mềm, Trường Đại học Giao thông vận tải Thành phố Hồ Chí Minh (UTH).
 
-Tài liệu gồm sáu phần theo rubric chấm quy trình nhóm. Quy ước kỹ thuật (đặt tên nhánh, commit, pull request) nằm ở [CONTRIBUTING.md](../CONTRIBUTING.md); tài liệu này không chép lại mà chỉ nói ai làm gì, theo dõi thế nào và xử lý khi có vướng mắc. Mọi điều ở đây có hiệu lực khi cả nhóm đã đồng ý trong một buổi họp và biên bản buổi đó ghi lại.
+Tài liệu gồm sáu phần theo rubric chấm quy trình nhóm. Quy ước kỹ thuật (đặt tên nhánh, commit, pull request) nằm ở [CONTRIBUTING.md](../CONTRIBUTING.md); tài liệu này không chép lại mà chỉ nói ai làm gì, theo dõi thế nào và xử lý khi có vướng mắc. Mọi điều ở đây có hiệu lực khi cả nhóm đã duyệt pull request đưa tài liệu vào repo (mục Thông qua).
 
 ## 1. Phân công công việc
 
@@ -19,7 +19,7 @@ Tài liệu gồm sáu phần theo rubric chấm quy trình nhóm. Quy ước k�
 |---|---|---|
 | Quang (nhóm trưởng) | Kịch bản đêm 1-3, bối cảnh 3D, máy chủ và web, kiến trúc hệ thống, quy trình nhóm, kế hoạch khởi nghiệp | Gameplay, kiểm thử |
 | Phúc | Gameplay Unity, ghép màn chơi, lược đồ lớp phần game | Kịch bản (đọc để dựng màn), điện thoại trong game |
-| Tiên | Model nhân vật và đồ vật, đưa model vào Unity, biên bản họp | Bối cảnh 3D |
+| Tiên | Model nhân vật và đồ vật, đưa model vào Unity | Bối cảnh 3D |
 | Thắng | Điện thoại trong game, trang quản trị, website câu đố, use case, kiểm thử, tổ chức chơi thử | Máy chủ và web |
 
 Chi tiết từng việc nằm trong 35 issue trên bảng việc, chia theo bốn mốc ở mục 2.2.
@@ -29,7 +29,7 @@ Chi tiết từng việc nằm trong 35 issue trên bảng việc, chia theo b�
 Số issue mỗi người nhận khác nhau vì độ lớn mỗi issue khác nhau. Để công bằng, nhóm cân bằng theo công sức, không theo số issue:
 
 - Khi tạo issue, người tạo ghi ước lượng số buổi làm (một buổi khoảng 3 giờ) vào phần mô tả.
-- Cuối mỗi mốc, nhóm trưởng cộng số buổi ước lượng của mỗi người và đưa ra buổi họp. Nếu một người gánh hơn người ít nhất từ 1,5 lần trở lên, nhóm chuyển bớt việc ở mốc sau.
+- Cuối mỗi mốc, nhóm trưởng cộng số buổi ước lượng của mỗi người và đăng kết quả trong issue của mốc. Nếu một người gánh hơn người ít nhất từ 1,5 lần trở lên, nhóm chuyển bớt việc ở mốc sau.
 - Ai xong sớm thì tự nhận issue chưa có người ở cột Cần làm, hoặc hỏi người đang quá tải để nhận bớt.
 
 ## 2. Quản lý và kiểm soát
@@ -41,9 +41,9 @@ Số issue mỗi người nhận khác nhau vì độ lớn mỗi issue khác nh
 | GitHub Issues và bảng việc (GitHub Projects) | Giao việc, theo dõi trạng thái: Cần làm, Đang làm, Đang duyệt, Xong |
 | Pull request | Đưa thay đổi vào `main`, mỗi pull request có ít nhất một người khác duyệt |
 | Mốc (milestone) trên GitHub | Gom issue theo hạn nộp |
-| `docs/bien-ban/` | Biên bản họp tuần |
+| Bình luận có gắn tên (@) trong issue và pull request | Nhắc việc, giao hạn, báo vướng; người được gắn tên nhận thông báo qua email |
 | Drive của nhóm | File gốc nặng (`.blend`, `.psd`, ảnh AI gốc) |
-| Nhóm Zalo | Trao đổi nhanh; quyết định phải ghi lại vào issue hoặc biên bản (mục 4.3) |
+| Nhóm Zalo | Trao đổi nhanh; quyết định phải ghi lại vào issue (mục 4.3) |
 
 ### 2.2. Mốc và hạn nội bộ
 
@@ -56,11 +56,15 @@ Hạn nội bộ sớm hơn hạn nộp trên Moodle ít nhất một ngày đ�
 | M3 - Bản chơi được đêm 1-3 | 29/11/2026 | Không có bài nộp | Đêm 1-3 chơi được, máy chủ và trang quản trị chạy, chơi thử kín lần 1 |
 | M4 - Nộp cuối kỳ | 02/12/2026 | 03/12/2026 09:07 | Bản đóng gói, máy chủ đã triển khai, báo cáo, slide |
 
-### 2.3. Họp tuần
+### 2.3. Điều phối trên GitHub
 
-- Mỗi tuần một buổi, gặp trực tiếp hoặc Google Meet, khoảng 45 phút. Lịch cố định chốt ở buổi họp đầu tiên.
-- Thứ tự: mỗi người nói đã làm gì, sẽ làm gì, đang vướng gì (mỗi người tối đa 5 phút); xem bảng việc theo mốc; chốt các quyết định đang treo; giao việc tuần sau.
-- Tiên ghi biên bản theo mẫu `docs/bien-ban/_mau.md`, mở pull request trong ngày họp. Tiên vắng thì người họp tiếp theo trong danh sách Phúc, Thắng, Quang ghi thay.
+Nhóm không họp định kỳ. Việc điều phối diễn ra trên GitHub, nơi mỗi lời nhắc, câu trả lời và quyết định đều có người viết và thời điểm:
+
+- Nhóm trưởng rà hoạt động của từng người (commit, pull request, bình luận) và nhắc việc bằng bình luận gắn tên người nhận ngay trong issue hoặc pull request liên quan, kèm hạn có ngày giờ và điều cần báo lại.
+- Giao việc mới, chuyển việc sang người khác hay đổi hạn đều ghi trong issue và gắn tên người nhận, vì chỉ gán người vào issue thì chưa chắc người đó nhận được thông báo.
+- Người nhận trả lời trong cùng issue: đã làm tới đâu, vướng gì, hạn mới nếu không kịp.
+- Ở giai đoạn nước rút trước hạn nộp, lịch có giờ cho từng việc nằm trong một issue ghim đầu danh sách issue.
+- Trao đổi qua Zalo mà dẫn tới quyết định thì chép tóm tắt vào issue (mục 4.3).
 
 ### 2.4. Kiểm soát tiến độ và chất lượng
 
@@ -79,22 +83,21 @@ Hạn nội bộ sớm hơn hạn nộp trên Moodle ít nhất một ngày đ�
 | Cách làm bên trong một issue | Người nhận issue | Không |
 | Thay đổi ảnh hưởng mảng của người khác (giao diện giữa các phần, hợp đồng API, tên biến dùng chung) | Người đề xuất | Người phụ trách mảng bị ảnh hưởng, qua duyệt pull request |
 | Cốt truyện, nhân vật, kết thúc | Quang (phụ trách kịch bản) | Cả nhóm xem; ai thấy vô lý hay khó dựng thì nêu trong issue |
-| Phạm vi đồ án, công nghệ chính, phân công lại | Cả nhóm trong buổi họp | Đa số |
+| Phạm vi đồ án, công nghệ chính, phân công lại | Cả nhóm, trong issue | Đa số |
 | Nội dung nộp lên Moodle | Cả nhóm | Mọi người đã đọc bản cuối |
 
 ### 3.2. Cách ra quyết định khi chưa thống nhất
 
 1. Người nêu vấn đề mở issue (hoặc bình luận vào issue sẵn có), ghi rõ vấn đề, các phương án và phương án mình đề xuất.
 2. Mọi người góp ý trong issue trong vòng 24 giờ. Im lặng sau 24 giờ được hiểu là không phản đối.
-3. Còn bất đồng thì đưa ra buổi họp gần nhất; nếu gấp thì gọi họp ngắn qua Meet.
-4. Họp vẫn chưa thống nhất thì biểu quyết, đa số thắng. Hòa phiếu thì nhóm trưởng quyết.
-5. Quyết định được ghi vào issue và biên bản, kèm lý do.
+3. Còn bất đồng thì mỗi người nêu lựa chọn của mình trong issue; đa số thắng. Hòa phiếu thì nhóm trưởng quyết.
+4. Quyết định được ghi vào issue, kèm lý do.
 
 Vấn đề về yêu cầu đồ án hay cách chấm thì không biểu quyết: nhóm trưởng hỏi giảng viên và ghi câu trả lời vào issue.
 
 ### 3.3. Xử lý khi bị vướng
 
-- Bị vướng quá nửa buổi làm thì bình luận vào issue: đang vướng gì, đã thử gì. Không chờ tới buổi họp.
+- Bị vướng quá nửa buổi làm thì bình luận vào issue: đang vướng gì, đã thử gì, và gắn tên người hỗ trợ mảng.
 - Người hỗ trợ mảng (mục 1.2) trả lời trong vòng 24 giờ.
 - Vướng có nguy cơ trễ mốc thì báo nhóm trưởng ngay để chuyển việc hoặc cắt phạm vi.
 
@@ -104,7 +107,7 @@ Vấn đề về yêu cầu đồ án hay cách chấm thì không biểu quyế
 
 | Nguồn | Người theo dõi | Cách xử lý |
 |---|---|---|
-| Moodle học phần (hạn nộp, yêu cầu, thông báo) | Quang, kiểm mỗi tuần trước buổi họp | Hạn hay yêu cầu thay đổi thì sửa mốc trên GitHub và báo cả nhóm |
+| Moodle học phần (hạn nộp, yêu cầu, thông báo) | Quang, kiểm mỗi tuần | Hạn hay yêu cầu thay đổi thì sửa mốc trên GitHub và báo cả nhóm |
 | Đề cương và rubric chấm | Quang | Tóm phần liên quan vào issue của bài nộp |
 | Tài liệu kỹ thuật (Unity, ASP.NET Core, PostgreSQL, React) | Người làm mảng đó | Ghi đường dẫn tài liệu đã dùng vào pull request |
 | Asset lấy từ bên ngoài (model, âm thanh, phông chữ) | Người đưa asset vào | Ghi nguồn và giấy phép vào `game/Assets/Art/_Source/NGUON.md` |
@@ -130,7 +133,7 @@ Chi tiết dùng trong game hay báo cáo mà dựa vào thông tin bên ngoài 
 
 ### 5.2. Tăng cường tham gia
 
-- Mỗi buổi họp, mỗi người đều báo cáo; ai chưa nói thì người chủ trì hỏi.
+- Mỗi người báo tiến độ ngay trong issue của mình; quá hạn mà chưa báo thì nhóm trưởng gắn tên hỏi trong issue đó.
 - Người duyệt pull request được xoay vòng để ai cũng đọc được phần của người khác, không chỉ nhóm trưởng duyệt.
 - Mỗi người chơi thử đêm mới nhất ít nhất một lần mỗi mốc và góp ý bằng issue.
 - Phần thuyết trình cuối kỳ chia đều, mỗi người trình bày phần mình làm.
@@ -141,12 +144,12 @@ Mỗi thành viên cam kết:
 
 - Trả lời tin nhắn nhóm trong vòng 24 giờ, kể cả chỉ để báo "đã đọc, tối mai làm".
 - Báo trước ít nhất một ngày nếu không kịp hạn một issue, kèm hạn mới đề xuất.
-- Đi họp tuần; vắng thì báo trước và gửi phần báo cáo của mình vào nhóm trước giờ họp.
+- Trả lời bình luận gắn tên mình trên GitHub trước hạn ghi trong bình luận.
 - Commit và mở pull request bằng tài khoản GitHub của chính mình, để lịch sử repo phản ánh đúng công sức.
 
 ### 5.4. Ghi nhận đóng góp
 
-Đóng góp của mỗi người được ghi nhận từ dữ liệu có sẵn: issue đã đóng, pull request đã gộp, pull request đã duyệt, biên bản họp. Cuối mỗi mốc, nhóm trưởng tổng hợp vào biên bản buổi họp cuối mốc; trước khi nộp cuối kỳ, bảng đóng góp được đưa vào báo cáo và cả nhóm xác nhận.
+Đóng góp của mỗi người được ghi nhận từ dữ liệu có sẵn: issue đã đóng, pull request đã gộp, pull request đã duyệt. Cuối mỗi mốc, nhóm trưởng tổng hợp số liệu này từ GitHub bằng `tools/report_workload.py`; trước khi nộp cuối kỳ, bảng đóng góp được đưa vào báo cáo và cả nhóm xác nhận.
 
 ## 6. Đàm phán và giải quyết xung đột
 
@@ -155,7 +158,7 @@ Mỗi thành viên cam kết:
 | Tình huống | Cách xử lý |
 |---|---|
 | Hai người sửa cùng một file, Git báo xung đột khi gộp | Người gộp sau giải quyết, hỏi người kia nếu không rõ đoạn nào giữ. File Unity khó gộp (scene, prefab) thì báo trong issue trước khi sửa để chỉ một người sửa một lúc |
-| Bất đồng về cách làm hay hướng thiết kế | Theo mục 3.2: nêu phương án trong issue, góp ý 24 giờ, họp, biểu quyết |
+| Bất đồng về cách làm hay hướng thiết kế | Theo mục 3.2: nêu phương án trong issue, góp ý 24 giờ, biểu quyết trong issue |
 | Hai việc tranh thời gian của một người | Nhóm trưởng sắp thứ tự theo mốc gần nhất và việc đang chặn người khác |
 | Một người trễ hạn nhiều lần | Mục 6.3 |
 | Căng thẳng cá nhân | Mục 6.2 |
@@ -163,7 +166,7 @@ Mỗi thành viên cam kết:
 ### 6.2. Nguyên tắc khi bất đồng
 
 - Tranh luận về việc, không về người. Góp ý trên pull request nói rõ chỗ nào chưa được và vì sao, đề xuất cách sửa nếu có.
-- Bất đồng nói thẳng trong issue hoặc trong họp, không nói sau lưng.
+- Bất đồng nói thẳng trong issue hoặc pull request, không nói sau lưng.
 - Trước khi phản đối một phương án, nêu được phương án thay thế.
 - Bất đồng giữa hai người mà không tự giải quyết được thì một người thứ ba trong nhóm (không phải người trong cuộc) nghe cả hai bên và đề xuất cách giải quyết. Nhóm trưởng là người trong cuộc thì thành viên còn lại chủ trì.
 - Không giải quyết được trong nhóm thì nhóm trưởng báo giảng viên.
@@ -171,8 +174,8 @@ Mỗi thành viên cam kết:
 ### 6.3. Khi một thành viên không theo kịp
 
 1. Lần đầu trễ hạn mà không báo trước: người hỗ trợ mảng hỏi trong issue để hiểu lý do và cùng chốt hạn mới.
-2. Lần thứ hai: đưa ra buổi họp, nhóm cùng xem việc có quá sức không, có cần chia nhỏ hay chuyển bớt việc không.
-3. Tiếp tục không tham gia sau khi đã điều chỉnh: ghi vào biên bản, chuyển việc cho người khác và phản ánh đúng mức đóng góp trong bảng ở mục 5.4. Nhóm trưởng báo giảng viên nếu ảnh hưởng tới bài nộp.
+2. Lần thứ hai: nhóm trưởng nêu trong issue, nhóm cùng xem việc có quá sức không, có cần chia nhỏ hay chuyển bớt việc không.
+3. Tiếp tục không tham gia sau khi đã điều chỉnh: ghi vào issue, chuyển việc cho người khác và phản ánh đúng mức đóng góp trong bảng ở mục 5.4. Nhóm trưởng báo giảng viên nếu ảnh hưởng tới bài nộp.
 
 Mục tiêu của các bước trên là giữ tiến độ và ghi nhận đúng công sức, không phải phạt.
 
@@ -182,9 +185,9 @@ Nếu đến giữa một mốc mà nhóm thấy không kịp, nhóm thương l�
 
 1. Mỗi người liệt kê việc còn lại của mình và ước lượng thời gian.
 2. Cả nhóm xếp việc theo thứ tự: yêu cầu bắt buộc của bài nộp, rồi yêu cầu chức năng đã đăng ký, rồi phần làm game hay hơn.
-3. Việc cuối danh sách được chuyển sang mốc sau hoặc bỏ, ghi rõ trong issue và biên bản.
+3. Việc cuối danh sách được chuyển sang mốc sau hoặc bỏ, ghi rõ trong issue.
 4. Việc bỏ mà nằm trong 14 yêu cầu chức năng đã đăng ký thì ghi vào phần hạn chế của báo cáo.
 
 ## Thông qua
 
-Tài liệu được cả nhóm đọc và đồng ý tại buổi họp ngày ......../......../2026, ghi trong biên bản cùng ngày. Thay đổi về sau đi qua pull request như mọi tài liệu khác và được báo trong buổi họp kế tiếp.
+Tài liệu được Phúc, Tiên và Thắng duyệt ở pull request đưa tài liệu vào repo, gộp vào `main` ngày 31/10/2026. Thay đổi về sau đi qua pull request như mọi tài liệu khác, có ít nhất một người khác duyệt.

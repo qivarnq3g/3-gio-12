@@ -15,7 +15,7 @@ Nguồn của báo cáo cuối kỳ nộp Moodle trước 03/12/2026 09:07 (task
 | Chương 4. Kế hoạch khởi nghiệp | `ke-hoach-khoi-nghiep.md` | Quang |
 | Kết luận | `ket-luan.md` | Quang |
 | Tài liệu tham khảo | Tự sinh từ `docs/thiet-ke/references.json` bằng `ieee-sap-xep.csl` | Quang |
-| Phụ lục A, B, C | `phu-luc.md` | Quang (A, C), Tiên (B) |
+| Phụ lục A, B | `phu-luc.md` | Quang |
 
 Chương 2 dùng lại nguyên văn các phần của thuyết minh thiết kế đã nộp, chỉ đổi cấp tiêu đề và số mục (ví dụ phần "Kiến trúc hệ thống" thành mục 2.2). Sửa nội dung thiết kế thì sửa ở `docs/thiet-ke/`, không sửa ở đây.
 
