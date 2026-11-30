@@ -17,6 +17,12 @@ public static class NightPhoneUiRegression
     static Keyboard keyboard, competingKeyboard;
     static Mouse mouse;
     static MouseState mouseState;
+    static Vector2 viewportSize;
+    static Rect viewportPhone;
+    public sealed class ViewportProbe : MonoBehaviour
+    {
+        void Update() { viewportSize = new Vector2(Screen.width, Screen.height); viewportPhone = NightTwoMorning.PhoneScreen; }
+    }
     static bool ownsKeyboard;
     static KeyboardState heldState;
     static double next, deadline;
@@ -77,6 +83,7 @@ public static class NightPhoneUiRegression
         if (ownsKeyboard) keyboard = InputSystem.AddDevice<Keyboard>("PhoneUiReviewKeyboard");
         heldState = new KeyboardState();
         mouse = InputSystem.AddDevice<Mouse>("PhoneHomeReviewMouse"); mouseState = new MouseState();
+        new GameObject("Phone UI viewport probe").AddComponent<ViewportProbe>();
         InputSystem.onBeforeUpdate += QueueHeldState;
         Debug.Log("PHONE_UI_REVIEW_INPUT_DEVICE " + keyboard.name + " owned=" + ownsKeyboard);
         var view = EditorWindow.GetWindow(typeof(EditorWindow).Assembly.GetType("UnityEditor.GameView"));
@@ -94,7 +101,9 @@ public static class NightPhoneUiRegression
         if (keyboard != null && keyboard.added) InputSystem.QueueStateEvent(keyboard, heldState);
         if (mouse != null && mouse.added) InputSystem.QueueStateEvent(mouse, mouseState);
     }
-    static void MouseAt(float x, float y, bool down) => mouseState = new MouseState { position = new Vector2(x * Screen.height / 1080f, Screen.height - y * Screen.height / 1080f), buttons = (ushort)(down ? 1 : 0) };
+    // EditorApplication.update can report the desktop Screen size on Retina Mac.
+    // Use the size sampled inside the running player's Update instead.
+    static void MouseAt(float x, float y, bool down) => mouseState = new MouseState { position = new Vector2(x * viewportSize.y / 1080f, viewportSize.y - y * viewportSize.y / 1080f), buttons = (ushort)(down ? 1 : 0) };
     static void Key(bool down, UnityEngine.InputSystem.Key key = UnityEngine.InputSystem.Key.Enter) => heldState = down ? new KeyboardState(key) : new KeyboardState();
     static void Tick()
     {
@@ -162,10 +171,10 @@ public static class NightPhoneUiRegression
                     Capture("n2-evening-messages"); break;
                 case 32: Key(true, UnityEngine.InputSystem.Key.Backspace); break;
                 case 33: Key(false); Check(night.NganHomeVisible, "messages back home"); break;
-                case 34: MouseAt(NightTwoMorning.PhoneScreen.x + 28 + (NightTwoMorning.PhoneScreen.width - 56) * .375f, 410, true); break;
+                case 34: MouseAt(viewportPhone.x + 28 + (viewportPhone.width - 56) * .375f, 410, true); break;
                 case 35:
                     mouseState.buttons = 0; Check(!night.NganHomeVisible && night.NganTab == "photos" && night.State.sawPhotos, "mouse did not open Photos: home=" + night.NganHomeVisible + " tab=" + night.NganTab + " pos=" + mouse.position.ReadValue() + " screen=" + Screen.width + "x" + Screen.height); break;
-                case 36: MouseAt(NightTwoMorning.PhoneScreen.center.x, NightTwoMorning.PhoneScreen.yMax - 20, true); break;
+                case 36: MouseAt(viewportPhone.center.x, viewportPhone.yMax - 20, true); break;
                 case 37: mouseState.buttons = 0; Check(night.NganHomeVisible, "mouse home indicator did not return home"); break;
                 case 38: story.player.SetPhone(0); break;
                 case 39: story.player.SetPhone(1); Check(night.NganHomeVisible, "reopening did not show home"); break;
