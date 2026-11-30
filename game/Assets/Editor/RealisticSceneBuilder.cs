@@ -1378,7 +1378,7 @@ public static class RealisticSceneBuilder
             }
             if (gChanged) { gm.vertices = gv; EditorUtility.SetDirty(gm); }
         }
-        if (moved.Count == 0 && shiftedInPlace == 0) return 0;
+        if (moved.Count == 0 && shiftedInPlace == 0) { ClampBoardingDampDecals(); return 0; }
         if (moved.Count > 0) mesh.subMeshCount = keep.Length + 1;
         mesh.SetVertices(verts); mesh.SetNormals(normals);
         if (tangents.Count > 0) mesh.SetTangents(tangents);
@@ -1391,7 +1391,22 @@ public static class RealisticSceneBuilder
             renderer.sharedMaterials = renderer.sharedMaterials.Append(wall).ToArray();
         }
         EditorUtility.SetDirty(mesh); AssetDatabase.SaveAssets();
+        ClampBoardingDampDecals();
         return moved.Count / 3 + shiftedInPlace;
+    }
+
+    static void ClampBoardingDampDecals()
+    {
+        // Keep exterior alley D_DampBase projectors along the boarding house from crossing x = -1.80f onto the interior wall.
+        foreach (var d in Object.FindObjectsByType<DecalProjector>(FindObjectsSortMode.None))
+        {
+            if (d == null || !d.name.Contains("D_DampBase")) continue;
+            var p = d.transform.position;
+            if (p.x <= -2.0f || p.x >= -1.0f || p.z <= -48.5f || p.z >= -36.5f) continue;
+            d.transform.position = new Vector3(-1.735f, p.y, p.z);
+            d.size = new Vector3(d.size.x, d.size.y, .04f);
+            EditorUtility.SetDirty(d); EditorUtility.SetDirty(d.transform);
+        }
     }
 
     static int CleanRedDust()
