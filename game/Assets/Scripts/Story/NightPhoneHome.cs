@@ -63,6 +63,7 @@ namespace BaGio12.Story
             HudKit.Round(PhoneScreen, new Color(0, 0, 0, .35f), 48);
             float left = PhoneScreen.x + PhonePad, width = PhoneScreen.width - 2 * PhonePad;
             HudKit.Label(new Rect(left, 76, width, 30), "Máy Ngân", 20, PhoneInk);
+            if (story.InNightThree) HudKit.Label(new Rect(left, 76, width, 30), "Pin " + Third.battery + "%", 18, PhoneInk, false, TextAnchor.UpperRight);
             HudKit.Label(new Rect(left, 162, width, 100), story.State.clock, 76, PhoneInk);
             HudKit.Label(new Rect(left, 262, width, 38), story.InNightThree ? "Thứ Năm, 26 tháng 11" : "Thứ Tư, 25 tháng 11", 22, PhoneInk);
 

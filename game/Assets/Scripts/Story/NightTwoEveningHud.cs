@@ -62,10 +62,14 @@ namespace BaGio12.Story
             { tabClickFrame = Time.frameCount; e.Use(); return true; }
             // Input System mice also work when IMGUI doesn't receive a native event
             // (e.g. a virtual device used by the Editor regression).
-            if (e.type == EventType.Repaint && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
+            if (e.type == EventType.Repaint)
             {
-                var point = Mouse.current.position.ReadValue(); point.y = Screen.height - point.y;
-                if (HudKit.S(virtualRect).Contains(point)) { tabClickFrame = Time.frameCount; return true; }
+                foreach (var device in InputSystem.devices)
+                    if (device is Mouse mouse && mouse.leftButton.wasPressedThisFrame)
+                    {
+                        var point = mouse.position.ReadValue(); point.y = Screen.height - point.y;
+                        if (HudKit.S(virtualRect).Contains(point)) { tabClickFrame = Time.frameCount; return true; }
+                    }
             }
             return false;
         }

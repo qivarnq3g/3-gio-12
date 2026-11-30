@@ -164,7 +164,7 @@ public static class NightPhoneUiRegression
                 case 33: Key(false); Check(night.NganHomeVisible, "messages back home"); break;
                 case 34: MouseAt(NightTwoMorning.PhoneScreen.x + 28 + (NightTwoMorning.PhoneScreen.width - 56) * .375f, 410, true); break;
                 case 35:
-                    mouseState.buttons = 0; Check(!night.NganHomeVisible && night.NganTab == "photos" && night.State.sawPhotos, "mouse did not open Photos"); break;
+                    mouseState.buttons = 0; Check(!night.NganHomeVisible && night.NganTab == "photos" && night.State.sawPhotos, "mouse did not open Photos: home=" + night.NganHomeVisible + " tab=" + night.NganTab + " pos=" + mouse.position.ReadValue() + " screen=" + Screen.width + "x" + Screen.height); break;
                 case 36: MouseAt(NightTwoMorning.PhoneScreen.center.x, NightTwoMorning.PhoneScreen.yMax - 20, true); break;
                 case 37: mouseState.buttons = 0; Check(night.NganHomeVisible, "mouse home indicator did not return home"); break;
                 case 38: story.player.SetPhone(0); break;
