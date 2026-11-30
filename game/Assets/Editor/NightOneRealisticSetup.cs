@@ -546,6 +546,53 @@ public static class NightOneRealisticSetup
         return b;
     }
 
+    const string DressNoBedMesh = "Assets/Art/MeshesPBR/BH_Dress_without_room7_bed.asset";
+
+    static void PlaceRoomMattress(Bounds bed)
+    {
+        var filter = Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault(f => f.name == "BH_Dress");
+        if (filter == null || filter.sharedMesh == null) missing.Add("BH_Dress");
+        else
+        {
+            var source = filter.sharedMesh;
+            var mesh = source.name.EndsWith("_without_room7_bed") ? source : Object.Instantiate(source);
+            mesh.name = source.name.EndsWith("_without_room7_bed") ? source.name : source.name + "_without_room7_bed";
+            var toWorld = filter.transform.localToWorldMatrix;
+            var v = mesh.vertices;
+            var bedCut = new Bounds(new Vector3(bed.center.x, bed.min.y + .3f, bed.center.z), new Vector3(bed.size.x + .1f, .7f, bed.size.z + .1f));
+            var cord = new Bounds(); cord.SetMinMax(new Vector3(-3.66f, bed.min.y, -46.1f), new Vector3(-1.97f, bed.min.y + .25f, -45.54f));
+            int removed = 0;
+            for (int s = 0; s < mesh.subMeshCount; s++)
+            {
+                var tris = mesh.GetTriangles(s); var keep = new List<int>(tris.Length);
+                for (int i = 0; i < tris.Length; i += 3)
+                {
+                    var c = toWorld.MultiplyPoint3x4((v[tris[i]] + v[tris[i + 1]] + v[tris[i + 2]]) / 3f);
+                    if (bedCut.Contains(c) || cord.Contains(c)) removed++; else keep.AddRange(new[] { tris[i], tris[i + 1], tris[i + 2] });
+                }
+                mesh.SetTriangles(keep, s);
+            }
+            if (mesh != source)
+            {
+                System.IO.Directory.CreateDirectory("Assets/Art/MeshesPBR");
+                AssetDatabase.DeleteAsset(DressNoBedMesh);
+                AssetDatabase.CreateAsset(mesh, DressNoBedMesh);
+                var collider = filter.GetComponent<MeshCollider>();
+                if (collider != null && collider.sharedMesh == source) collider.sharedMesh = mesh;
+                filter.sharedMesh = mesh;
+            }
+            if (removed == 0 && mesh != source) missing.Add("BH_Dress room 7 bed triangles");
+        }
+
+        var mattress = PlaceProp("prop_mattress_room7", gameplay, Vector3.zero, Quaternion.identity);
+        if (mattress == null) { missing.Add("prop_mattress_room7.fbx"); return; }
+        var size = RendererBounds(mattress).size;
+        if ((size.x > size.z) != (bed.size.x > bed.size.z)) mattress.transform.rotation = Quaternion.Euler(0, 90, 0);
+        var b = RendererBounds(mattress);
+        mattress.transform.position += new Vector3(bed.center.x - b.center.x, bed.min.y + .002f - b.min.y, bed.center.z - b.center.z);
+        foreach (var c in mattress.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
+    }
+
     static void PushInsideRoom(GameObject go, Vector3 interior, float gap)
     {
         foreach (var dir in new[] { Vector3.right, Vector3.left, Vector3.forward, Vector3.back })
@@ -829,6 +876,7 @@ public static class NightOneRealisticSetup
         story.roomSpawn = Marker("Checkpoint room7", new Vector3(roomPoint.x, room.min.y + .08f, roomPoint.z), 0);
         Point("PLACE_N1_BackpackDoor", new Vector3(-2.5f, 10.2f, -42));
         story.bed = Interact("Mattress", room, .03f, NightAction.Bed, "Ngồi xuống nệm / nghỉ").transform;
+        PlaceRoomMattress(room);
         story.bag = PlaceRoomBackpack(story, new Vector3(top.min.x - .45f, room.min.y, -41.71f), out var bagSize);
         story.bagAtDoor = Marker("Bag beside door", story.bag.transform.position);
         Interact("Move bag", At(story.bagAtDoor.position + new Vector3(0, bagSize.y / 2 + .05f, 0), new Vector3(.3f, .14f, .3f)), 0, NightAction.MoveBag, "Dời ba lô");
