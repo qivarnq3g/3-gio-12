@@ -9,6 +9,7 @@ namespace BaGio12.Story
     public sealed partial class NightTwoMorning
     {
         bool nganHome = true;
+        Vector2 phoneActionScroll;
         int homeSelection, homeInputFrame = -1, appOpenedFrame = -1;
         static readonly Color PhoneInk = new Color(.95f, .95f, .97f);
         public bool NganHomeVisible => nganHome;
@@ -146,12 +147,27 @@ namespace BaGio12.Story
             do
             {
                 row = 62;
-                foreach (var item in items) row = Mathf.Max(row, HudKit.TextHeight(item.label, size, width - 56) + 20);
+                foreach (var item in items) row = Mathf.Max(row, HudKit.TextHeight(item.label, size, width - 76) + 20);
                 if (row * items.Count <= available || size <= 18) break;
                 size -= 1;
             } while (true);
-            HudKit.Round(new Rect(x - 12, y - 10, width + 24, row * items.Count + 16), new Color(.04f, .04f, .05f, .82f), 16);
-            int index = HudKit.Choices(screenChoices, x, y, items.ConvertAll(i => i.label), items.ConvertAll(i => i.enabled), size, row, width, explicitChoice, wrap: true);
+            float total = row * items.Count;
+            bool scrolling = total > available;
+            HudKit.Round(new Rect(x - 12, y - 10, width + 24, Mathf.Min(total, available) + 16), new Color(.04f, .04f, .05f, .82f), 16);
+            if (scrolling)
+            {
+                phoneActionScroll = HudKit.BeginScroll(new Rect(x, y, width, available), phoneActionScroll, width - 20, total);
+            }
+            int index = HudKit.Choices(screenChoices, scrolling ? 0 : x, scrolling ? 0 : y, items.ConvertAll(i => i.label), items.ConvertAll(i => i.enabled), size, row, scrolling ? width - 20 : width, explicitChoice, wrap: true);
+            if (scrolling)
+            {
+                HudKit.EndScroll();
+                if (HudKit.AnyKeyPressed(Key.W, Key.S, Key.UpArrow, Key.DownArrow))
+                {
+                    float selected = Mathf.Max(0, screenChoices.selected) * row;
+                    phoneActionScroll.y = Mathf.Clamp(phoneActionScroll.y, selected + row - available, selected);
+                }
+            }
             if (index >= 0) items[index].run();
         }
     }

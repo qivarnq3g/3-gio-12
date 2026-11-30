@@ -62,6 +62,7 @@ namespace BaGio12.Story
             else if (!isOverlay && wasOverlay) HudKit.Play(MenuSounds.Close, .8f);
             shownScreen = id; screenAt = Now;
             scroll = Vector2.zero;
+            phoneActionScroll = Vector2.zero;
             screenChoices.Reset(id == "ended" ? 1.1f : .1f);
             if (id == "phone1:messages" && (CanReplyRoom || CanSend("room:given"))) screenChoices.selected = -1;
             shownMessageCount = -1;

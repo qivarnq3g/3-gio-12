@@ -12,6 +12,7 @@ namespace BaGio12.Story
         static readonly string[] NganTabLabels = { "Tin nhắn", "Ảnh", "Bộ nhớ", "Máy tính", "Video", "Linh", "Khóa màn hình" };
         static readonly string[] CalculatorKeys = { "7", "8", "9", "4", "5", "6", "1", "2", "3", "C", "0", "=" };
         int tabKeyFrame = -1;
+        int tabClickFrame = -1;
 
         string EveningObjective
         {
@@ -56,10 +57,17 @@ namespace BaGio12.Story
         bool TabClicked(Rect virtualRect)
         {
             var e = Event.current;
-            if (e == null || e.type != EventType.MouseDown || e.button != 0 || Cursor.lockState == CursorLockMode.Locked) return false;
-            if (!HudKit.S(virtualRect).Contains(e.mousePosition)) return false;
-            e.Use();
-            return true;
+            if (e == null || Cursor.lockState == CursorLockMode.Locked || tabClickFrame == Time.frameCount) return false;
+            if (e.type == EventType.MouseDown && e.button == 0 && HudKit.S(virtualRect).Contains(e.mousePosition))
+            { tabClickFrame = Time.frameCount; e.Use(); return true; }
+            // Input System mice also work when IMGUI doesn't receive a native event
+            // (e.g. a virtual device used by the Editor regression).
+            if (e.type == EventType.Repaint && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
+            {
+                var point = Mouse.current.position.ReadValue(); point.y = Screen.height - point.y;
+                if (HudKit.S(virtualRect).Contains(point)) { tabClickFrame = Time.frameCount; return true; }
+            }
+            return false;
         }
 
         void DrawNganEvening()

@@ -15,6 +15,8 @@ public static class NightPhoneUiRegression
 {
     const string Flag = "NightPhoneUiReview";
     static Keyboard keyboard, competingKeyboard;
+    static Mouse mouse;
+    static MouseState mouseState;
     static bool ownsKeyboard;
     static KeyboardState heldState;
     static double next, deadline;
@@ -74,11 +76,12 @@ public static class NightPhoneUiRegression
         ownsKeyboard = keyboard == null;
         if (ownsKeyboard) keyboard = InputSystem.AddDevice<Keyboard>("PhoneUiReviewKeyboard");
         heldState = new KeyboardState();
+        mouse = InputSystem.AddDevice<Mouse>("PhoneHomeReviewMouse"); mouseState = new MouseState();
         InputSystem.onBeforeUpdate += QueueHeldState;
         Debug.Log("PHONE_UI_REVIEW_INPUT_DEVICE " + keyboard.name + " owned=" + ownsKeyboard);
         var view = EditorWindow.GetWindow(typeof(EditorWindow).Assembly.GetType("UnityEditor.GameView"));
         view.position = new Rect(50, 50, 1280, 800); view.Show(); view.Focus();
-        step = 0; next = EditorApplication.timeSinceStartup + 2; deadline = next + 170;
+        step = 0; next = EditorApplication.timeSinceStartup + 2; deadline = next + 190;
         EditorApplication.update += Tick;
     }
     static void KeepCompetingKeyboardCurrent() => competingKeyboard?.MakeCurrent();
@@ -87,7 +90,11 @@ public static class NightPhoneUiRegression
     // Registered after the hook's Push callback so a physical state refresh cannot
     // overwrite the review's held key before the same input update reaches the HUD.
     static void QueueHeldState()
-    { if (keyboard != null && keyboard.added) InputSystem.QueueStateEvent(keyboard, heldState); }
+    {
+        if (keyboard != null && keyboard.added) InputSystem.QueueStateEvent(keyboard, heldState);
+        if (mouse != null && mouse.added) InputSystem.QueueStateEvent(mouse, mouseState);
+    }
+    static void MouseAt(float x, float y, bool down) => mouseState = new MouseState { position = new Vector2(x * Screen.height / 1080f, Screen.height - y * Screen.height / 1080f), buttons = (ushort)(down ? 1 : 0) };
     static void Key(bool down, UnityEngine.InputSystem.Key key = UnityEngine.InputSystem.Key.Enter) => heldState = down ? new KeyboardState(key) : new KeyboardState();
     static void Tick()
     {
@@ -153,34 +160,43 @@ public static class NightPhoneUiRegression
                     Key(false); Check(!night.NganHomeVisible && night.NganTab == "messages" && night.State.readEveningBatch, "grid did not open messages");
                     Check(!night.State.eveningSent.Contains("Q6"), "opening app also sent its first reply");
                     Capture("n2-evening-messages"); break;
-                case 32:
+                case 32: Key(true, UnityEngine.InputSystem.Key.Backspace); break;
+                case 33: Key(false); Check(night.NganHomeVisible, "messages back home"); break;
+                case 34: MouseAt(NightTwoMorning.PhoneScreen.x + 28 + (NightTwoMorning.PhoneScreen.width - 56) * .375f, 410, true); break;
+                case 35:
+                    mouseState.buttons = 0; Check(!night.NganHomeVisible && night.NganTab == "photos" && night.State.sawPhotos, "mouse did not open Photos"); break;
+                case 36: MouseAt(NightTwoMorning.PhoneScreen.center.x, NightTwoMorning.PhoneScreen.yMax - 20, true); break;
+                case 37: mouseState.buttons = 0; Check(night.NganHomeVisible, "mouse home indicator did not return home"); break;
+                case 38: story.player.SetPhone(0); break;
+                case 39: story.player.SetPhone(1); Check(night.NganHomeVisible, "reopening did not show home"); break;
+                case 40:
                     story.player.SetPhone(0); night.State.stage = MorningStage.Ended;
                     night.State.assemblySteps = 4; night.State.lampTested = true;
                     Check(night.BeginThree(), "begin N3"); break;
-                case 33: Capture("n3-alarm"); break;
-                case 34: Key(true); break;
-                case 35:
+                case 41: Capture("n3-alarm"); break;
+                case 42: Key(true); break;
+                case 43:
                     Key(false); Check(night.Third.stage == NightThreeStage.ToGas, "Enter did not dismiss N3 alarm");
                     night.Third.stage = NightThreeStage.Evening; story.State.number_choice = "blocked";
                     night.Third.v1Delivered = true; story.player.SetPhone(1);
                     Check(night.NganHomeVisible, "N3 phone did not open home"); break;
-                case 36: Capture("n3-home"); break;
-                case 37: Key(true, UnityEngine.InputSystem.Key.RightArrow); break;
-                case 38: Key(false); break;
-                case 39: Key(true); break;
-                case 40:
+                case 44: Capture("n3-home"); break;
+                case 45: Key(true, UnityEngine.InputSystem.Key.RightArrow); break;
+                case 46: Key(false); break;
+                case 47: Key(true); break;
+                case 48:
                     Key(false); Check(!night.NganHomeVisible && story.State.number_choice == "blocked", "opening app activated unblock action"); break;
-                case 41: Capture("n3-stranger"); break;
-                case 42: Key(true); break;
-                case 43:
+                case 49: Capture("n3-stranger"); break;
+                case 50: Key(true); break;
+                case 51:
                     Key(false); Check(story.State.number_choice != "blocked", "Enter did not activate unblock action");
                     heldState = new KeyboardState(UnityEngine.InputSystem.Key.D); break;
-                case 44:
+                case 52:
                     heldState = new KeyboardState();
                     var tab = typeof(NightTwoMorning).GetField("threeTab", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
                     Check((string)tab.GetValue(night) == "profile", "D did not switch to profile tab"); break;
-                case 45: Capture("n3-profile"); break;
-                case 46:
+                case 53: Capture("n3-profile"); break;
+                case 54:
                     foreach (string file in captures)
                         Check(File.Exists(Path.Combine(NightPersistence.DataRoot, file + ".png")), "missing " + file);
                     Debug.Log("NIGHT_PHONE_UI_KEYBOARD_CAPTURE_PASSED"); Finish(0); return;
@@ -196,6 +212,7 @@ public static class NightPhoneUiRegression
         InputSystem.onAfterUpdate -= KeepCompetingKeyboardCurrent;
         if (competingKeyboard != null) InputSystem.RemoveDevice(competingKeyboard);
         if (ownsKeyboard && keyboard != null) InputSystem.RemoveDevice(keyboard);
+        if (mouse != null) InputSystem.RemoveDevice(mouse);
         SessionState.SetBool(Flag, false); EditorApplication.update -= Tick; EditorApplication.Exit(code);
     }
 }
