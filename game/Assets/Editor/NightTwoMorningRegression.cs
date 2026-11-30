@@ -6,6 +6,8 @@ using BaGio12.Story;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 
 [InitializeOnLoad]
 public static class NightTwoMorningRegression
@@ -44,6 +46,36 @@ public static class NightTwoMorningRegression
         Check(FixedRouteRide.AtStop(morning.State),"ride never arrived");
         Check(morning.Dismount(),"could not dismount at arrival");
     }
+    // #175: PhysicalKeyboardHook pins its own virtual keyboard as Keyboard.current. When it misses W
+    // (IME, hook not installed) the ride must still hear W from the real keyboard through the Move action.
+    static void RideWithStaleCurrentKeyboard()
+    {
+        var focus = InputSystem.settings.editorInputBehaviorInPlayMode;
+        var background = InputSystem.settings.backgroundBehavior;
+        // Batchmode has no focused Game View or app focus, so keyboard input would otherwise be dropped.
+        InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+        InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+        var real = InputSystem.AddDevice<Keyboard>("RegressionRealKeyboard");
+        var stale = InputSystem.AddDevice<Keyboard>("RegressionHookKeyboard");
+        try
+        {
+            InputSystem.QueueStateEvent(real, new KeyboardState(Key.W)); InputSystem.Update();
+            stale.MakeCurrent();
+            Check(Keyboard.current == stale && !Keyboard.current.wKey.isPressed && real.wKey.isPressed, "stale keyboard fixture");
+            Check(story.player.MoveInput.y > .5f, "Move action ignored W from a non-current keyboard");
+            // Update() would see dt=0 inside one editor tick; drive the same ride path with a real step.
+            for (int i = 0; i < 5; i++) morning.SendMessage("RideTick", .1f);
+            Check(morning.State.speed > 0 && morning.State.routeMetres > 0, "ride ignored W held on a non-current keyboard");
+        }
+        finally
+        {
+            InputSystem.QueueStateEvent(real, new KeyboardState()); InputSystem.Update();
+            InputSystem.RemoveDevice(real); InputSystem.RemoveDevice(stale);
+            InputSystem.settings.editorInputBehaviorInPlayMode = focus;
+            InputSystem.settings.backgroundBehavior = background;
+            morning.State.speed = morning.State.routeMetres = 0;
+        }
+    }
     static void StartMorning(bool slept)
     {
         Check(persistence.StartNewGame(),"new game failed");
@@ -65,6 +97,7 @@ public static class NightTwoMorningRegression
         Check(!morning.Mount(),"remote bike mount accepted");
         story.player.Teleport(NightTwoMorning.Parking); Check(morning.Mount(),"outbound mount");
         Check(!morning.Dismount(),"dismounted while route incomplete");
+        RideWithStaleCurrentKeyboard();
         // Both auto-stop at red and actual service braking are independently checked.
         var braking=new NightTwoMorningState{riding=true,speed=8,routeMetres=10};
         FixedRouteRide.Step(braking,1,true,.1f); Check(braking.speed<8,"brake did not decelerate");

@@ -82,11 +82,7 @@ namespace BaGio12.Story
             {
                 if (keys != null && keys.escapeKey.wasPressedThisFrame && !story.player.PauseChangedThisFrame)
                 { story.player.SetPaused(true); return; }
-                float pedal = story.player.MoveInput.y;
-                FixedRouteRide.Step(State, pedal > .5f ? 1 : 0,
-                    pedal < -.5f || (keys != null && keys.spaceKey.isPressed), Time.deltaTime);
-                SetRidePose();
-                if (story.player.InteractPressed) Dismount();
+                RideTick(Time.deltaTime);
                 return;
             }
             if (keys != null && !story.player.PauseChangedThisFrame)
@@ -111,6 +107,16 @@ namespace BaGio12.Story
             }
             EveningUpdate(keys);
             fatiguePulse += Time.deltaTime;
+        }
+
+        // Separate from Update so regression tests can drive real input with a nonzero frame time.
+        void RideTick(float dt)
+        {
+            var keys = Keyboard.current;
+            float pedal = story.player.MoveInput.y;
+            FixedRouteRide.Step(State, pedal > .5f ? 1 : 0, pedal < -.5f || (keys != null && keys.spaceKey.isPressed), dt);
+            SetRidePose();
+            if (story.player.InteractPressed) Dismount();
         }
 
         void SetRidePose()

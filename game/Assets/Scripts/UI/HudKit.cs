@@ -353,6 +353,15 @@ namespace BaGio12.Gameplay
             return clicked;
         }
 
+        // Every keyboard, not Keyboard.current: PhysicalKeyboardHook pins a virtual keyboard as current (#175).
+        static bool AnyKeyPressed(params Key[] keys)
+        {
+            foreach (var device in InputSystem.devices)
+                if (device is Keyboard board)
+                    foreach (var key in keys) if (board[key].wasPressedThisFrame) return true;
+            return false;
+        }
+
         public static int Choices(HudChoices list, float x, float y, IList<string> labels, IList<bool> enabled = null, float size = 32, float rowHeight = 70, float width = 900)
         {
             int count = labels.Count;
@@ -374,13 +383,12 @@ namespace BaGio12.Gameplay
             if (repaint && list.handledFrame != Time.frameCount)
             {
                 list.handledFrame = Time.frameCount;
-                var keys = Keyboard.current;
-                if (keys != null && !layerLocked)
+                if (!layerLocked)
                 {
-                    int step = keys.wKey.wasPressedThisFrame || keys.upArrowKey.wasPressedThisFrame ? -1 : keys.sKey.wasPressedThisFrame || keys.downArrowKey.wasPressedThisFrame ? 1 : 0;
+                    int step = AnyKeyPressed(Key.W, Key.UpArrow) ? -1 : AnyKeyPressed(Key.S, Key.DownArrow) ? 1 : 0;
                     if (step != 0)
                         for (int n = 1; n <= count; n++) { int i = (list.selected + step * n + count * 4) % count; if (Usable(i)) { list.selected = i; Tick(); break; } }
-                    if (keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame || keys.spaceKey.wasPressedThisFrame) activated = list.selected;
+                    if (AnyKeyPressed(Key.Enter, Key.NumpadEnter, Key.Space)) activated = list.selected;
                 }
                 for (int i = 0; i < count; i++) list.glow[i] = Mathf.MoveTowards(list.glow[i], i == list.selected ? 1 : 0, Time.unscaledDeltaTime * 6);
             }
