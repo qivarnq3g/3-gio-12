@@ -126,6 +126,11 @@ namespace BaGio12.Gameplay
 
         static void Tint(Color color) => GUI.color = Fade(color, layerAlpha);
 
+        public static void Image(Rect rect, Texture texture)
+        {
+            if (texture != null) GUI.DrawTexture(S(rect), texture, ScaleMode.ScaleToFit);
+        }
+
         public static void Label(Rect r, string text, float size, Color color, bool bold = false, TextAnchor align = TextAnchor.UpperLeft, bool wrap = true)
         {
             if (string.IsNullOrEmpty(text) || layerAlpha * color.a <= .002f) return;
@@ -153,6 +158,14 @@ namespace BaGio12.Gameplay
             var previous = GUI.color; Tint(color);
             GUI.DrawTexture(S(r), Texture2D.whiteTexture);
             GUI.color = previous;
+        }
+
+        // Bo góc; border > 0 chỉ vẽ viền. Dùng cho khung điện thoại Đêm 2-3 (#166).
+        public static void Round(Rect r, Color color, float radius, float border = 0)
+        {
+            if (layerAlpha * color.a <= .002f) return;
+            float k = Scale;
+            GUI.DrawTexture(S(r), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, Fade(color, layerAlpha), border * k, radius * k);
         }
 
         static void Texture(Rect r, Texture2D texture, Color color)

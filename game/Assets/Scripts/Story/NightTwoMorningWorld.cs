@@ -8,7 +8,8 @@ namespace BaGio12.Story
     {
         GameObject world;
         Color originalSky;
-        Transform rack, clampLamp, breadCart;
+        Transform rack, clampLamp, breadCart, riceShop, milkTea, eveningBikeSpot;
+        Vector3 bikeHome; Quaternion bikeHomeRotation; bool bikeHomeKnown;
         Light deskLamp;
         Transform propsRoot;
         Renderer bulb;
@@ -33,8 +34,8 @@ namespace BaGio12.Story
             if (Time.unscaledTime - assetsCheckedAt < 1) return MissingSceneAssets == "";
             assetsCheckedAt = Time.unscaledTime;
             propsRoot = SceneObject("Night2 props");
-            breadCart = VisibleModel("Night2_BreadCart", "BanhMi_Cart");
-            rack = VisibleModel("Night2_Shelf", "BH_F3_Room7_Rack");
+            breadCart = VisibleModel("Night2_BreadCart");
+            rack = VisibleModel("Night2_Shelf");
             clampLamp = VisibleModel("Night2_ClampLamp");
             var missing = new System.Collections.Generic.List<string>();
             if (breadCart == null) missing.Add("xe bánh mì đầu hẻm");
@@ -43,11 +44,41 @@ namespace BaGio12.Story
             MissingSceneAssets = missing.Count == 0 ? "" : "Đêm 2 đang chờ model: " + string.Join(", ",missing) + ". Xem #22.";
             return missing.Count == 0;
         }
+        public string MissingEveningAssets { get; private set; } = "";
+        float eveningCheckedAt = -100;
+        public bool ValidateEveningAssets()
+        {
+            if (Time.unscaledTime - eveningCheckedAt < 1) return MissingEveningAssets == "";
+            eveningCheckedAt = Time.unscaledTime;
+            riceShop = VisibleModel("Night2_RiceShop");
+            milkTea = SceneObject("Night2_MilkTea");
+            eveningBikeSpot = SceneObject("PARK_N2_EveningBike");
+            var missing = new System.Collections.Generic.List<string>();
+            if (riceShop == null) missing.Add("quán cơm bình dân trên đường lớn");
+            if (milkTea == null || !milkTea.GetComponentsInChildren<Renderer>(true).Any()) missing.Add("ly trà sữa có giấy dán");
+            if (eveningBikeSpot == null) missing.Add("chỗ đậu xe buổi tối trong nhà xe");
+            MissingEveningAssets = missing.Count == 0 ? "" : "Buổi tối Đêm 2 đang chờ: " + string.Join(", ",missing) + ". Xem #22.";
+            return missing.Count == 0;
+        }
         static Bounds ModelBounds(Transform target)
         {
             var renderers = target.GetComponentsInChildren<Renderer>(true);
             var bounds = new Bounds(target.position, Vector3.zero);
-            if (renderers.Length == 0) return bounds;
+            if (renderers.Length == 0)
+            {
+                // N1 mattress/charger anchors are collider-only. Preserve their
+                // actual extent even after their obsolete interaction is disabled.
+                var box = target.GetComponent<BoxCollider>();
+                if (box == null) return bounds;
+                var t = box.transform;
+                var x = t.TransformVector(Vector3.right * box.size.x);
+                var y = t.TransformVector(Vector3.up * box.size.y);
+                var z = t.TransformVector(Vector3.forward * box.size.z);
+                return new Bounds(t.TransformPoint(box.center), new Vector3(
+                    Mathf.Abs(x.x) + Mathf.Abs(y.x) + Mathf.Abs(z.x),
+                    Mathf.Abs(x.y) + Mathf.Abs(y.y) + Mathf.Abs(z.y),
+                    Mathf.Abs(x.z) + Mathf.Abs(y.z) + Mathf.Abs(z.z)));
+            }
             bounds = renderers[0].bounds;
             foreach (var renderer in renderers.Skip(1)) bounds.Encapsulate(renderer.bounds);
             return bounds;
@@ -83,6 +114,11 @@ namespace BaGio12.Story
                 deskLamp = clampLamp.GetComponentInChildren<Light>(true);
                 bulb = clampLamp.GetComponentsInChildren<Renderer>(true).FirstOrDefault(r => r.name == "Night2_ClampLamp_Bulb");
             }
+            ValidateEveningAssets();
+            Bind("Mua cơm", riceShop, "rice");
+            Bind("Cô Liên", SceneObject("PersonLien"), "lien");
+            Bind("Ly trà sữa", milkTea, "tea");
+            if (story.ownBike != null) { bikeHome = story.ownBike.transform.position; bikeHomeRotation = story.ownBike.transform.rotation; bikeHomeKnown = true; }
             RefreshWorld();
         }
         // The setup root starts inactive: discover assets without making them visible in Night 1.
@@ -107,7 +143,7 @@ namespace BaGio12.Story
                 { var tier = rack.Find("Tier_" + i); if (tier != null) tier.gameObject.SetActive(i <= State.assemblySteps); }
             }
             if (clampLamp != null) clampLamp.gameObject.SetActive(State.assemblySteps == 4);
-            bool lit = State.lampTested && State.stage != MorningStage.Evening;
+            bool lit = State.lampTested && State.stage < MorningStage.Evening;
             if (deskLamp != null) deskLamp.enabled = lit;
             if (bulb != null)
             {
@@ -116,9 +152,27 @@ namespace BaGio12.Story
                 bulbProperties.SetColor("_EmissionColor", lit ? new Color(1f,.82f,.55f) * 2.5f : Color.black);
                 bulb.SetPropertyBlock(bulbProperties);
             }
+            bool evening = State.stage >= MorningStage.Evening;
+            if (milkTea != null) milkTea.gameObject.SetActive(evening && State.teaArrived && !State.teaTaken && !State.teaCallPending);
+            if (bikeHomeKnown && story.ownBike != null && !State.riding)
+            {
+                bool moved = evening && eveningBikeSpot != null;
+                story.ownBike.transform.SetPositionAndRotation(moved ? eveningBikeSpot.position : bikeHome, moved ? eveningBikeSpot.rotation : bikeHomeRotation);
+            }
         }
         public string PromptFor(string action, int index)
         {
+            if (story.InNightThree) return ThreePrompt(action);
+            if (State.stage >= MorningStage.Evening)
+                switch(action)
+                {
+                    case "bike": return "Bật máy xe, đi mua cơm";
+                    case "store": return "Bật máy, về nhà trọ";
+                    case "rice": return "Mua cơm";
+                    case "lien": return "Hỏi cô Liên có ai gửi gì không";
+                    case "tea": return "Lấy ly trà sữa";
+                    case "bed": return "Đi ngủ hay thức canh";
+                }
             switch(action)
             {
                 case "breakfast": return "Ăn bánh mì";
@@ -132,6 +186,7 @@ namespace BaGio12.Story
         }
         public void Interact(string action, int index)
         {
+            if (story.InNightThree) { InteractThree(action); return; }
             if (Transitioning || story.player.IsPaused || State.riding) return;
             bool ok;
             switch(action)
@@ -142,13 +197,17 @@ namespace BaGio12.Story
                 case "gate": ok = PassGate(); break;
                 case "shelf": ok = Assemble(index<0 ? State.assemblySteps : index); break;
                 case "lamp": ok = TestLamp(); break;
-                default: ok = Vector3.Distance(story.player.transform.position, Room) < 4 && Rest(); break;
+                case "rice": ok = BuyRice(); break;
+                case "lien": ok = AskLien(); break;
+                case "tea": ok = TakeTea(); break;
+                default: ok = State.stage >= MorningStage.Evening ? OpenBed() : Vector3.Distance(story.player.transform.position, Room) < 4 && Rest(); break;
             }
-            if (!ok) story.Say(Objective);
+            if (!ok && !(action == "bed" && State.stage >= MorningStage.Evening && !State.hasRice)) story.Say(Objective);
             RefreshWorld();
         }
         void OnDestroy()
         {
+            ReleaseThreeCamera();
             if (world != null) Destroy(world);
         }
     }

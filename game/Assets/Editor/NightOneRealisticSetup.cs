@@ -52,7 +52,8 @@ public static class NightOneRealisticSetup
         PlacePoliceModel(desk, exterior.transform, new Vector3(0, .09f, 2.22f));
         var reception = new GameObject("Police reception light").AddComponent<Light>();
         reception.transform.SetParent(exterior.transform, false);
-        reception.transform.localPosition = new Vector3(0, 2.80f, 2.05f);
+        // In front of the counter so the sign and red band facing the visitor are lit; the desk sits at z 2.22.
+        reception.transform.localPosition = new Vector3(0, 2.80f, 1.25f);
         reception.type = LightType.Point;
         reception.color = new Color(1f, .91f, .76f);
         reception.range = 5f;
@@ -125,6 +126,24 @@ public static class NightOneRealisticSetup
         if (!EditorSceneManager.SaveScene(scene))
             throw new System.IO.IOException("Could not save " + ScenePath);
         Debug.Log("POLICE_STATION_UPDATED");
+    }
+
+    [MenuItem("3 Gio 12/Update Bread Cart in Night One Realistic")]
+    public static void UpdateBreadCart()
+    {
+        var scene = EditorSceneManager.OpenScene(ScenePath);
+        var cart = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<Transform>(true))
+            .Single(t => t.name == "Night2_BreadCart").gameObject;
+        var asset = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Models/Props/Night2_BreadCart.fbx");
+        var source = asset.GetComponentsInChildren<Renderer>(true);
+        var target = cart.GetComponentsInChildren<Renderer>(true);
+        for (int i = 0; i < target.Length; i++) target[i].sharedMaterials = source[i].sharedMaterials;
+        ApplyPbrMaterials(cart);
+        foreach (var c in cart.GetComponents<BoxCollider>()) Object.DestroyImmediate(c);
+        AddBoundsCollider(cart);
+        if (!EditorSceneManager.SaveScene(scene))
+            throw new System.IO.IOException("Could not save " + ScenePath);
+        Debug.Log("BREAD_CART_UPDATED " + cart.GetComponent<BoxCollider>().size + " " + string.Join(",", target.SelectMany(r => r.sharedMaterials).Select(m => m == null ? "null" : m.name)));
     }
 
     static void FoldingGrille(Transform root, float x, float z0, float z1, float height)
@@ -273,7 +292,6 @@ public static class NightOneRealisticSetup
         ["Night2_BreadCart"] = new Dictionary<string, string>
         {
             ["M_TinRoof"] = "M_TinRust", ["M_StainlessSteel"] = "SF_counter_alu",
-            ["M_FoodBrown"] = "SF_goods", ["M_FoodGreen"] = "SF_goods", ["M_FoodYellow"] = "SF_goods",
         },
         ["Night2_ClampLamp"] = new Dictionary<string, string> { ["M_StainlessSteel"] = "SF_rack_chrome", ["M_SteelDark"] = "M_SteelDark" },
         ["Night2_RiceShop"] = new Dictionary<string, string>
@@ -594,9 +612,14 @@ public static class NightOneRealisticSetup
         };
 
         var ownSlot = Box("Garage_Bike_L02", new Vector3(2.2f, 0, -50.65f), new Vector3(4.1f, 1.1f, -49.95f));
-        Interact("Own bike", ownSlot, .05f, NightAction.ParkBike, "Dựng xe / xem đồng hồ");
         var roots = Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).Where(t => t.parent == null).ToArray();
         var ownBike = roots.Where(t => t.name.StartsWith("Garage Cub ")).OrderBy(t => (t.position - ownSlot.center).sqrMagnitude).FirstOrDefault();
+        // #165: lời dẫn bảo dựng cạnh chiếc Cub đỏ (cũng là chỗ đặt máy Ngân), nên xe người chơi và vùng dựng xe sang chỗ trống PARK_N1_PlayerBike cạnh nó.
+        var redCub = roots.Where(t => t.name.StartsWith("Garage Cub ")).OrderBy(t => (t.position - new Vector3(-3.15f, 0, -51.1f)).sqrMagnitude).FirstOrDefault();
+        var parkAt = Point("PARK_N1_PlayerBike", new Vector3(-3.15f, 0, -52.15f));
+        ownSlot = new Bounds(new Vector3(parkAt.x, .55f, parkAt.z), new Vector3(1.9f, 1.1f, .7f));
+        if (ownBike != null) ownBike.SetPositionAndRotation(new Vector3(parkAt.x, ownBike.position.y, parkAt.z), redCub != null ? redCub.rotation : ownBike.rotation);
+        Interact("Own bike", ownSlot, .05f, NightAction.ParkBike, "Dựng xe / xem đồng hồ");
         var roadBike = roots.Where(t => t.name.StartsWith("Road Cub ")).OrderBy(t => (t.position - story.alleyStart.position).sqrMagnitude).FirstOrDefault();
         if (ownBike == null) missing.Add("Garage Cub (own bike)");
         else
@@ -676,6 +699,15 @@ public static class NightOneRealisticSetup
         if (leaf == null) missing.Add("env_room7_door");
         else { door.leaf = leaf; door.hinge = new Vector3(top.max.x, room.min.y, -41.65f); }
         if (leaf != null && leaf.parent != null) leaf.parent.gameObject.AddComponent<BaGio12.Environment.ProbeLitOverride>();
+        // #169: env_boarding_house chừa lỗ cho phòng 7 rộng hơn env_room7, để hở một khe từ sàn tới trần (x -6,11..-5,80) cạnh khung cửa phòng 8.
+        // Mép trái dừng ở -6,095, trước chỗ tường hành lang kết thúc, để hai mặt không chồng nhau mà lấp lóe; mặt trước z -41,585 sát mép sàn (FloorGapRegression).
+        var filler = GameObject.CreatePrimitive(PrimitiveType.Cube); filler.name = "Room8 wall filler";
+        filler.transform.SetParent(gameplay, false);
+        // Đáy chìm 10 cm dưới room.min.y vì mặt sàn hành lang thấp hơn khoảng 3 cm.
+        filler.transform.position = new Vector3(-5.94f, (room.min.y - .1f + 13.57f) / 2, -41.66f);
+        filler.transform.localScale = new Vector3(.31f, 13.57f - room.min.y + .1f, .15f);
+        var corridorPaint = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/MaterialsPBR/M_WallPaintYellow.mat");
+        if (corridorPaint != null) filler.GetComponent<Renderer>().sharedMaterial = corridorPaint; else missing.Add("M_WallPaintYellow.mat");
         var roomPoint = Point("CHECKPOINT_N1_Room7", new Vector3(-3.5f, 10.2f, -44));
         story.roomSpawn = Marker("Checkpoint room7", new Vector3(roomPoint.x, room.min.y + .08f, roomPoint.z), 0);
         var doorBag = Point("PLACE_N1_BackpackDoor", new Vector3(-2.5f, 10.2f, -42));

@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using BaGio12.Gameplay;
 using BaGio12.Persistence;
 using BaGio12.Story;
@@ -7,6 +9,8 @@ using BaGio12.Stealth;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 
 // Run Write and Read in separate Unity processes with the same isolated DATA_ROOT.
 [InitializeOnLoad]
@@ -15,13 +19,16 @@ public static class SaveProgressRegression
     static double deadline, next;
     static bool reading, menuOnly;
     static int step;
+    static Keyboard captureKeyboard;
+    static bool ownsCaptureKeyboard;
+    static KeyboardState captureState;
     static NightOneDirector story;
     static NightPersistence persistence;
     static SaveProgressRegression()
     { if (SessionState.GetBool("SaveProgressReview", false)) EditorApplication.playModeStateChanged += Changed; }
     static void Check(bool pass, string message) { if (!pass) throw new Exception("SAVE REGRESSION: " + message); }
     public static void Write() { SessionState.SetBool("SaveProgressMenu", false); Run(false); }
-    public static void Menu() { SessionState.SetBool("SaveProgressMenu", true); Run(false); }
+    public static void Menu() { if (Application.isBatchMode) throw new Exception("Menu capture requires a graphical Editor."); SessionState.SetBool("SaveProgressMenu", true); Run(false); }
     public static void Read() { SessionState.SetBool("SaveProgressMenu", false); Run(true); }
     static void Run(bool read)
     {
@@ -30,7 +37,7 @@ public static class SaveProgressRegression
             throw new Exception("Set THREEGIO12_DATA_ROOT to an isolated test directory.");
         if (!read) StorageCases(root + "-storage");
         SessionState.SetBool("SaveProgressRead", read); SessionState.SetBool("SaveProgressReview", true);
-        EditorSceneManager.OpenScene("Assets/Scenes/Night01/NightOneGraybox.unity");
+        EditorSceneManager.OpenScene(NightOneRealisticSetup.ScenePath);
         EditorApplication.playModeStateChanged -= Changed; EditorApplication.playModeStateChanged += Changed;
         EditorApplication.EnterPlaymode();
     }
@@ -62,6 +69,22 @@ public static class SaveProgressRegression
         reading = SessionState.GetBool("SaveProgressRead", false); menuOnly = SessionState.GetBool("SaveProgressMenu", false); step = 0;
         deadline = EditorApplication.timeSinceStartup + 90; next = EditorApplication.timeSinceStartup + 2;
         Application.runInBackground = true;
+        if (menuOnly)
+        {
+            var gameView = EditorWindow.GetWindow(typeof(EditorWindow).Assembly.GetType("UnityEditor.GameView"));
+            gameView.position = new Rect(50, 50, 1280, 800); gameView.Show(); gameView.Focus();
+#if UNITY_EDITOR_WIN
+            captureKeyboard = PhysicalKeyboardHook.Device;
+#endif
+            ownsCaptureKeyboard = captureKeyboard == null;
+            if (ownsCaptureKeyboard) captureKeyboard = InputSystem.AddDevice<Keyboard>("SaveMenuReviewKeyboard");
+            captureState = new KeyboardState();
+            InputSystem.onBeforeUpdate += QueueCaptureState;
+            Debug.Log("SAVE_MENU_REVIEW_INPUT_DEVICE " + captureKeyboard.name + " owned=" + ownsCaptureKeyboard);
+            Directory.CreateDirectory(NightPersistence.DataRoot);
+            foreach (var name in new[] { "warning.png", "menu.png", "settings.png" })
+                File.Delete(Path.Combine(NightPersistence.DataRoot, name));
+        }
         EditorApplication.update += Tick;
     }
     static void Tick()
@@ -79,10 +102,24 @@ public static class SaveProgressRegression
                 Directory.CreateDirectory(NightPersistence.DataRoot);
                 switch (step++)
                 {
-                    case 0: ScreenCapture.CaptureScreenshot(Path.Combine(NightPersistence.DataRoot, "menu.png")); break;
-                    case 1: persistence.OpenSettings(); break;
-                    case 2: ScreenCapture.CaptureScreenshot(Path.Combine(NightPersistence.DataRoot, "settings.png")); break;
-                    default: Debug.Log("SAVE_MENU_CAPTURE_PASSED"); Finish(0); return;
+                    case 0:
+                        Check(story.player.GetComponent<PauseMenu>().NoticeVisible, "content warning missing from fresh startup");
+                        ScreenCapture.CaptureScreenshot(Path.Combine(NightPersistence.DataRoot, "warning.png"));
+                        next = EditorApplication.timeSinceStartup + 3; return;
+                    case 1:
+                        captureState = new KeyboardState(Key.Space); break;
+                    case 2:
+                        captureState = new KeyboardState();
+                        Check(!story.player.GetComponent<PauseMenu>().NoticeVisible, "content warning did not acknowledge input");
+                        if (persistence.AskTelemetryConsent) persistence.AnswerTelemetryConsent(false);
+                        break;
+                    case 3: ScreenCapture.CaptureScreenshot(Path.Combine(NightPersistence.DataRoot, "menu.png")); break;
+                    case 4: persistence.OpenSettings(); break;
+                    case 5: ScreenCapture.CaptureScreenshot(Path.Combine(NightPersistence.DataRoot, "settings.png")); break;
+                    default:
+                        foreach (var name in new[] { "warning.png", "menu.png", "settings.png" })
+                            Check(File.Exists(Path.Combine(NightPersistence.DataRoot, name)) && new FileInfo(Path.Combine(NightPersistence.DataRoot, name)).Length > 0, "capture missing: " + name);
+                        Debug.Log("SAVE_MENU_CAPTURE_PASSED"); Finish(0); return;
                 }
                 next = EditorApplication.timeSinceStartup + 1; return;
             }
@@ -91,7 +128,13 @@ public static class SaveProgressRegression
                 Check(story.player.IsPaused && Time.timeScale == 0, "startup menu did not pause world");
                 if (!reading)
                 {
+                    var emitted = new List<NightTelemetry>();
+                    story.TelemetryProduced += emitted.Add;
                     Check(persistence.StartNewGame(), "new game failed");
+                    story.TelemetryProduced -= emitted.Add;
+                    Check(emitted.OfType<NightStartedTelemetry>().Any(x => !x.isReplay), "StartNewGame did not emit night_started");
+                    // Seed completed arrival/help prerequisites; this suite tests persistence, not the prologue.
+                    story.State.bikeArrived = true; story.State.helpedLien = true;
                     story.State.stage = NightStage.Parking; story.State.phonePlaced = true; story.Clock.Set("21:00");
                     story.Act(NightAction.ParkBike); story.Act(NightAction.Phone); story.Act(NightAction.Gate); story.EnterRoom();
                     story.player.Teleport(story.roomSpawn.position, 73); story.player.SetPhone(1); story.Send("camera:unknown", "Cháu không biết.");
@@ -137,17 +180,36 @@ public static class SaveProgressRegression
             Check(!persistence.HasSave && !File.Exists(Path.Combine(NightPersistence.DataRoot, "night-one.json.bak")), "deleted slot was recreated by autosave");
             Check(File.Exists(Path.Combine(NightPersistence.DataRoot, "preferences.json")), "deletion removed settings");
             // A failed first save must keep the menu/error visible, rather than silently entering gameplay.
+            var replayEmitted = new List<NightTelemetry>();
+            story.TelemetryProduced += replayEmitted.Add;
             string blockedTemp = Path.Combine(NightPersistence.DataRoot, "night-one.json.tmp"); Directory.CreateDirectory(blockedTemp);
             Check(!persistence.StartNewGame() && story.player.IsPaused && story.player.PauseMenuLocked && persistence.Status != "", "failed new-game write hid the error");
+            Check(!replayEmitted.OfType<NightStartedTelemetry>().Any(), "failed StartNewGame emitted night_started");
             Directory.Delete(blockedTemp);
             Check(persistence.StartNewGame() && story.State.stage == NightStage.Prologue && story.State.messages.Count == 0 && story.State.prologue_beaten == 0, "replay did not reset progress");
+            Check(replayEmitted.OfType<NightStartedTelemetry>().Any(x => !x.isReplay), "StartNewGame after DeleteProgress did not emit fresh night_started");
+            replayEmitted.Clear();
+            persistence.AnswerTelemetryConsent(true);
+            story.FinishNight();
+            Check(persistence.StartNewGame(), "replay after consent failed");
+            if (BaGio12.Online.OnlineServices.TelemetrySupported)
+                Check(persistence.Online.QueuedEvents >= 3, "night_started was not queued after consent");
+            else
+                Check(persistence.Online.QueuedEvents == 0 && !persistence.Online.ConsentGranted, "unsupported platform queued telemetry");
+            Check(replayEmitted.OfType<NightStartedTelemetry>().Any(x => x.isReplay), "StartNewGame after FinishNight did not emit replay night_started");
+            story.TelemetryProduced -= replayEmitted.Add;
             Check(Mathf.Abs(story.player.sensitivity - .13f) < .001f, "replay reset preferences");
             Debug.Log("SAVE_READ_PROCESS_PASSED"); Finish(0);
         }
         catch (Exception error) { Debug.LogException(error); Finish(1); }
     }
+    static void QueueCaptureState()
+    { if (captureKeyboard != null && captureKeyboard.added) InputSystem.QueueStateEvent(captureKeyboard, captureState); }
     static void Finish(int code)
     {
+        InputSystem.onBeforeUpdate -= QueueCaptureState;
+        if (captureKeyboard != null && captureKeyboard.added) InputSystem.QueueStateEvent(captureKeyboard, new KeyboardState());
+        if (ownsCaptureKeyboard && captureKeyboard != null) InputSystem.RemoveDevice(captureKeyboard);
         EditorApplication.update -= Tick; SessionState.SetBool("SaveProgressReview", false);
         EditorApplication.Exit(code);
     }
