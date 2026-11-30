@@ -1397,13 +1397,13 @@ public static class RealisticSceneBuilder
 
     static void ClampBoardingDampDecals()
     {
-        // Keep exterior alley D_DampBase projectors along the boarding house from crossing x = -1.80f onto the interior wall.
+        // Keep exterior alley D_DampBase projectors along the boarding house covering the facade and x = -1.7575 bevels ([-1.775, -1.735]) without crossing x = -1.80f onto the interior wall.
         foreach (var d in Object.FindObjectsByType<DecalProjector>(FindObjectsSortMode.None))
         {
             if (d == null || !d.name.Contains("D_DampBase")) continue;
             var p = d.transform.position;
             if (p.x <= -2.0f || p.x >= -1.0f || p.z <= -48.5f || p.z >= -36.5f) continue;
-            d.transform.position = new Vector3(-1.735f, p.y, p.z);
+            d.transform.position = new Vector3(-1.755f, p.y, p.z);
             d.size = new Vector3(d.size.x, d.size.y, .04f);
             EditorUtility.SetDirty(d); EditorUtility.SetDirty(d.transform);
         }
