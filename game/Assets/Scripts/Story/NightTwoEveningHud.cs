@@ -64,11 +64,11 @@ namespace BaGio12.Story
 
         void DrawNganEvening()
         {
-            if (NganTab == "messages" && !State.readEveningBatch) OpenNganTab("messages");
             PhoneLayout(out float left, out float listWidth, out float choiceX, out float choiceWidth);
             HudKit.Heading(left, 70, story.State.clock, "Máy Ngân", listWidth);
             CloseAction("Cất máy");
-            float top = DrawTabStrip(NganTabs, NganTabLabels, NganTab, tab => OpenNganTab(tab));
+            if (DrawNganHome(NganTabs, NganTabLabels, NganTab, OpenNganTab)) return;
+            float top = 250;
             var body = new Rect(left, top, listWidth, PhoneScreen.yMax - top - 30);
             switch (NganTab)
             {
@@ -84,8 +84,14 @@ namespace BaGio12.Story
 
         void TabFooter(bool choices, string confirm = "Xác nhận")
         {
-            if (choices) HudKit.Footer("A D", "Đổi mục", "W S", "Chọn", "Enter", confirm, "Esc", "Cất máy");
-            else HudKit.Footer("A D", "Đổi mục", "Esc", "Cất máy");
+            if (story.player.ActivePhone != 1)
+            {
+                if (choices) HudKit.Footer("A D", "Đổi mục", "W S", "Chọn", "Enter", confirm, "Esc", "Cất máy");
+                else HudKit.Footer("A D", "Đổi mục", "Esc", "Cất máy");
+                return;
+            }
+            if (choices) HudKit.Footer("W S", "Chọn", "Enter", confirm, "Backspace", "Màn hình chính", "Esc", "Cất máy");
+            else HudKit.Footer("Backspace", "Màn hình chính", "Esc", "Cất máy");
         }
 
         void TextBlock(Rect area, string text)
@@ -104,8 +110,7 @@ namespace BaGio12.Story
                 if (CanSend(id)) { string send = id; items.Add((NightTwoEvening.QuestionText(id), () => SendEvening(send), true)); }
             if (items.Count == 0) { TabFooter(false); return; }
             HudKit.Label(new Rect(choiceX, 246, choiceWidth, 30), "Trả lời", 20, HudKit.Fade(HudKit.Paper, .45f));
-            float row = Mathf.Min(62, (HudKit.Height - 290 - 200) / Mathf.Max(1, items.Count));
-            Pick(screenChoices, choiceX, 284, items, Mathf.Min(26, row * .44f), row, choiceWidth, explicitChoice: CanSend("room:given"));
+            PickPhoneActions(choiceX, 284, choiceWidth, items, explicitChoice: CanSend("room:given"));
             TabFooter(true, "Gửi");
         }
 
@@ -150,7 +155,7 @@ namespace BaGio12.Story
                 HudKit.Label(cell, CalculatorKeys[i], 30, HudKit.Paper, false, TextAnchor.MiddleCenter, false);
                 if (TabClicked(cell)) { press(CalculatorKeys[i]); HudKit.Tick(); }
             }
-            HudKit.Footer("A D", "Đổi mục", "Bàn phím số", "Nhập", "Enter", "Bằng", "Backspace", "Xóa", "Esc", "Cất máy");
+            HudKit.Footer("Bàn phím số", "Nhập", "Enter", "Bằng", "Backspace", "Xóa", "Home", "Màn hình chính", "Esc", "Cất máy");
         }
 
         float DrawTabStrip(string[] tabs, string[] labels, string current, Action<string> open, bool keyboard = true)

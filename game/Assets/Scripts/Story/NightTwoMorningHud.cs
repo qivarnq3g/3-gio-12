@@ -50,7 +50,7 @@ namespace BaGio12.Story
         {
             if (State.stage == MorningStage.Ended) return "ended";
             if (page != "") return "page:" + page;
-            if (story.player.ActivePhone != 0) return "phone" + story.player.ActivePhone + (story.player.ActivePhone == 1 ? ":" + NganTab : "");
+            if (story.player.ActivePhone != 0) return "phone" + story.player.ActivePhone + (story.player.ActivePhone == 1 ? ":" + (nganHome && State.stage >= MorningStage.Evening ? "home" : NganTab) : "");
             return "";
         }
 

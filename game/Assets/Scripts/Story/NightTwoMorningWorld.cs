@@ -272,6 +272,7 @@ namespace BaGio12.Story
         }
         void OnDestroy()
         {
+            if (story != null && story.player != null) story.player.PhoneChanged -= ResetNganHome;
             ReleaseThreeCamera();
             if (world != null) Destroy(world);
         }
