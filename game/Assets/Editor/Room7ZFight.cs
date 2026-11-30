@@ -24,7 +24,7 @@ public sealed class Room7ZFight : AssetPostprocessor
     }
 
     public static int RecedeWalls(MeshFilter f) =>
-        RecedeDoorJambs(f) + RecedeWindowSill(f);
+        RecedeDoorJambs(f) + RecedeWindowSill(f) + RecedeBackWall(f);
 
     static bool MatchPair(FacadeZFight.Overlap o, string a, string b) =>
         (o.matA.Contains(a) && o.matB.Contains(b)) || (o.matB.Contains(a) && o.matA.Contains(b));
@@ -226,7 +226,7 @@ public sealed class Room7ZFight : AssetPostprocessor
                     var lp = tr.InverseTransformPoint(capPos[k]);
                     verts.Add(lp);
                     if (hasNormals) normals.Add(tr.InverseTransformDirection(Vector3.down));
-                    if (hasTangents) tangents.Add(new Vector4(1f, 0f, 0f, -1f));
+                    if (hasTangents) tangents.Add(new Vector4(1f, 0f, 0f, 1f));
                     if (hasUv) uv.Add(new Vector2(lp.x, lp.z));
                     if (hasUv2) uv2.Add(capUv2[k]);
                 }
@@ -248,6 +248,133 @@ public sealed class Room7ZFight : AssetPostprocessor
             mesh.RecalculateBounds();
         }
         return totalChanged;
+    }
+
+    static int RecedeBackWall(MeshFilter f)
+    {
+        // Room 7's south interior wall coincides at z = -47.80 with env_boarding_house's
+        // M_WallPaintYellow plane. Pull the interior back wall and its 3 mm plaster patches
+        // inward (+Z) by BoardingHouseZFight.Depth while keeping ceiling/side-wall bounds fixed.
+        var tr = f.transform;
+        var mesh = f.sharedMesh;
+        var r = f.GetComponent<MeshRenderer>();
+        var mats = r.sharedMaterials;
+
+        var verts = mesh.vertices;
+        var world = new Vector3[verts.Length];
+        for (int i = 0; i < verts.Length; i++) world[i] = tr.TransformPoint(verts[i]);
+
+        float origBackZ = float.MaxValue;
+        for (int s = 0; s < mesh.subMeshCount && s < mats.Length; s++)
+        {
+            if (mats[s] == null || !mats[s].name.Contains("CeilingWhite")) continue;
+            foreach (int i in mesh.GetTriangles(s))
+                origBackZ = Mathf.Min(origBackZ, world[i].z);
+        }
+        if (origBackZ == float.MaxValue) return 0;
+
+        var wallSubmeshes = new List<int>();
+        var patchSubmeshes = new List<int>();
+        for (int s = 0; s < mesh.subMeshCount && s < mats.Length; s++)
+        {
+            if (mats[s] == null) continue;
+            if (mats[s].name.Contains("WallPaintOffWhite"))
+            {
+                wallSubmeshes.Add(s);
+                patchSubmeshes.Add(s);
+            }
+            else if (mats[s].name.Contains("WallMoldStain"))
+            {
+                patchSubmeshes.Add(s);
+            }
+        }
+
+        // Locate the wide +Z interior back wall face closest to origBackZ.
+        float faceZ = float.MaxValue;
+        foreach (int s in wallSubmeshes)
+        {
+            var tris = mesh.GetTriangles(s);
+            for (int i = 0; i < tris.Length; i += 3)
+            {
+                Vector3 a = world[tris[i]], b = world[tris[i + 1]], c = world[tris[i + 2]];
+                var cr = Vector3.Cross(b - a, c - a);
+                if (cr.sqrMagnitude < 1e-12f || cr.normalized.z < 0.99f) continue;
+                float spanX = Mathf.Max(a.x, Mathf.Max(b.x, c.x)) - Mathf.Min(a.x, Mathf.Min(b.x, c.x));
+                float spanY = Mathf.Max(a.y, Mathf.Max(b.y, c.y)) - Mathf.Min(a.y, Mathf.Min(b.y, c.y));
+                if (spanX > 2f && spanY > 2f && a.z < faceZ) faceZ = a.z;
+            }
+        }
+        if (faceZ == float.MaxValue || Mathf.Abs(faceZ - origBackZ) > 1e-3f) return 0;
+
+        float depth = BoardingHouseZFight.Depth;
+        var moveWallVerts = new HashSet<int>();
+        var patchBounds = new List<(float minX, float maxX, float minY, float maxY)>();
+        var patchCandidates = new List<(int i0, int i1, int i2, float minX, float maxX, float minY, float maxY, float minZ, float maxZ, float nz)>();
+
+        foreach (int s in patchSubmeshes)
+        {
+            bool isWallSub = wallSubmeshes.Contains(s);
+            var tris = mesh.GetTriangles(s);
+            for (int i = 0; i < tris.Length; i += 3)
+            {
+                int i0 = tris[i], i1 = tris[i + 1], i2 = tris[i + 2];
+                Vector3 a = world[i0], b = world[i1], c = world[i2];
+                float minX = Mathf.Min(a.x, Mathf.Min(b.x, c.x));
+                float maxX = Mathf.Max(a.x, Mathf.Max(b.x, c.x));
+                float minY = Mathf.Min(a.y, Mathf.Min(b.y, c.y));
+                float maxY = Mathf.Max(a.y, Mathf.Max(b.y, c.y));
+                float minZ = Mathf.Min(a.z, Mathf.Min(b.z, c.z));
+                float maxZ = Mathf.Max(a.z, Mathf.Max(b.z, c.z));
+                var cr = Vector3.Cross(b - a, c - a);
+                float nz = cr.sqrMagnitude > 1e-12f ? cr.normalized.z : 0f;
+
+                if (isWallSub)
+                {
+                    // Back-wall box triangles: either have thickness behind faceZ (sides/top/bottom caps)
+                    // or form the wide interior +Z face itself. Excludes side-wall south end caps (minZ == faceZ).
+                    bool isBackWallInterior = nz > 0.99f && maxX - minX > 2f && maxY - minY > 2f && Mathf.Abs(maxZ - faceZ) < 1e-4f;
+                    bool isBackWallDepthCap = minZ < faceZ - 1e-3f && maxZ <= faceZ + 1e-4f;
+                    if (isBackWallInterior || isBackWallDepthCap)
+                    {
+                        if (a.z >= faceZ - 1e-4f) moveWallVerts.Add(i0);
+                        if (b.z >= faceZ - 1e-4f) moveWallVerts.Add(i1);
+                        if (c.z >= faceZ - 1e-4f) moveWallVerts.Add(i2);
+                        continue;
+                    }
+                }
+
+                // Thin 3 mm plaster/mold patches sitting directly on the back wall (z in [faceZ, faceZ + depth)).
+                if (minZ >= faceZ - 1e-4f && maxZ < faceZ + depth - 1e-4f)
+                {
+                    patchCandidates.Add((i0, i1, i2, minX, maxX, minY, maxY, minZ, maxZ, nz));
+                    if (maxZ > faceZ + 1e-4f && nz > 0.99f)
+                        patchBounds.Add((minX, maxX, minY, maxY));
+                }
+            }
+        }
+
+        foreach (var pc in patchCandidates)
+        {
+            if (pc.maxZ > faceZ + 1e-4f ||
+                (pc.nz < -0.99f && patchBounds.Exists(pb =>
+                    pc.minX >= pb.minX - 1e-4f && pc.maxX <= pb.maxX + 1e-4f &&
+                    pc.minY >= pb.minY - 1e-4f && pc.maxY <= pb.maxY + 1e-4f)))
+            {
+                moveWallVerts.Add(pc.i0);
+                moveWallVerts.Add(pc.i1);
+                moveWallVerts.Add(pc.i2);
+            }
+        }
+
+        if (moveWallVerts.Count == 0) return 0;
+        foreach (int v in moveWallVerts)
+        {
+            world[v].z += depth;
+            verts[v] = tr.InverseTransformPoint(world[v]);
+        }
+        mesh.vertices = verts;
+        mesh.RecalculateBounds();
+        return moveWallVerts.Count;
     }
 
     static int SplitCrossingQuads(Mesh mesh, Transform tr, List<int> wallSubmeshes,
