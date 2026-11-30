@@ -38,3 +38,10 @@ Lượt `NightPhoneUiRegression.Run` thông thường trên `79983cf` cũng PASS
 Quang chạy head `b40971b` trên Windows: `.Run` PASS với `PhysicalKeyboard owned=False`; `.RunWithCompetingKeyboard` một lượt PASS, một lượt FAIL ở bước bỏ chặn. Chưa coi lỗi không ổn định này đã được giải quyết chỉ từ kết quả M2.
 
 Bản chỉnh tiếp không thêm fixture/callback `MakeCurrent` thứ hai trên Windows. Cả hai entrypoint ở Windows dùng hook thật đang sở hữu current; chế độ cạnh tranh ghi rõ `PHONE_UI_COMPETING_FIXTURE_NOT_ADDED`. Mô phỏng một chủ sở hữu bên ngoài chỉ được thêm ngoài Windows (Mac). Giữ cả hai entrypoint để lệnh kiểm cũ dùng được, nhưng không tính lượt Windows cạnh tranh là một mô phỏng độc lập. Không tắt hook hay sửa xử lý phím của game. Nhờ Quang chạy lại ít nhất ba lượt mỗi entrypoint trên Windows, DATA_ROOT mới từng lượt, rồi quyết định duyệt.
+
+
+### Đồng bộ main ngày 30/11
+
+Bản ghép `8f2ce2d` với `main@dcf4ee8` gồm sửa tương tác #171, bối cảnh #172 và khung điện thoại #173. Trên M2/Unity 6000.3.26f1, Editor có đồ họa, hai thư mục dữ liệu mới riêng: `.Run` (`PhoneUiReviewKeyboard owned=True`) và `.RunWithCompetingKeyboard` (`ReviewCurrentKeyboardOwner owned=False`) đều có `NIGHT_PHONE_UI_KEYBOARD_CAPTURE_PASSED`, exit 0. Đã xem ảnh N3 dãy số của lượt thường: giờ và tiêu đề “Máy Ngân” hiển thị đầy đủ; chưa xác định nguyên nhân ảnh trước bị thiếu chữ. Không suy ra toàn bộ lỗi hiển thị đã hết.
+
+Lệnh batchmode ban đầu bị bài kiểm từ chối vì cần Editor có đồ họa, chưa chạy tới bước kiểm phím; hai kết quả đạt trên dùng Editor có đồ họa. Log vẫn có lỗi SearchDatabase khởi động đã biết. Đây là kiểm có seed, không thay lượt chơi/video toàn tuyến, kiểm IME hoặc sáu lượt Windows Quang yêu cầu.
