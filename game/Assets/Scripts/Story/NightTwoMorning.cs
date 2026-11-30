@@ -53,6 +53,8 @@ namespace BaGio12.Story
             if (!story.InNightThree && threeDoor!=null)threeDoor.SetFollowupLocked(false);
             if (world != null) world.SetActive(active);
             if (!active) ResetScenePresentation();
+            foreach (var interaction in Object.FindObjectsByType<NightInteraction>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                interaction.SetFollowupActive(active || story.InNightThree);
             if (!active && wasActive) story.player.eyes.backgroundColor = originalSky;
             if (active || wasActive)
                 foreach (var observer in story.observers) observer.enabled = !active;

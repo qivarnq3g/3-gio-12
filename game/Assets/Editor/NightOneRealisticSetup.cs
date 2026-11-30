@@ -612,9 +612,14 @@ public static class NightOneRealisticSetup
         };
 
         var ownSlot = Box("Garage_Bike_L02", new Vector3(2.2f, 0, -50.65f), new Vector3(4.1f, 1.1f, -49.95f));
-        Interact("Own bike", ownSlot, .05f, NightAction.ParkBike, "Dựng xe / xem đồng hồ");
         var roots = Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).Where(t => t.parent == null).ToArray();
         var ownBike = roots.Where(t => t.name.StartsWith("Garage Cub ")).OrderBy(t => (t.position - ownSlot.center).sqrMagnitude).FirstOrDefault();
+        // #165: lời dẫn bảo dựng cạnh chiếc Cub đỏ (cũng là chỗ đặt máy Ngân), nên xe người chơi và vùng dựng xe sang chỗ trống PARK_N1_PlayerBike cạnh nó.
+        var redCub = roots.Where(t => t.name.StartsWith("Garage Cub ")).OrderBy(t => (t.position - new Vector3(-3.15f, 0, -51.1f)).sqrMagnitude).FirstOrDefault();
+        var parkAt = Point("PARK_N1_PlayerBike", new Vector3(-3.15f, 0, -52.15f));
+        ownSlot = new Bounds(new Vector3(parkAt.x, .55f, parkAt.z), new Vector3(1.9f, 1.1f, .7f));
+        if (ownBike != null) ownBike.SetPositionAndRotation(new Vector3(parkAt.x, ownBike.position.y, parkAt.z), redCub != null ? redCub.rotation : ownBike.rotation);
+        Interact("Own bike", ownSlot, .05f, NightAction.ParkBike, "Dựng xe / xem đồng hồ");
         var roadBike = roots.Where(t => t.name.StartsWith("Road Cub ")).OrderBy(t => (t.position - story.alleyStart.position).sqrMagnitude).FirstOrDefault();
         if (ownBike == null) missing.Add("Garage Cub (own bike)");
         else
@@ -694,6 +699,15 @@ public static class NightOneRealisticSetup
         if (leaf == null) missing.Add("env_room7_door");
         else { door.leaf = leaf; door.hinge = new Vector3(top.max.x, room.min.y, -41.65f); }
         if (leaf != null && leaf.parent != null) leaf.parent.gameObject.AddComponent<BaGio12.Environment.ProbeLitOverride>();
+        // #169: env_boarding_house chừa lỗ cho phòng 7 rộng hơn env_room7, để hở một khe từ sàn tới trần (x -6,11..-5,80) cạnh khung cửa phòng 8.
+        // Mép trái dừng ở -6,095, trước chỗ tường hành lang kết thúc, để hai mặt không chồng nhau mà lấp lóe; mặt trước z -41,585 sát mép sàn (FloorGapRegression).
+        var filler = GameObject.CreatePrimitive(PrimitiveType.Cube); filler.name = "Room8 wall filler";
+        filler.transform.SetParent(gameplay, false);
+        // Đáy chìm 10 cm dưới room.min.y vì mặt sàn hành lang thấp hơn khoảng 3 cm.
+        filler.transform.position = new Vector3(-5.94f, (room.min.y - .1f + 13.57f) / 2, -41.66f);
+        filler.transform.localScale = new Vector3(.31f, 13.57f - room.min.y + .1f, .15f);
+        var corridorPaint = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/MaterialsPBR/M_WallPaintYellow.mat");
+        if (corridorPaint != null) filler.GetComponent<Renderer>().sharedMaterial = corridorPaint; else missing.Add("M_WallPaintYellow.mat");
         var roomPoint = Point("CHECKPOINT_N1_Room7", new Vector3(-3.5f, 10.2f, -44));
         story.roomSpawn = Marker("Checkpoint room7", new Vector3(roomPoint.x, room.min.y + .08f, roomPoint.z), 0);
         var doorBag = Point("PLACE_N1_BackpackDoor", new Vector3(-2.5f, 10.2f, -42));

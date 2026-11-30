@@ -66,7 +66,7 @@ namespace BaGio12.Story
                 return;
             }
             float age = Now - screenAt, rise = HudKit.Reveal(age, .04f, .26f);
-            HudKit.Backdrop(.97f * HudKit.OutCubic(Mathf.Clamp01(age / .2f)));
+            ScreenBackdrop(HudKit.OutCubic(Mathf.Clamp01(age / .2f)));
             HudKit.Push(rise, 0, 14 * (1 - rise));
             if (page != "") DrawThreePage();
             else DrawThreePhone();
@@ -137,8 +137,8 @@ namespace BaGio12.Story
             if (ngan && Third.stage < NightThreeStage.Evening) { tabs = new[] { "messages" }; labels = new[] { "Tin nhắn" }; threeTab = "messages"; }
             if (!ngan && Array.IndexOf(ThreeOwnTabs, threeTab) < 0) threeTab = "contacts";
             string shownTab = threeTab == "history" ? "stranger" : threeTab;
-            DrawTabStrip(tabs, labels, shownTab, tab => OpenThreePhoneTab(tab));
-            var body = new Rect(left, 260, listWidth, HudKit.Height - 260 - 180);
+            float top = DrawTabStrip(tabs, labels, shownTab, tab => OpenThreePhoneTab(tab));
+            var body = new Rect(left, top, listWidth, PhoneScreen.yMax - top - 30);
             var items = new List<(string label, Action run, bool enabled)>();
             bool calculator = false;
             if (!ngan)
