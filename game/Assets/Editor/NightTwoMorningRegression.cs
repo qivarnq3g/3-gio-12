@@ -136,10 +136,15 @@ public static class NightTwoMorningRegression
             morning.SendMessage("Update");
         }
         story.player.Teleport(NightTwoMorning.Gate);
-        Check(morning.PassGate() && morning.State.lienSawMorning==seen && !story.Busy,"gate became failure/chase");
+        // Walking through the gate must advance on its own; no E press.
+        if (morning.State.stage==MorningStage.Gate) morning.SendMessage("Update");
+        Check(morning.State.stage==MorningStage.Assembly && morning.State.lienSawMorning==seen && !story.Busy,"walking through gate did not advance (or became failure/chase)");
         Check(story.State.prologue_beaten==2,"gate applied a capture penalty");
         story.player.Teleport(NightTwoMorning.Room);
         Check(!morning.Assemble(2),"shelf skips a tier");
+        morning.SendMessage("Update");
+        var kit = Find("HomewareShop_ShelfKit_Box").transform; var shelfSpot = Find("Night2_Shelf").transform.position;
+        Check(kit.gameObject.activeInHierarchy && Vector2.Distance(new Vector2(kit.position.x,kit.position.z),new Vector2(shelfSpot.x,shelfSpot.z))<.05f,"kit box does not mark the shelf spot");
     }
     static void Tick()
     {
@@ -160,7 +165,10 @@ public static class NightTwoMorningRegression
                     Check(!morning.Assemble(0) && morning.Assemble(2) && morning.Assemble(3),"continue assembly");
                     morning.SendMessage("RefreshWorld");
                     Check(Find("Night2_ClampLamp").activeInHierarchy && Find("Tier_4").activeInHierarchy,"completed shelf/lamp visual state");
-                    Check(morning.TestLamp(),"lamp");Check(persistence.Flush(),"pre-nap flush");
+                    Check(morning.TestLamp(),"lamp");
+                    morning.SendMessage("Update");
+                    var deskLight = Find("Night2_ClampLamp").GetComponentInChildren<Light>(true);
+                    Check(deskLight.enabled && Vector3.Distance(deskLight.transform.position,Find("Night2_ClampLamp_Bulb").GetComponent<Renderer>().bounds.center)<.05f,"desk lamp light is not at the bulb");Check(persistence.Flush(),"pre-nap flush");
                     Check(morning.Rest() && story.CaptureSave()==null,"transition emitted half-built save");step=1;return;
                 }
                 StartMorning(false); Check(!morning.ReplyRoom(true),"D6 shown on staying-up branch");PassGate(false);

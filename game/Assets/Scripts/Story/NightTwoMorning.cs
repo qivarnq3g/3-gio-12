@@ -100,6 +100,8 @@ namespace BaGio12.Story
                     State.lienSawMorning = true;
                     story.Say("Cô Liên: Căn cước nghen con, phường người ta xuống kiểm đó. Thôi lên đi.", 8);
                 }
+                // Walking through the gate is the action; no E press required.
+                PassGate();
             }
             if (State.stage == MorningStage.Rest)
             {
@@ -214,7 +216,8 @@ namespace BaGio12.Story
         }
         public bool PassGate()
         {
-            if (State.stage != MorningStage.Gate || !Nearby(Gate)) return false;
+            // Room fallback: a player who walks around the gate point still reaches the assembly step.
+            if (State.stage != MorningStage.Gate || !(Nearby(Gate) || Nearby(Room, 4))) return false;
             State.lienSawMorning |= LienCanSee(story.player.eyes.transform.position);
             State.stage = MorningStage.Assembly;
             story.Say(State.lienSawMorning ? "Cô Liên: Căn cước nghen con, phường người ta xuống kiểm đó. Thôi lên đi." : "Bạn lách qua lúc cô Liên đang cúi lặt rau.", 8);
