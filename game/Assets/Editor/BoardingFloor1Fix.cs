@@ -10,15 +10,21 @@ public class BoardingFloor1Fix : AssetPostprocessor
     const string DressModel = "Assets/Art/Models/Environment/env_boarding_dress.fbx";
     const string AlleyModel = "Assets/Art/Models/Environment/env_alley.fbx";
     const string GlassAsset = "Assets/Art/MeshesPBR/Alley_Glass_clamped.asset";
+    const string GlassColliderAsset = "Assets/Art/MeshesPBR/60522_1043893792.asset";
     const string FacadeAsset = "Assets/Art/MeshesPBR/61050_460502545.asset";
     const string NightScene = "Assets/Scenes/Night01/NightOneRealistic.unity";
     const float FacadeX = -1.80f;
+    // Mép tường đã dịch so với FBX. Dịch cả cụm 4 cm; vành khung ăn vào
+    // tường 1 cm theo Y/Z để kín cả góc bevel 7,5 mm, không chỉ giữa cạnh.
+    const float LargeWindowOffsetX = .040f;
+    const float FrameRimOverlap = .010f;
 
     // Cửa thật đã mở dọc x=-2.37 và có tay nắm riêng trong env_boarding_house.
     // BH_Dress còn giữ tay nắm và bốn thanh gỗ của trạng thái cửa đóng cũ.
     static readonly Bounds StrayHandle = Box(-3.143f, 4.349f, -41.601f, -3.034f, 4.491f, -41.543f);
     static readonly Bounds StrayWood = Box(-3.031f, 3.579f, -41.599f, -2.529f, 3.704f, -41.587f);
     static readonly Bounds Room1WindowFacade = Box(-1.99f, 3.449f, -43.201f, -1.70f, 5.651f, -41.799f);
+    static readonly Bounds Room1FrameTarget = Box(-1.99f, 3.439f, -43.211f, -1.70f, 5.661f, -41.789f);
 
     public override uint GetVersion() => 1;
 
@@ -74,6 +80,7 @@ public class BoardingFloor1Fix : AssetPostprocessor
         {
             EditorSceneManager.OpenScene(NightScene);
             RestoreFacade(false);
+            AlignGlass(false);
             code = 0;
         }
         catch (System.Exception e) { Debug.LogException(e); }
@@ -91,42 +98,48 @@ public class BoardingFloor1Fix : AssetPostprocessor
         var sourceRoot = AssetDatabase.LoadAssetAtPath<GameObject>(AlleyModel);
         var sourceFilter = sourceRoot.GetComponentsInChildren<MeshFilter>().Single(f => f.name == "Alley_Facades");
         var source = sourceFilter.sharedMesh;
+        // Hộp chọn và mục tiêu gắn với tọa độ model; từ chối instance bị dời/xoay.
+        if (filter.transform.localToWorldMatrix != Matrix4x4.identity || sourceFilter.transform.localToWorldMatrix != Matrix4x4.identity)
+            throw new System.Exception("Facade cần transform identity để áp dụng tọa độ phòng 1");
         var sourceMaterials = sourceFilter.GetComponent<MeshRenderer>().sharedMaterials;
         var materials = filter.GetComponent<MeshRenderer>().sharedMaterials;
         var sv = source.vertices; var sn = source.normals;
         var vertices = mesh.vertices; var normals = mesh.normals;
-        var restoreX = new Dictionary<int, float>();
+        var positions = new Dictionary<int, Vector3>();
         foreach (int s in new[] { 12, 13 })
         {
             string material = s == 12 ? "M_AluminumFrame" : "M_SteelPaintedBlue";
             if (sourceMaterials[s].name != material || materials[s].name != material)
                 throw new System.Exception("Slot vật liệu facade đã đổi: " + s);
-            var src = FacadeTriangles(sv, source.GetTriangles(s));
-            var dst = FacadeTriangles(vertices, mesh.GetTriangles(s));
+            var src = FacadeTriangles(sv, source.GetTriangles(s), Room1WindowFacade);
+            var dst = FacadeTriangles(vertices, mesh.GetTriangles(s), s == 12 ? Room1FrameTarget : Room1WindowFacade);
             if (src.Count == 0 || src.Count != dst.Count)
                 throw new System.Exception("Số tam giác facade nguồn/đích không khớp: " + material);
-            int before = restoreX.Count;
+            int before = positions.Count;
             for (int k = 0; k < src.Count; k++)
             {
                 int a = src[k], b = dst[k];
-                if (Mathf.Abs(sv[a].y - vertices[b].y) > .00001f || Mathf.Abs(sv[a].z - vertices[b].z) > .00001f
+                var target = FacadeTarget(sv[a], s == 12);
+                bool originalYZ = Mathf.Abs(sv[a].y - vertices[b].y) <= .00001f && Mathf.Abs(sv[a].z - vertices[b].z) <= .00001f;
+                bool targetYZ = Mathf.Abs(target.y - vertices[b].y) <= .00001f && Mathf.Abs(target.z - vertices[b].z) <= .00001f;
+                if ((!originalYZ && !targetYZ)
                     || (sn[a] - normals[b]).sqrMagnitude > 1e-8f)
                     throw new System.Exception("Thứ tự góc tam giác facade đã đổi: " + material + " corner=" + k);
-                if (restoreX.TryGetValue(b, out float x) && Mathf.Abs(x - sv[a].x) > .00001f)
-                    throw new System.Exception("Đỉnh facade ghép tới hai tọa độ x khác nhau: " + b);
-                restoreX[b] = sv[a].x;
+                if (positions.TryGetValue(b, out var previous) && (previous - target).sqrMagnitude > 1e-10f)
+                    throw new System.Exception("Đỉnh facade ghép tới hai mục tiêu khác nhau: " + b);
+                positions[b] = target;
             }
-            Debug.Log($"T1_FACADE_PLAN material={material} triangles={src.Count / 3} vertices={restoreX.Count - before} source_x=[{src.Min(i => sv[i].x):F4},{src.Max(i => sv[i].x):F4}] source_y=[{src.Min(i => sv[i].y):F4},{src.Max(i => sv[i].y):F4}] source_z=[{src.Min(i => sv[i].z):F4},{src.Max(i => sv[i].z):F4}]");
+            Debug.Log($"T1_FACADE_PLAN material={material} triangles={src.Count / 3} vertices={positions.Count - before} offset_x={LargeWindowOffsetX:F4} rim_overlap={(s == 12 ? FrameRimOverlap : 0):F4} source_x=[{src.Min(i => sv[i].x):F4},{src.Max(i => sv[i].x):F4}] source_y=[{src.Min(i => sv[i].y):F4},{src.Max(i => sv[i].y):F4}] source_z=[{src.Min(i => sv[i].z):F4},{src.Max(i => sv[i].z):F4}]");
         }
         // Không cho phép đỉnh được phục hồi dùng chung với cấu phần ngoài hai submesh.
         for (int s = 0; s < mesh.subMeshCount; s++)
-            if (s != 12 && s != 13 && mesh.GetTriangles(s).Any(restoreX.ContainsKey))
+            if (s != 12 && s != 13 && mesh.GetTriangles(s).Any(positions.ContainsKey))
                 throw new System.Exception("Đỉnh facade dùng chung với submesh khác: " + s);
         int moved = 0;
-        foreach (var pair in restoreX)
+        foreach (var pair in positions)
         {
-            if (Mathf.Abs(vertices[pair.Key].x - pair.Value) < .000001f) continue;
-            vertices[pair.Key].x = pair.Value;
+            if ((vertices[pair.Key] - pair.Value).sqrMagnitude < 1e-12f) continue;
+            vertices[pair.Key] = pair.Value;
             moved++;
         }
         if (save && moved > 0)
@@ -138,17 +151,31 @@ public class BoardingFloor1Fix : AssetPostprocessor
             var collider = filter.GetComponent<MeshCollider>();
             if (collider && collider.sharedMesh == mesh) { collider.sharedMesh = null; collider.sharedMesh = mesh; }
         }
-        Debug.Log($"T1_FACADE_RESTORE save={save} vertices_to_restore={moved} selected_vertices={restoreX.Count} mesh={FacadeAsset}");
+        Debug.Log($"T1_FACADE_RESTORE save={save} vertices_to_restore={moved} selected_vertices={positions.Count} mesh={FacadeAsset}");
         return moved;
     }
 
-    static List<int> FacadeTriangles(Vector3[] vertices, int[] triangles)
+    static Vector3 FacadeTarget(Vector3 source, bool frame)
+    {
+        var target = source + Vector3.right * LargeWindowOffsetX;
+        if (frame)
+        {
+            // Dời các đỉnh trên cùng một vành thêm cùng lượng, giữ nguyên bevel.
+            if (source.y < 3.46f) target.y -= FrameRimOverlap;
+            else if (source.y > 5.64f) target.y += FrameRimOverlap;
+            if (source.z < -43.19f) target.z -= FrameRimOverlap;
+            else if (source.z > -41.81f) target.z += FrameRimOverlap;
+        }
+        return target;
+    }
+
+    static List<int> FacadeTriangles(Vector3[] vertices, int[] triangles, Bounds area)
     {
         var local = new List<int>();
         for (int k = 0; k < triangles.Length; k += 3)
         {
             int inside = 0;
-            for (int j = 0; j < 3; j++) if (Room1WindowFacade.Contains(vertices[triangles[k + j]])) inside++;
+            for (int j = 0; j < 3; j++) if (area.Contains(vertices[triangles[k + j]])) inside++;
             if (inside == 0) continue;
             if (inside != 3) throw new System.Exception("Tam giác facade đi qua biên vùng sửa; dừng để tránh kéo lệch mặt ngoài T1");
             local.Add(triangles[k]); local.Add(triangles[k + 1]); local.Add(triangles[k + 2]);
@@ -156,9 +183,59 @@ public class BoardingFloor1Fix : AssetPostprocessor
         return local;
     }
 
-    // ClampBoardingGlass/SyncAlleyGlass ép cả hai mặt kính về x=-1.80.
-    // Khôi phục độ dày và vị trí x gốc, chỉ ở tầng 1; không dịch một tấm kính đã bị ép phẳng.
-    // Khi tái sinh scene bằng hai công cụ trên, chạy lại Patch sau bước sinh scene.
+    static (int render, int collider) AlignGlass(bool save)
+    {
+        var go = GameObject.Find("Alley_Glass");
+        if (go == null) throw new System.Exception("Không tìm thấy Alley_Glass trong scene Đêm 1");
+        if (go.transform.localToWorldMatrix != Matrix4x4.identity)
+            throw new System.Exception("Kính cần transform identity để áp dụng tọa độ phòng 1");
+        var mesh = go.GetComponent<MeshFilter>().sharedMesh;
+        var mc = go.GetComponent<MeshCollider>();
+        if (AssetDatabase.GetAssetPath(mesh) != GlassAsset) throw new System.Exception("Alley_Glass không dùng " + GlassAsset);
+        if (!mc || AssetDatabase.GetAssetPath(mc.sharedMesh) != GlassColliderAsset)
+            throw new System.Exception("Collider kính không dùng asset riêng " + GlassColliderAsset);
+        var source = AssetDatabase.LoadAllAssetsAtPath(AlleyModel).OfType<Mesh>().Single(m => m.name == "Alley_Glass");
+        int render = AlignGlassMesh(mesh, source, true, save);
+        int collider = AlignGlassMesh(mc.sharedMesh, source, false, save);
+        // Giữ nguyên tham chiếu collider riêng; không thay bằng toàn bộ mesh render.
+        if (save && collider > 0) { var ownMesh = mc.sharedMesh; mc.sharedMesh = null; mc.sharedMesh = ownMesh; }
+        return (render, collider);
+    }
+
+    static int AlignGlassMesh(Mesh mesh, Mesh source, bool includeSideWindow, bool save)
+    {
+        if (source.vertexCount != mesh.vertexCount || source.subMeshCount != mesh.subMeshCount)
+            throw new System.Exception("Cấu trúc kính nguồn đã đổi; không thể ghép đỉnh an toàn");
+        for (int s = 0; s < mesh.subMeshCount; s++)
+            if (!source.GetTriangles(s).SequenceEqual(mesh.GetTriangles(s)))
+                throw new System.Exception("Thứ tự tam giác kính nguồn đã đổi");
+        var original = source.vertices;
+        var v = mesh.vertices; int moved = 0, selected = 0;
+        for (int i = 0; i < v.Length; i++)
+        {
+            var src = original[i];
+            if (src.x <= -1.98f || src.x >= FacadeX || src.y < 3.3f || src.y > 6.7f || src.z < -48.1f || src.z > -37.9f) continue;
+            bool largeWindow = Room1WindowFacade.Contains(src);
+            if (!largeWindow && !includeSideWindow) continue;
+            selected++;
+            var p = v[i];
+            if (Mathf.Abs(p.y - src.y) > .001f || Mathf.Abs(p.z - src.z) > .001f)
+                throw new System.Exception("Thứ tự đỉnh kính nguồn đã đổi tại đỉnh " + i);
+            // Mục tiêu cố định từ nguồn, không cộng dồn vào asset đã dịch.
+            float x = src.x + (largeWindow ? LargeWindowOffsetX : 0);
+            if (Mathf.Abs(p.x - x) < .000001f) continue;
+            p.x = x; v[i] = p; moved++;
+        }
+        if (save && moved > 0)
+        {
+            mesh.vertices = v; mesh.RecalculateBounds(); EditorUtility.SetDirty(mesh);
+            AssetDatabase.SaveAssetIfDirty(mesh);
+        }
+        Debug.Log($"T1_GLASS_ALIGN save={save} mesh={AssetDatabase.GetAssetPath(mesh)} selected_vertices={selected} moved_vertices={moved} large_window_offset_x={LargeWindowOffsetX:F4}");
+        return moved;
+    }
+
+    // Khi tái sinh scene bằng generator dùng chung, chạy lại Patch sau bước sinh.
     public static void Patch()
     {
         int code = 1;
@@ -166,36 +243,9 @@ public class BoardingFloor1Fix : AssetPostprocessor
         {
             AssetDatabase.ImportAsset(DressModel, ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
             EditorSceneManager.OpenScene(NightScene);
-            var go = GameObject.Find("Alley_Glass");
-            if (go == null) throw new System.Exception("Không tìm thấy Alley_Glass trong scene Đêm 1");
-            var mesh = go.GetComponent<MeshFilter>().sharedMesh;
-            if (AssetDatabase.GetAssetPath(mesh) != GlassAsset) throw new System.Exception("Alley_Glass không dùng " + GlassAsset);
-            var source = AssetDatabase.LoadAllAssetsAtPath(AlleyModel).OfType<Mesh>().Single(m => m.name == "Alley_Glass");
-            if (source.vertexCount != mesh.vertexCount || source.subMeshCount != mesh.subMeshCount)
-                throw new System.Exception("Cấu trúc kính nguồn đã đổi; không thể ghép đỉnh an toàn");
-            for (int s = 0; s < mesh.subMeshCount; s++)
-                if (!source.GetTriangles(s).SequenceEqual(mesh.GetTriangles(s)))
-                    throw new System.Exception("Thứ tự tam giác kính nguồn đã đổi");
-            var original = source.vertices;
-            var tr = go.transform; var v = mesh.vertices; int moved = 0;
-            for (int i = 0; i < v.Length; i++)
-            {
-                var src = tr.TransformPoint(original[i]);
-                if (src.x <= -1.98f || src.x >= FacadeX || src.y < 3.3f || src.y > 6.7f || src.z < -48.1f || src.z > -37.9f) continue;
-                var p = tr.TransformPoint(v[i]);
-                if (Mathf.Abs(p.y - src.y) > .001f || Mathf.Abs(p.z - src.z) > .001f)
-                    throw new System.Exception("Thứ tự đỉnh kính nguồn đã đổi tại đỉnh " + i);
-                if (Mathf.Abs(p.x - src.x) < .00001f) continue;
-                p.x = src.x; v[i] = tr.InverseTransformPoint(p); moved++;
-            }
-            if (moved > 0)
-            {
-                mesh.vertices = v; mesh.RecalculateBounds(); EditorUtility.SetDirty(mesh);
-                var mc = go.GetComponent<MeshCollider>(); if (mc && mc.sharedMesh == mesh) { mc.sharedMesh = null; mc.sharedMesh = mesh; }
-                AssetDatabase.SaveAssetIfDirty(mesh);
-            }
+            var glass = AlignGlass(true);
             int facade = RestoreFacade(true);
-            Debug.Log($"BOARDING_FLOOR1_FIX_APPLIED glass_vertices_restored={moved} facade_vertices_restored={facade} mesh={GlassAsset} dress_model_reimported={DressModel}");
+            Debug.Log($"BOARDING_FLOOR1_FIX_APPLIED glass_vertices_restored={glass.render} glass_collider_vertices_aligned={glass.collider} facade_vertices_restored={facade} mesh={GlassAsset} dress_model_reimported={DressModel}");
             code = 0;
         }
         catch (System.Exception e) { Debug.LogException(e); }
