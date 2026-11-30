@@ -117,6 +117,7 @@ namespace BaGio12.Story
             }
             ValidateEveningAssets();
             Bind("Mua cơm", riceShop, "rice");
+            Bind("Mua cơm ở quầy", SceneObject("RiceShop_Counter"), "rice");
             Bind("Cô Liên", SceneObject("PersonLien"), "lien");
             Bind("Ly trà sữa", milkTea, "tea");
             if (story.ownBike != null) { bikeHome = story.ownBike.transform.position; bikeHomeRotation = story.ownBike.transform.rotation; bikeHomeKnown = true; }

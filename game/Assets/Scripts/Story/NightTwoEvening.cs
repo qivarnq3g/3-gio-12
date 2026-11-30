@@ -37,6 +37,7 @@ namespace BaGio12.Story
     {
         public static Vector3 EveningBike => ScenePoint("PARK_N2_EveningBike", Parking);
         public static Vector3 RiceShop => ScenePoint("PARK_N2_RiceShop", Store);
+        public static Vector3 RiceSeller => ScenePoint("NPC_N2_RiceSeller", new Vector3(60,0,-1.8f));
         public static Vector3 LienDesk => ScenePoint("PersonLien", Lien);
         float eveningTimer, stillSeconds;
         string calculatorEntry = "";
@@ -127,7 +128,8 @@ namespace BaGio12.Story
 
         public bool BuyRice()
         {
-            if (State.stage != MorningStage.RiceShop || State.hasRice || !Nearby(RiceShop, 4)) return false;
+            // The counter and Night2_RiceShop stand 4-6 m inside from the parking point; accept either spot.
+            if (State.stage != MorningStage.RiceShop || State.hasRice || !(Nearby(RiceShop, 4) || Nearby(RiceSeller, 3.5f))) return false;
             if (riceShop == null) { story.Say(MissingEveningAssets, 8); return false; }
             State.hasRice = true;
             story.Say("Cô bán cơm: Còn sườn với cá kho thôi con, lấy gì?\nBạn: Dạ sườn, thêm chút canh cô.\nCô bán cơm: Canh hết rồi, cô chan nước kho thêm cho nghen. ... Ăn trễ vầy hoài là bao tử nó hư đó con.", 9);
