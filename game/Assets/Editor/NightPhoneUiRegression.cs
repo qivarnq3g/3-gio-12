@@ -50,7 +50,8 @@ public static class NightPhoneUiRegression
     }
     static void Check(bool ok, string message) { if (!ok) throw new Exception("PHONE UI: " + message); }
     static void Capture(string name) => ScreenCapture.CaptureScreenshot(Path.Combine(NightPersistence.DataRoot, name + ".png"));
-    static void Key(bool down) => InputSystem.QueueStateEvent(keyboard, down ? new KeyboardState(UnityEngine.InputSystem.Key.Enter) : new KeyboardState());
+    static void Key(bool down, UnityEngine.InputSystem.Key key = UnityEngine.InputSystem.Key.Enter)
+        => InputSystem.QueueStateEvent(keyboard, down ? new KeyboardState(key) : new KeyboardState());
     static void Tick()
     {
         EditorApplication.QueuePlayerLoopUpdate();
@@ -68,37 +69,51 @@ public static class NightPhoneUiRegression
                     Check(persistence.StartNewGame(), "new game"); story.State.hasNganPhone = true;
                     story.State.stage = NightStage.Room; story.player.SetPhone(1); break;
                 case 1: Capture("n1-phone"); break;
-                case 2: story.player.SetPhone(0); story.FinishNight(); Check(night.Begin(), "begin N2"); break;
+                case 2:
+                    story.player.SetPhone(0); story.State.night1_slept = true;
+                    story.FinishNight(); Check(night.Begin(), "begin N2"); break;
                 case 3: Capture("n2-alarm"); break;
                 case 4: Key(true); break;
                 case 5:
                     Key(false); Check(night.State.stage == MorningStage.Breakfast, "Enter did not dismiss N2 alarm");
                     story.player.SetPhone(1); break;
                 case 6: Capture("n2-ngan"); break;
-                case 7: story.player.SetPhone(2); break;
-                case 8: Capture("n2-own"); break;
-                case 9:
+                case 7: Key(true); break;
+                case 8:
+                    Key(false); Check(night.State.roomReply == "unanswered", "Enter sent a default room reply"); break;
+                case 9: Key(true, UnityEngine.InputSystem.Key.DownArrow); break;
+                case 10:
+                    Key(false); Check(night.State.roomReply == "unanswered", "choosing a room reply sent it"); break;
+                case 11: Key(true, UnityEngine.InputSystem.Key.Space); break;
+                case 12:
+                    Key(false); Check(night.State.roomReply == "unanswered", "Space sent the room reply"); break;
+                case 13: Key(true); break;
+                case 14:
+                    Key(false); Check(night.State.roomReply == "given", "Enter did not send the selected room reply");
+                    story.player.SetPhone(2); break;
+                case 15: Capture("n2-own"); break;
+                case 16:
                     story.player.SetPhone(0); night.State.stage = MorningStage.Ended;
                     night.State.assemblySteps = 4; night.State.lampTested = true;
                     Check(night.BeginThree(), "begin N3"); break;
-                case 10: Capture("n3-alarm"); break;
-                case 11: Key(true); break;
-                case 12:
+                case 17: Capture("n3-alarm"); break;
+                case 18: Key(true); break;
+                case 19:
                     Key(false); Check(night.Third.stage == NightThreeStage.ToGas, "Enter did not dismiss N3 alarm");
                     night.Third.stage = NightThreeStage.Evening; story.State.number_choice = "blocked";
                     night.Third.v1Delivered = true; story.player.SetPhone(1);
                     Check(night.OpenThreePhoneTab("stranger"), "N3 stranger tab"); break;
-                case 13: Capture("n3-stranger"); break;
-                case 14: Key(true); break;
-                case 15:
+                case 20: Capture("n3-stranger"); break;
+                case 21: Key(true); break;
+                case 22:
                     Key(false); Check(story.State.number_choice != "blocked", "Enter did not activate unblock action");
                     InputSystem.QueueStateEvent(keyboard, new KeyboardState(UnityEngine.InputSystem.Key.D)); break;
-                case 16:
+                case 23:
                     InputSystem.QueueStateEvent(keyboard, new KeyboardState());
                     var tab = typeof(NightTwoMorning).GetField("threeTab", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
                     Check((string)tab.GetValue(night) == "profile", "D did not switch to profile tab"); break;
-                case 17: Capture("n3-profile"); break;
-                case 18:
+                case 24: Capture("n3-profile"); break;
+                case 25:
                     foreach (string file in captures)
                         Check(File.Exists(Path.Combine(NightPersistence.DataRoot, file + ".png")), "missing " + file);
                     Debug.Log("NIGHT_PHONE_UI_KEYBOARD_CAPTURE_PASSED"); Finish(0); return;

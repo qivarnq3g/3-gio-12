@@ -91,7 +91,7 @@ namespace BaGio12.Story
         {
             if(threeWorld==null)return;
             if(threeDoor!=null)threeDoor.SetFollowupLocked(Third.doorLocked);
-            if(milkTea!=null)milkTea.gameObject.SetActive(Third.teaArrived&&!Third.teaTaken);
+            ShowTea(Third.teaArrived&&!Third.teaTaken);
         }
         string ThreePrompt(string action)
         {

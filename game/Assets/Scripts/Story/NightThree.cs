@@ -116,7 +116,7 @@ namespace BaGio12.Story
             if(Third.stage<NightThreeStage.Evening)return;
             if(!Third.v1Delivered && Minutes>=At(2,"21:05") && story.State.number_choice!="blocked")
             {Third.v1Delivered=true;story.State.messages.Add("0918 xxx 418 · 21:05 · Tin thoại 0:19");}
-            if(!Third.teaArrived && !story.State.night1_slept && State.roomReply=="given" && Minutes>=At(2,"21:10"))
+            if(!Third.teaArrived && Minutes>=At(2,"21:10") && !story.State.night1_slept && NightTwoEvening.HasRoomNumberForTea(story.State))
             {Third.teaArrived=true;story.Say("Cô Liên: Phòng 7 ơi! Có ly trà sữa ai gửi nè!",6);}
             if(!Third.v2Delivered && Third.gotVaultCode && !Third.askedTextMyNumber && !Third.toldReadReceipt && Minutes>=At(2,"23:47"))
             {Third.v2Delivered=true;story.State.messages.Add("Cô Hòa → máy Ngân · 23:47 · Tin thoại 0:38");}
