@@ -131,6 +131,9 @@ public static class NightTwoEveningRegression
         var beside = NightTwoMorning.RiceSeller + Vector3.right * 1.5f;
         Check(Vector3.Distance(beside, NightTwoMorning.RiceShop) > 4, "rice seller fixture too close to parking");
         story.player.Teleport(beside); Check(night.BuyRice() && !night.BuyRice(), "buy rice once beside the seller");
+        night.SendMessage("RefreshWorld");
+        var bikeVolume = UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None).First(t => t.name == "Xe máy của Sinh viên");
+        Check(Vector3.Distance(bikeVolume.position, NightTwoMorning.RiceShop) < 3, "bike not parked at the rice shop after dismount");
         story.player.Teleport(NightTwoMorning.RiceShop); Check(night.Mount(), "rice return mount");
         Drive(); Check(night.State.stage == MorningStage.Home, "home arrival");
     }

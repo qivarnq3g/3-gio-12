@@ -10,6 +10,7 @@ namespace BaGio12.Story
         Color originalSky;
         Transform rack, clampLamp, breadCart, riceShop, milkTea, eveningBikeSpot;
         Vector3 bikeHome; Quaternion bikeHomeRotation; bool bikeHomeKnown;
+        Transform bikeVolume; Vector3 bikeVolumeOffset;
         Light deskLamp;
         Transform propsRoot;
         Renderer bulb;
@@ -84,9 +85,9 @@ namespace BaGio12.Story
             return bounds;
         }
         // An invisible interaction volume on an existing model, never replacement geometry.
-        void Bind(string name, Transform target, string action, int index = 0)
+        Transform Bind(string name, Transform target, string action, int index = 0)
         {
-            if (target == null) return;
+            if (target == null) return null;
             var bounds = ModelBounds(target);
             var node = new GameObject(name);
             node.transform.SetParent(world.transform);
@@ -95,6 +96,7 @@ namespace BaGio12.Story
             collider.size = Vector3.Max(bounds.size + Vector3.one * .08f, Vector3.one * .18f);
             var interaction = node.AddComponent<MorningInteraction>();
             interaction.owner = this; interaction.action = action; interaction.index = index;
+            return node.transform;
         }
         void EnsureWorld()
         {
@@ -103,7 +105,8 @@ namespace BaGio12.Story
             world = new GameObject("Night 2 — realistic interactions");
             ValidateSceneAssets();
             Bind("Ăn bánh mì", breadCart, "breakfast");
-            Bind("Xe máy của Sinh viên", story.ownBike == null ? null : story.ownBike.transform, "bike");
+            bikeVolume = Bind("Xe máy của Sinh viên", story.ownBike == null ? null : story.ownBike.transform, "bike");
+            if (bikeVolume != null) bikeVolumeOffset = bikeVolume.position - story.ownBike.transform.position;
             // BUY_N2_ShelfAndLamp is an empty marker: binding it alone gives an unreachable 18 cm box on the floor.
             Bind("Mua kệ và đèn", SceneObject("HomewareShop_ShelfKit_Box") ?? SceneObject("BUY_N2_ShelfAndLamp"), "store");
             Bind("Lối lên phòng 7", SceneObject("Lien_Gate_PostL"), "gate");
@@ -159,7 +162,13 @@ namespace BaGio12.Story
             if (bikeHomeKnown && story.ownBike != null && !State.riding)
             {
                 bool moved = evening && eveningBikeSpot != null;
-                story.ownBike.transform.SetPositionAndRotation(moved ? eveningBikeSpot.position : bikeHome, moved ? eveningBikeSpot.rotation : bikeHomeRotation);
+                // Park the bike where the player got off, so the return trip has a bike to mount.
+                bool atStore = State.stage == MorningStage.Store || State.stage == MorningStage.ReturnHome;
+                bool atRice = State.stage == MorningStage.RiceShop;
+                if (atStore || atRice) story.ownBike.transform.SetPositionAndRotation(atStore ? Store : RiceShop, bikeHomeRotation);
+                else story.ownBike.transform.SetPositionAndRotation(moved ? eveningBikeSpot.position : bikeHome, moved ? eveningBikeSpot.rotation : bikeHomeRotation);
+                // The interaction volume is not a child of the bike; keep it on the bike wherever it is parked.
+                if (bikeVolume != null) bikeVolume.position = story.ownBike.transform.position + bikeVolumeOffset;
             }
         }
         public string PromptFor(string action, int index)
@@ -168,7 +177,7 @@ namespace BaGio12.Story
             if (State.stage >= MorningStage.Evening)
                 switch(action)
                 {
-                    case "bike": return "Bật máy xe, đi mua cơm";
+                    case "bike": return State.stage == MorningStage.RiceShop ? "Bật máy, về nhà trọ" : "Bật máy xe, đi mua cơm";
                     case "store": return "Bật máy, về nhà trọ";
                     case "rice": return "Mua cơm";
                     case "lien": return "Hỏi cô Liên có ai gửi gì không";
@@ -178,7 +187,7 @@ namespace BaGio12.Story
             switch(action)
             {
                 case "breakfast": return "Ăn bánh mì";
-                case "bike": return "Bật máy xe — đi mua kệ và đèn";
+                case "bike": return State.stage == MorningStage.ReturnHome ? "Bật máy — chở đồ về" : "Bật máy xe — đi mua kệ và đèn";
                 case "store": return State.stage == MorningStage.Store ? "Mua kệ và đèn kẹp bàn" : "Bật máy — chở đồ về";
                 case "gate": return "Lách qua cô Liên vào phòng";
                 case "shelf": return "Ráp tầng kệ " + (index<0 ? Mathf.Min(4,State.assemblySteps+1) : index+1);

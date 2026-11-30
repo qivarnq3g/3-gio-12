@@ -111,6 +111,8 @@ public static class NightTwoMorningRegression
         Check(Find("Mua kệ và đèn").GetComponent<BoxCollider>().size.y > .5f,"buy volume too small to aim at");
         story.player.Teleport(NightTwoMorning.BuyPoint + Vector3.forward * 1.5f);
         Check(morning.BuyFurniture(),"purchase beside the shelf kit inside the shop");
+        morning.SendMessage("RefreshWorld");
+        Check(Vector3.Distance(Find("Xe máy của Sinh viên").transform.position, NightTwoMorning.Store) < 3,"bike not parked at the store after dismount");
         story.player.Teleport(NightTwoMorning.Store); Check(morning.Mount(),"return mount");DriveToEnd();
         Check(morning.State.stage==MorningStage.Gate && morning.State.odoLog.Count==4 && morning.State.odometer==(slept?12414:12403),"return mileage/log");
         Check(morning.State.odoLog.Select(x=>x.engineOn).SequenceEqual(new[]{true,false,true,false}),"engine log order");
