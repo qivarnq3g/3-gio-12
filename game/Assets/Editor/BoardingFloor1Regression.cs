@@ -112,6 +112,19 @@ public static class BoardingFloor1Regression
             .Where(p => p.x < -1.70f && p.x > -2.05f && p.y >= 3.3f && p.y <= 6.7f && p.z >= -48.1f && p.z <= -37.9f)
             .ToList();
         Require(floor1Verts.Count == 96, $"expected 96 Floor 1 glass vertices, got {floor1Verts.Count}");
+        var collider = glassGo.GetComponent<MeshCollider>();
+        Require(collider != null && collider.enabled && collider.sharedMesh != null,
+            "Alley_Glass collider missing or disabled");
+        var colliderVertices = collider.sharedMesh.vertices;
+        var renderVertices = mf.sharedMesh.vertices;
+        Require(colliderVertices.Length == renderVertices.Length, "glass collider vertex count changed");
+        var largeWindow = MinMax(-2f, 4.34f, -43.15f, -1.7f, 5.60f, -41.85f);
+        var windowIndices = Enumerable.Range(0, renderVertices.Length)
+            .Where(i => largeWindow.Contains(tr.TransformPoint(renderVertices[i]))).ToArray();
+        Require(windowIndices.Length == 48, $"expected 48 large window vertices, got {windowIndices.Length}");
+        float colliderGap = windowIndices.Max(i => Vector3.Distance(renderVertices[i], colliderVertices[i]));
+        Require(colliderGap < .0001f, $"large window collider is offset by {colliderGap:F4} m");
+        log.Add($"large_window_collider_vertices={windowIndices.Length} max_gap={colliderGap:F6}");
         int onFacadePlane = floor1Verts.Count(p => Mathf.Abs(p.x - (-1.80f)) < .005f);
         float minX = floor1Verts.Min(p => p.x), maxX = floor1Verts.Max(p => p.x);
         log.Add($"glass_verts_floor1={floor1Verts.Count} on_facade_plane={onFacadePlane} x=[{minX:F3},{maxX:F3}]");
@@ -278,7 +291,7 @@ public static class BoardingFloor1Regression
         try
         {
             EditorSceneManager.OpenScene(NightScene);
-            var outDir = Path.GetFullPath("Logs/t1-shots-2");
+            var outDir = Path.GetFullPath("Logs/t1-shots-4");
             Directory.CreateDirectory(outDir);
 
             var player = UnityEngine.Object.FindFirstObjectByType<FirstPersonPlayer>();
@@ -291,6 +304,8 @@ public static class BoardingFloor1Regression
                 ("photo1_exact.png", new Vector3(-4.31f, 3.39f + PlayerGeometry.StandingEye, -45.74f), 49f, 4f),
                 ("photo1_shiftA.png", new Vector3(-4.21f, 3.39f + PlayerGeometry.StandingEye, -45.64f), 51f, 3f),
                 ("photo1_shiftB.png", new Vector3(-4.41f, 3.39f + PlayerGeometry.StandingEye, -45.84f), 47f, 5f),
+                ("window_inside.png", new Vector3(-3.8f, 4.55f, -42.5f), 90f, 0f),
+                ("window_outside.png", new Vector3(0.35f, 4.55f, -42.5f), 270f, 0f),
                 ("photo2_exact.png", new Vector3(-2.39f, 3.41f + PlayerGeometry.StandingEye, -40.26f), 200f, 20f),
                 ("photo2_shift.png", new Vector3(-2.45f, 3.41f + PlayerGeometry.StandingEye, -40.36f), 198f, 22f),
             };
