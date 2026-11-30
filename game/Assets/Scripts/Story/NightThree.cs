@@ -48,8 +48,9 @@ namespace BaGio12.Story
             if(Third.riding)
             {
                 if(keys!=null && keys.escapeKey.wasPressedThisFrame && !story.player.PauseChangedThisFrame){story.player.SetPaused(true);return;}
-                ThreeRideTick(keys!=null && keys.wKey.isPressed,keys!=null && (keys.sKey.isPressed || keys.spaceKey.isPressed),Time.deltaTime);
-                ThreeRidePose();if(keys!=null && keys.eKey.wasPressedThisFrame)ThreeDismount();return;
+                float pedal=story.player.MoveInput.y;
+                ThreeRideTick(pedal>.5f,pedal<-.5f || (keys!=null && keys.spaceKey.isPressed),Time.deltaTime);
+                ThreeRidePose();if(story.player.InteractPressed)ThreeDismount();return;
             }
             if(keys!=null && !story.player.PauseChangedThisFrame)
             {

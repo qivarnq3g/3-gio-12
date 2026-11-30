@@ -29,6 +29,10 @@ namespace BaGio12.Gameplay
         public bool IsPaused => paused;
         public uint PoseRevision { get; private set; }
         public bool PauseChangedThisFrame => pauseFrame == Time.frameCount;
+        // Ride code must read these actions, not Keyboard.current: PhysicalKeyboardHook keeps its
+        // virtual keyboard current, so keys it misses (IME, hook not installed) never reach Keyboard.current (#175).
+        public Vector2 MoveInput => move != null ? Vector2.ClampMagnitude(move.ReadValue<Vector2>(), 1) : Vector2.zero;
+        public bool InteractPressed => interact != null && interact.WasPressedThisFrame();
         public System.Func<int, bool> CanOpenPhone;
         public event System.Action<int, int> PhoneChanged;
         public event System.Action FellOutOfWorld;

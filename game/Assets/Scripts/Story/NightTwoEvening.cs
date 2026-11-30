@@ -106,7 +106,7 @@ namespace BaGio12.Story
             }
             if (State.stage == MorningStage.Vigil)
             {
-                bool moving = keys != null && (keys.wKey.isPressed || keys.aKey.isPressed || keys.sKey.isPressed || keys.dKey.isPressed);
+                bool moving = story.player.MoveInput.sqrMagnitude > .01f;
                 VigilTick(Time.deltaTime, moving);
             }
         }

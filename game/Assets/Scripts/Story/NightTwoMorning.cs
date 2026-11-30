@@ -82,10 +82,11 @@ namespace BaGio12.Story
             {
                 if (keys != null && keys.escapeKey.wasPressedThisFrame && !story.player.PauseChangedThisFrame)
                 { story.player.SetPaused(true); return; }
-                FixedRouteRide.Step(State, keys != null && keys.wKey.isPressed ? 1 : 0,
-                    keys != null && (keys.sKey.isPressed || keys.spaceKey.isPressed), Time.deltaTime);
+                float pedal = story.player.MoveInput.y;
+                FixedRouteRide.Step(State, pedal > .5f ? 1 : 0,
+                    pedal < -.5f || (keys != null && keys.spaceKey.isPressed), Time.deltaTime);
                 SetRidePose();
-                if (keys != null && keys.eKey.wasPressedThisFrame) Dismount();
+                if (story.player.InteractPressed) Dismount();
                 return;
             }
             if (keys != null && !story.player.PauseChangedThisFrame)
