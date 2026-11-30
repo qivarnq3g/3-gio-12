@@ -8,6 +8,6 @@ Ghi chú cho nhóm (script dựng bỏ đoạn này): phụ lục A nhúng nguy�
 
 ## Phụ lục B. Phân công và hoạt động thực tế
 
-Phân công dự kiến theo mảng nằm ở mục 1.2 của phụ lục A. Bảng B.1 cho biết hoạt động thực tế của từng người trên GitHub, lấy tự động từ danh sách issue và pull request của repo.
+Phân công dự kiến theo mảng nằm ở mục 1.2 của phụ lục A. Bảng dưới đây cho biết hoạt động thực tế của từng người trên GitHub, lấy tự động từ danh sách issue và pull request của repo.
 
 <!-- include: phan-cong.md -->
