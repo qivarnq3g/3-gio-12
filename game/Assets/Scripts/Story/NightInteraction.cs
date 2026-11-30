@@ -9,12 +9,35 @@ namespace BaGio12.Story
         public string caption;
         NightOneDirector director;
         float heldTime, lastHeld;
+        Collider[] suspendedColliders;
+        bool[] colliderStates;
+        // Retire only the N1 interaction volumes. The real room door keeps its
+        // collider because N3 still controls its physical lock through NightRoomDoor.
+        public void SetFollowupActive(bool active)
+        {
+            if (active && suspendedColliders == null)
+            {
+                if (GetComponent<NightRoomDoor>() != null) return;
+                suspendedColliders = GetComponents<Collider>();
+                colliderStates = new bool[suspendedColliders.Length];
+                for (int i = 0; i < suspendedColliders.Length; i++)
+                { colliderStates[i] = suspendedColliders[i].enabled; suspendedColliders[i].enabled = false; }
+                heldTime = 0;
+            }
+            else if (!active && suspendedColliders != null)
+            {
+                for (int i = 0; i < suspendedColliders.Length; i++)
+                    if (suspendedColliders[i] != null) suspendedColliders[i].enabled = colliderStates[i];
+                suspendedColliders = null; colliderStates = null;
+            }
+        }
         public const float PlaceSeconds = 4;
         NightOneDirector Director => director != null ? director : director = FindFirstObjectByType<NightOneDirector>();
         public override string Prompt
         {
             get
             {
+                if (Director.InNightTwo || Director.InNightThree) return "";
                 if (action == NightAction.ParkBike && Director.State.stage == NightStage.Parking) return Director.State.bikeParked ? "Xem lại số đồng hồ xe" : "Cúi xuống xem đồng hồ xe";
                 if (Director.State.stage != NightStage.Prologue) return caption;
                 if (action == NightAction.PlacePhone) return Director.State.phonePlaced ? "" : Director.CanPlace ? "Đặt máy (cúi, giữ 4 giây)" : "Chưa đặt máy được khi có người nghi hay đuổi";

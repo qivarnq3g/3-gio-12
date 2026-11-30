@@ -64,7 +64,21 @@ namespace BaGio12.Story
         {
             var renderers = target.GetComponentsInChildren<Renderer>(true);
             var bounds = new Bounds(target.position, Vector3.zero);
-            if (renderers.Length == 0) return bounds;
+            if (renderers.Length == 0)
+            {
+                // N1 mattress/charger anchors are collider-only. Preserve their
+                // actual extent even after their obsolete interaction is disabled.
+                var box = target.GetComponent<BoxCollider>();
+                if (box == null) return bounds;
+                var t = box.transform;
+                var x = t.TransformVector(Vector3.right * box.size.x);
+                var y = t.TransformVector(Vector3.up * box.size.y);
+                var z = t.TransformVector(Vector3.forward * box.size.z);
+                return new Bounds(t.TransformPoint(box.center), new Vector3(
+                    Mathf.Abs(x.x) + Mathf.Abs(y.x) + Mathf.Abs(z.x),
+                    Mathf.Abs(x.y) + Mathf.Abs(y.y) + Mathf.Abs(z.y),
+                    Mathf.Abs(x.z) + Mathf.Abs(y.z) + Mathf.Abs(z.z)));
+            }
             bounds = renderers[0].bounds;
             foreach (var renderer in renderers.Skip(1)) bounds.Encapsulate(renderer.bounds);
             return bounds;
