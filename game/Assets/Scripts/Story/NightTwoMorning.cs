@@ -14,7 +14,8 @@ namespace BaGio12.Story
         public static Vector3 Room => ScenePoint("CHECKPOINT_N1_Room7", new Vector3(-3.8f,10.28f,-44));
         public static Vector3 Parking => ScenePoint("CHECKPOINT_N1_Garage", new Vector3(0,.08f,-50));
         public static Vector3 Store => ScenePoint("PARK_N2_HomewareShop", new Vector3(-154,.08f,14));
-        public static Vector3 Lien => ScenePoint("OBSERVER_Lien_Gate", new Vector3(-1.8f,0,-42));
+        public static Vector3 BuyPoint => ScenePoint("BUY_N2_ShelfAndLamp", new Vector3(-152.8f,0,18.6f));
+        public static Vector3 Lien =>ScenePoint("OBSERVER_Lien_Gate", new Vector3(-1.8f,0,-42));
         public static Vector3 Breakfast => ScenePoint("NPC_N2_BanhMiSeller", new Vector3(-2.3f,0,1.4f));
         public static Vector3 Gate => new Vector3(0,.08f,-41.6f);
         string page = "";
@@ -198,7 +199,8 @@ namespace BaGio12.Story
         }
         public bool BuyFurniture()
         {
-            if (State.stage != MorningStage.Store || !Nearby(Store, 4)) return false;
+            // The shelf kit stands 4.75 m inside from the parking point; accept either spot.
+            if (State.stage != MorningStage.Store || !(Nearby(Store, 4) || Nearby(BuyPoint, 3))) return false;
             State.stage = MorningStage.ReturnHome; story.Clock.Set("09:00", 1);
             story.Say("Bạn trả tiền mặt, buộc thùng kệ và đèn kẹp bàn lên xe."); Checkpoint(); return true;
         }

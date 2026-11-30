@@ -104,7 +104,8 @@ namespace BaGio12.Story
             ValidateSceneAssets();
             Bind("Ăn bánh mì", breadCart, "breakfast");
             Bind("Xe máy của Sinh viên", story.ownBike == null ? null : story.ownBike.transform, "bike");
-            Bind("Mua kệ và đèn", SceneObject("BUY_N2_ShelfAndLamp"), "store");
+            // BUY_N2_ShelfAndLamp is an empty marker: binding it alone gives an unreachable 18 cm box on the floor.
+            Bind("Mua kệ và đèn", SceneObject("HomewareShop_ShelfKit_Box") ?? SceneObject("BUY_N2_ShelfAndLamp"), "store");
             Bind("Lối lên phòng 7", SceneObject("Lien_Gate_PostL"), "gate");
             Bind("Nằm nghỉ", story.bed, "bed");
             Bind("Ráp kệ", rack, "shelf", -1);

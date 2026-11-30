@@ -108,7 +108,10 @@ public static class NightTwoMorningRegression
         float stopped=morning.State.stoppedSeconds;
         Check(story.ApplySave(mid) && morning.State.riding && story.player.ExternalUI && morning.State.stoppedSeconds==stopped,"mid-ride restore lost control/timer");
         DriveToEnd(); Check(morning.State.stage==MorningStage.Store && morning.State.redLightCleared,"store arrival");
-        Check(morning.BuyFurniture(),"purchase"); Check(morning.Mount(),"return mount");DriveToEnd();
+        Check(Find("Mua kệ và đèn").GetComponent<BoxCollider>().size.y > .5f,"buy volume too small to aim at");
+        story.player.Teleport(NightTwoMorning.BuyPoint + Vector3.forward * 1.5f);
+        Check(morning.BuyFurniture(),"purchase beside the shelf kit inside the shop");
+        story.player.Teleport(NightTwoMorning.Store); Check(morning.Mount(),"return mount");DriveToEnd();
         Check(morning.State.stage==MorningStage.Gate && morning.State.odoLog.Count==4 && morning.State.odometer==(slept?12414:12403),"return mileage/log");
         Check(morning.State.odoLog.Select(x=>x.engineOn).SequenceEqual(new[]{true,false,true,false}),"engine log order");
     }
