@@ -341,6 +341,16 @@ public static class NightOneRealisticSetup
             ApplyPbrMaterials(cart);
             foreach (var r in cart.GetComponentsInChildren<Renderer>(true)) r.enabled = true;
             AddBoundsCollider(cart);
+
+            Physics.SyncTransforms();
+            var cartBounds = RendererBounds(cart);
+            var behind = -cart.transform.forward;
+            var sellerSpot = cartBounds.center + behind * (Vector3.Dot(cartBounds.extents, new Vector3(Mathf.Abs(behind.x), 0, Mathf.Abs(behind.z))) + .35f);
+            if (Physics.Linecast(cartBounds.center + behind * .05f, sellerSpot, out var blocked) && !blocked.transform.IsChildOf(cart.transform))
+            { behind = -behind; sellerSpot = cartBounds.center + behind * (Vector3.Dot(cartBounds.extents, new Vector3(Mathf.Abs(behind.x), 0, Mathf.Abs(behind.z))) + .35f); }
+            var faceCart = Quaternion.LookRotation(-behind).eulerAngles.y;
+            if (CharacterSetup.PlaceIdlePerson("Neighbor", "NPC_N2_BreadSeller", n2Root, OnGround(new Vector3(sellerSpot.x, 0, sellerSpot.z)), faceCart) == null)
+                missing.Add("NPC_N2_BreadSeller (CharacterSetup.Import)");
         }
 
         // 2. Night2_Shelf: replace blockout BH_F3_Room7_Rack
@@ -384,6 +394,15 @@ public static class NightOneRealisticSetup
             l.enabled = false;
         }
 
+        var placedShelf = n2Root.Find("Night2_Shelf");
+        if (placedShelf != null)
+        {
+            var before = placedShelf.position;
+            PushInsideRoom(placedShelf.gameObject, new Vector3(-3.5f, 0, -44f), .02f);
+            var placedLamp = n2Root.Find("Night2_ClampLamp");
+            if (placedLamp != null) placedLamp.position += placedShelf.position - before;
+        }
+
         // 4. HomewareShop_ShelfKit_Box
         var oldBox = Child("HomewareShop_ShelfKit_Box");
         if (oldBox != null)
@@ -420,6 +439,18 @@ public static class NightOneRealisticSetup
         var shop = PlaceProp("Night2_RiceShop", n2Root, OnGround(new Vector3(61.0f, 0, -1.7f)), Quaternion.identity);
         if (shop != null) AddBox(shop, new Vector3(0, .55f, -.31f), new Vector3(.6f, 1.1f, 1.25f));
         else missing.Add("Night2_RiceShop.fbx");
+
+        var sellerMark = Child("NPC_N2_RiceSeller");
+        var riceSellerAt = OnGround(sellerMark != null ? sellerMark.position : new Vector3(60f, 0, -1.8f));
+        var customerSide = Child("PARK_N2_RiceShop");
+        float riceSellerYaw = 0;
+        if (customerSide != null)
+        {
+            var toward = customerSide.position - riceSellerAt; toward.y = 0;
+            if (toward.sqrMagnitude > .01f) riceSellerYaw = Quaternion.LookRotation(toward).eulerAngles.y;
+        }
+        if (CharacterSetup.PlaceIdlePerson("Woman", "NPC_N2_RiceSellerBody", n2Root, riceSellerAt, riceSellerYaw) == null)
+            missing.Add("NPC_N2_RiceSellerBody (CharacterSetup.Import)");
 
         // Bàn nhựa thấp sát chậu cây phía nam cổng, ngoài lối đi qua cổng; ly trà sữa đặt trên bàn, giấy dán quay ra hẻm.
         var tablePos = OnGround(new Vector3(-0.95f, 0, -44.55f));
@@ -498,6 +529,86 @@ public static class NightOneRealisticSetup
         ApplyPbrMaterials(go);
         foreach (var r in go.GetComponentsInChildren<Renderer>(true)) r.enabled = true;
         return go;
+    }
+
+    static Bounds RendererBounds(GameObject go)
+    {
+        var renderers = go.GetComponentsInChildren<Renderer>(true);
+        if (renderers.Length == 0) return new Bounds(go.transform.position, Vector3.zero);
+        var b = renderers[0].bounds;
+        foreach (var r in renderers) b.Encapsulate(r.bounds);
+        return b;
+    }
+
+    static void PushInsideRoom(GameObject go, Vector3 interior, float gap)
+    {
+        foreach (var dir in new[] { Vector3.right, Vector3.left, Vector3.forward, Vector3.back })
+        {
+            Physics.SyncTransforms();
+            var b = RendererBounds(go);
+            var origin = b.center;
+            if (dir.x != 0) origin.x = interior.x; else origin.z = interior.z;
+            var hits = Physics.RaycastAll(origin, dir, 4f, ~0, QueryTriggerInteraction.Ignore)
+                .Where(h => !h.transform.IsChildOf(go.transform)).OrderBy(h => h.distance).ToArray();
+            if (hits.Length == 0) continue;
+            float limit = Vector3.Dot(hits[0].point, dir) - gap;
+            float edge = Vector3.Dot(b.center, dir) + Vector3.Dot(b.extents, new Vector3(Mathf.Abs(dir.x), 0, Mathf.Abs(dir.z)));
+            if (edge > limit) go.transform.position -= dir * (edge - limit);
+        }
+    }
+
+    static GameObject PlaceRoomBackpack(NightOneDirector story, Vector3 wallFoot, out Vector3 size)
+    {
+        var closedAsset = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Models/Props/prop_backpack_room7_closed.fbx");
+        var openAsset = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Models/Props/prop_backpack_room7_open.fbx");
+        if (closedAsset == null || openAsset == null)
+        {
+            missing.Add("prop_backpack_room7_closed.fbx / prop_backpack_room7_open.fbx");
+            size = new Vector3(.4f, .5f, .3f);
+            var cube = Interact("Backpack", At(wallFoot + new Vector3(0, size.y / 2, -size.z / 2 - .02f), size), 0, NightAction.Bag, "Xem kỹ ba lô", dark);
+            var flap = GameObject.CreatePrimitive(PrimitiveType.Cube); flap.name = "Backpack main pocket flap"; Object.DestroyImmediate(flap.GetComponent<Collider>());
+            flap.transform.SetParent(cube.transform, false); flap.transform.localPosition = Vector3.up * .5f; flap.transform.localScale = new Vector3(.85f, .15f, .8f);
+            flap.GetComponent<Renderer>().sharedMaterial = Mat("Interact", new Color(.2f, .55f, .5f));
+            var cubePresentation = cube.AddComponent<NightBagPresentation>(); cubePresentation.director = story; cubePresentation.flap = flap.transform;
+            return cube;
+        }
+
+        var root = new GameObject("Backpack");
+        root.transform.SetParent(gameplay, false);
+        root.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+        var closed = Object.Instantiate(closedAsset, root.transform); closed.name = "Backpack closed";
+        var open = Object.Instantiate(openAsset, root.transform); open.name = "Backpack open";
+        foreach (var model in new[] { closed, open })
+        {
+            ApplyPbrMaterials(model);
+            foreach (var c in model.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
+            foreach (var r in model.GetComponentsInChildren<Renderer>(true)) r.enabled = true;
+        }
+
+        var closedBounds = RendererBounds(closed);
+        if (closedBounds.size.y < .1f || closedBounds.size.y > 2f)
+        {
+            float scale = .46f / Mathf.Max(closedBounds.size.y, .0001f);
+            closed.transform.localScale *= scale; open.transform.localScale *= scale;
+            closedBounds = RendererBounds(closed);
+        }
+
+        var shift = RendererBounds(open).center - closedBounds.center; shift.y = 0;
+        var front = Mathf.Abs(shift.x) > Mathf.Abs(shift.z) ? new Vector3(Mathf.Sign(shift.x), 0, 0) : new Vector3(0, 0, Mathf.Sign(shift.z));
+        root.transform.rotation = Quaternion.FromToRotation(front, Vector3.back);
+
+        closedBounds = RendererBounds(closed);
+        var offset = root.transform.position - closedBounds.center;
+        closed.transform.position += offset; open.transform.position += offset;
+        size = closedBounds.size;
+
+        root.transform.position = new Vector3(wallFoot.x, wallFoot.y + size.y / 2 + .005f, wallFoot.z - size.z / 2 - .02f);
+        var local = Quaternion.Inverse(root.transform.rotation) * size;
+        root.AddComponent<BoxCollider>().size = new Vector3(Mathf.Abs(local.x), Mathf.Abs(local.y), Mathf.Abs(local.z));
+        var interaction = root.AddComponent<NightInteraction>(); interaction.action = NightAction.Bag; interaction.caption = "Xem kỹ ba lô";
+        open.SetActive(false);
+        var presentation = root.AddComponent<NightBagPresentation>(); presentation.director = story; presentation.closedModel = closed; presentation.openModel = open;
+        return root;
     }
 
     static void AddBox(GameObject go, Vector3 center, Vector3 size)
@@ -710,15 +821,11 @@ public static class NightOneRealisticSetup
         if (corridorPaint != null) filler.GetComponent<Renderer>().sharedMaterial = corridorPaint; else missing.Add("M_WallPaintYellow.mat");
         var roomPoint = Point("CHECKPOINT_N1_Room7", new Vector3(-3.5f, 10.2f, -44));
         story.roomSpawn = Marker("Checkpoint room7", new Vector3(roomPoint.x, room.min.y + .08f, roomPoint.z), 0);
-        var doorBag = Point("PLACE_N1_BackpackDoor", new Vector3(-2.5f, 10.2f, -42));
-        story.bagAtDoor = Marker("Bag beside door", new Vector3(doorBag.x - .3f, room.min.y + .25f, doorBag.z - .45f));
+        Point("PLACE_N1_BackpackDoor", new Vector3(-2.5f, 10.2f, -42));
         story.bed = Interact("Mattress", room, .03f, NightAction.Bed, "Ngồi xuống nệm / nghỉ").transform;
-        story.bag = Interact("Backpack", At(story.bagAtDoor.position, new Vector3(.4f, .5f, .3f)), 0, NightAction.Bag, "Xem kỹ ba lô", dark);
-        var flap = GameObject.CreatePrimitive(PrimitiveType.Cube); flap.name = "Backpack main pocket flap"; Object.DestroyImmediate(flap.GetComponent<Collider>());
-        flap.transform.SetParent(story.bag.transform, false); flap.transform.localPosition = Vector3.up * .5f; flap.transform.localScale = new Vector3(.85f, .15f, .8f);
-        flap.GetComponent<Renderer>().sharedMaterial = Mat("Interact", new Color(.2f, .55f, .5f));
-        var presentation = story.bag.AddComponent<NightBagPresentation>(); presentation.director = story; presentation.flap = flap.transform;
-        Interact("Move bag", At(story.bagAtDoor.position + new Vector3(0, .32f, 0), new Vector3(.3f, .14f, .3f)), 0, NightAction.MoveBag, "Dời ba lô");
+        story.bag = PlaceRoomBackpack(story, new Vector3(top.min.x - .45f, room.min.y, -41.71f), out var bagSize);
+        story.bagAtDoor = Marker("Bag beside door", story.bag.transform.position);
+        Interact("Move bag", At(story.bagAtDoor.position + new Vector3(0, bagSize.y / 2 + .05f, 0), new Vector3(.3f, .14f, .3f)), 0, NightAction.MoveBag, "Dời ba lô");
         var box = Box("BH_F3_Room7_PhoneBox", new Vector3(-3.75f, 10.2f, -45.65f), new Vector3(-3.5f, 10.26f, -45.5f));
         Interact("Deposit slip", At(new Vector3(box.center.x - .4f, box.min.y + .005f, box.center.z), new Vector3(.2f, .01f, .15f)), 0, NightAction.Deposit, "Xem giấy nhận cọc", paper);
         Interact("Phone box and charger", box, .06f, NightAction.Charge, "Cắm sạc máy");

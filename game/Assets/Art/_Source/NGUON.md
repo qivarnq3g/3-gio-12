@@ -36,6 +36,7 @@ Từ 18/10 (sau): ảnh trong thư mục này chỉ là **ảnh tham chiếu** c
 | `Models/Props/Night2_RiceShop.fbx` | Nhóm tự dựng bằng script Blender 5.2 (`tools/generate_night2_evening_props.py`): bếp ga có nồi canh inox, nồi cơm điện trên kệ inox, chồng đĩa, đặt sau quầy món của `env_rice_shop` (#129) | Của nhóm | 26/11/2026 |
 | `Models/Props/Night2_MilkTea.fbx`, `Textures/T_MilkTeaSticker.png`, vật liệu `Materials/M_MilkTeaSticker.mat`, `Materials/M_MilkTeaLiquid.mat` | Nhóm tự dựng ly trà sữa nhựa có nắp, ống hút, trân châu bằng script Blender 5.2 (`tools/generate_night2_evening_props.py`); giấy dán vẽ bằng `tools/make_milktea_sticker.py`, chữ in thành ảnh bằng phông Arial của Windows, không kèm tệp phông. Tên quán trà sữa và mã đơn là hư cấu | Của nhóm | 26/11/2026 |
 | `Models/Props/Night2_LienTable.fbx` | Nhóm tự dựng bằng script Blender 5.2 (`tools/generate_night2_evening_props.py`): bàn nhựa vuông thấp ở cổng nhà trọ, chỗ đặt ly trà sữa | Của nhóm | 26/11/2026 |
+| `Models/Props/prop_backpack_room7_closed.fbx`, `Models/Props/prop_backpack_room7_open.fbx`, `Materials/M_Backpack*.mat`, `Textures/T_TileBackpackWeave*.png` | Ba lô phòng 7 (#24, #190): chỉnh từ mesh Blender do thành viên nhóm cung cấp, bản đóng và bản mở hé ngăn chính; vân vải tạo bằng thuật toán. Lấy từ PR #143 (commit `43fb4dc`). | Asset nội bộ dự án | 21/11/2026 |
 
 # Cảnh tả thực
 
