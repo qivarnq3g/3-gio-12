@@ -85,12 +85,50 @@ public static class Room7SurfaceRegression
             }
             Physics.queriesHitBackfaces = back;
             Check(misses == 0, $"real cooked collider step_and_T_rays={rays} misses={misses}");
+            BackJunctions(f);
+            Check(new[]{2256,2257,2258,2259,2272,2273,2274,2275}.All(i=>m.tangents[i].w==1f),"step cap tangent handedness +1");
             var door = Object.FindObjectsByType<MeshFilter>(FindObjectsSortMode.None).Single(x=>x.name=="env_room7_door");
             Check(door.GetComponent<MeshCollider>()?.sharedMesh==door.sharedMesh,"leaf collider retained");
             Overlaps(f, door);
         }
         catch (Exception e) { Debug.LogException(e); failures++; }
         Debug.Log($"T3_STATIC_RESULT failures={failures}"); EditorApplication.Exit(failures==0?0:1);
+    }
+    static void BackJunctions(MeshFilter f)
+    {
+        var c=f.GetComponent<MeshCollider>();int rays=0,misses=0;bool back=Physics.queriesHitBackfaces;Physics.queriesHitBackfaces=true;
+        Action<Vector3,Vector3,float,string> cast=(p,d,length,label)=>
+        {
+            rays++;if(!c.Raycast(new Ray(p,d.normalized),out var hit,length))
+            {misses++;if(misses<12)Debug.Log($"T3 BACK_MISS {label} origin={p:F6} dir={d:F3}");}
+        };
+        try
+        {
+            foreach(float x in new[]{-5.6995f,-5.6975f,-5.695f,-5.68f,-4f,-2f,-1.97f,-1.955f,-1.9505f})
+            foreach(float y in new[]{10.201f,10.319f,10.321f,11.82f,12.55f,12.95f,13.446f,13.4495f})
+                cast(new Vector3(x,y,-47.7f),Vector3.back,.15f,"rear face/corner/skirt edge/ceiling edge");
+            foreach(float y in new[]{10.321f,11.82f,13.44f})foreach(float z in new[]{-47.7945f,-47.792f,-47.788f,-47.78f})
+            {
+                cast(new Vector3(-5.66f,y,z),Vector3.left,.06f,"west junction");
+                cast(new Vector3(-1.99f,y,z),Vector3.right,.06f,"east junction");
+            }
+            foreach(float x in new[]{-5.68f,-4f,-1.97f})foreach(float z in new[]{-47.794f,-47.792f,-47.78f})
+            {
+                cast(new Vector3(x,10.4f,z),Vector3.down,.3f,"floor/skirt junction");
+                cast(new Vector3(x,13.4f,z),Vector3.up,.1f,"ceiling junction");
+            }
+            foreach(float y in new[]{10.321f,11.82f,13.449f})
+            {
+                cast(new Vector3(-5.68f,y,-47.775f),new Vector3(-1,0,-1),.06f,"diagonal west corner");
+                cast(new Vector3(-1.97f,y,-47.775f),new Vector3(1,0,-1),.06f,"diagonal east corner");
+            }
+        }
+        finally{Physics.queriesHitBackfaces=back;}
+        Check(misses==0,$"cooked real collider rear/side/floor/ceiling/skirt junction rays={rays} misses={misses}");
+        var v=f.sharedMesh.vertices;
+        Check(Enumerable.Range(772,4).All(i=>Mathf.Abs(v[i].z+47.795f)<.00002f),"rear face at -47.795");
+        foreach(int start in new[]{1908,1932})
+        {var p=Enumerable.Range(start,24).Select(i=>v[i]).ToArray();Check(Mathf.Abs(p.Max(a=>a.z)-p.Min(a=>a.z)-.003f)<.00002f&&Mathf.Abs(p.Min(a=>a.z)+47.795f)<.00002f,$"rear mold box {start} remains 3mm proud");}
     }
     static void OpenEdges(Vector3[] v, int[] ids)
     {
@@ -205,6 +243,23 @@ public static class Room7SurfaceRegression
             }
         }return result;
     }
+    static HashSet<string> BackRegionTriangles(MeshFilter f)
+    {
+        var m=f.sharedMesh;var v=m.vertices;var mats=f.GetComponent<MeshRenderer>().sharedMaterials;var set=new HashSet<string>();
+        for(int s=0;s<m.subMeshCount;s++)
+        {
+            string name=mats[s]?.name??"null";
+            if(!name.Contains("WallPaintOffWhite")&&!name.Contains("WallMoldStain"))continue;
+            // PBR converts slot 11 MoldStain to White. Preserve its role, not its display material name.
+            string role=s==11?"Mold":"Wall";var ids=m.GetTriangles(s);
+            for(int j=0;j<ids.Length;j+=3)
+            {
+                var p=new[]{v[ids[j]],v[ids[j+1]],v[ids[j+2]]};
+                if(p.All(a=>a.z< -47.79f))set.Add(role+":"+string.Join("|",p.Select(Key).OrderBy(k=>k)));
+            }
+        }
+        return set;
+    }
     public static void ImportRun()
     {
         failures=0;try
@@ -215,15 +270,21 @@ public static class Room7SurfaceRegression
             var a=RegionTriangles(source);var b=RegionTriangles(pbr);int missing=b.Except(a).Count(),extra=a.Except(b).Count();
             Check(missing==0&&extra==0,$"source/PBR local geometry wall/wood/sill region source={a.Count} pbr={b.Count} missing={missing} extra={extra}; excludes UV2 atlas and lower floor polish");
             foreach(var k in b.Except(a).Take(4))Debug.Log("T3 SOURCE_MISSING "+k);
+            var sa=BackRegionTriangles(source);var sb=BackRegionTriangles(pbr);
+            string sourceMold=source.GetComponent<MeshRenderer>().sharedMaterials[11].name,pbrMold=pbr.GetComponent<MeshRenderer>().sharedMaterials[11].name;
+            Check(sourceMold.Contains("WallMoldStain")&&pbrMold.Contains("WallPaintOffWhite"),$"back mold material mapping FBX={sourceMold} PBR={pbrMold}");
+            Check(sa.Count>30&&sa.SetEquals(sb),$"source/PBR back wall+mold triangles source={sa.Count} pbr={sb.Count} missing={sb.Except(sa).Count()} extra={sa.Except(sb).Count()}; role-normalized geometry, excludes UV2 atlas");
+            foreach(var k in sb.Except(sa).Take(5))Debug.Log("T3 BACK_SOURCE_MISSING "+k);
+            Debug.Log($"T3 PBR_FULL_ATTRIBUTE_HASH before_clone={before}");
             var g=new GameObject("T3 transient PBR clone"){hideFlags=HideFlags.DontSave};g.transform.SetPositionAndRotation(pbr.transform.position,pbr.transform.rotation);g.transform.localScale=pbr.transform.lossyScale;
             var f=g.AddComponent<MeshFilter>();f.sharedMesh=Object.Instantiate(pbr.sharedMesh);g.AddComponent<MeshRenderer>().sharedMaterials=pbr.GetComponent<MeshRenderer>().sharedMaterials;
             var trim=typeof(Room7ZFight).GetMethod("TrimDoorFrameHeader",BindingFlags.NonPublic|BindingFlags.Static);
             for(int i=1;i<=2;i++){var h=Hash(f.sharedMesh);int n=Room7ZFight.RecedeWalls(f)+(int)trim.Invoke(null,new object[]{f});Check(n==0&&h==Hash(f.sharedMesh),$"clone patch round={i} moved={n} vertices={f.sharedMesh.vertexCount} wall_tris={f.sharedMesh.GetIndexCount(4)/3}");}
-            Object.DestroyImmediate(f.sharedMesh);Object.DestroyImmediate(g);Check(before==Hash(pbr.sharedMesh),"persistent PBR unchanged during import/clone checks");
+            Object.DestroyImmediate(f.sharedMesh);Object.DestroyImmediate(g);Check(before==Hash(pbr.sharedMesh),"persistent PBR unchanged during import/clone checks hash="+Hash(pbr.sharedMesh));
         }catch(Exception e){Debug.LogException(e);failures++;}
         Debug.Log($"T3_IMPORT_RESULT failures={failures}");EditorApplication.Exit(failures==0?0:1);
     }
-    static NightOneDirector story;static NightRoomDoor roomDoor;static Mesh leafMesh;static Vector3 closedPos;static Quaternion closedRot;static int stage,frame,shot;static bool opened;static double next,deadline;static List<(string name,Vector3 eye,Quaternion rot)> shots;
+    static NightOneDirector story;static NightRoomDoor roomDoor;static Mesh leafMesh;static Vector3 closedPos;static Quaternion closedRot;static int stage,frame,shot;static bool opened,contact;static double next,deadline;static List<(string name,Vector3 eye,Quaternion rot)> shots;
     static Room7SurfaceRegression(){if(SessionState.GetBool("T3Play",false))EditorApplication.playModeStateChanged+=Changed;}
     public static void PlayRun()
     {
@@ -247,6 +308,14 @@ public static class Room7SurfaceRegression
             Debug.Log($"T3 GPU_IMAGE {name}.png eye={eye:F5} rotation={rotation.eulerAngles:F3} fov={cam.fieldOfView} device={SystemInfo.graphicsDeviceName} api={SystemInfo.graphicsDeviceType}");
         }
         finally{cam.targetTexture=oldTarget;cam.transform.SetPositionAndRotation(oldPos,oldRot);rt.Release();Object.DestroyImmediate(rt);}
+    }
+    static void CaptureBackDetails(string state)
+    {
+        var eye=new Vector3(-3.08f,11.82f,-43.65f);int sample=0;
+        foreach(float dx in new[]{0f,0f,-.025f,.025f})Capture($"rear_{state}_{sample++}_{dx:F3}",eye+Vector3.right*dx,Quaternion.Euler(0,180,0));
+        foreach(var target in new[]{("west_corner",new Vector3(-5.70f,12f,-47.795f)),("east_corner",new Vector3(-1.95f,12f,-47.795f)),("rear_skirt",new Vector3(-3.4f,10.32f,-47.79f)),("rear_ceiling",new Vector3(-3.4f,13.45f,-47.79f)),("rear_mold",new Vector3(-2.4f,13f,-47.792f))})
+        foreach(float dx in new[]{0f,.025f})
+        {var e=eye+Vector3.right*dx;Capture($"{target.Item1}_{state}_{dx:F3}",e,Quaternion.LookRotation(target.Item2-e));}
     }
     static void Tick()
     {
@@ -280,7 +349,7 @@ public static class Room7SurfaceRegression
                 case 1:
                     if(shot==12&&!opened)
                     {
-                        foreach(float dx in new[]{0f,-.025f,.025f})Capture($"rear_closed_{dx:F3}",new Vector3(-3.08f+dx,11.82f,-43.65f),Quaternion.Euler(0,180,0));
+                        CaptureBackDetails("closed");
                         roomDoor.GetComponent<NightInteraction>().HandleInput(story.player,true,true);
                         Check(story.State.stage==NightStage.Room,"real Room interaction transitions to Room");opened=true;stage=2;next=EditorApplication.timeSinceStartup+.8;break;
                     }
@@ -301,13 +370,29 @@ public static class Room7SurfaceRegression
                         stage=1;next=EditorApplication.timeSinceStartup+.2;
                     }break;
                 case 3:
-                    foreach(float dx in new[]{0f,-.025f,.025f})Capture($"rear_open_{dx:F3}",new Vector3(-3.08f+dx,11.82f,-43.65f),Quaternion.Euler(0,180,0));
+                    CaptureBackDetails("open");
                     roomDoor.SetFollowupLocked(true);stage=5;next=EditorApplication.timeSinceStartup+.8;break;
                 case 5:
                     Check(Vector3.Distance(roomDoor.leaf.position,closedPos)<.001f&&Quaternion.Angle(roomDoor.leaf.rotation,closedRot)<.01f,"real followup lock closes leaf");
                     Check(!roomDoor.GetComponent<Collider>().isTrigger,"closed door blocks again");
                     Physics.SyncTransforms();Check(Physics.Raycast(new Vector3(-2.8f,10.9f,-41.05f),Vector3.back,out var floorOrDoor,1f,PlayerGeometry.WorldMask,QueryTriggerInteraction.Ignore),"closed door ray blocked");
-                    Debug.Log($"T3_PLAY_RESULT failures={failures} images={shot} scene={Scene}");Finish();break;
+                    stage=6;frame=0;contact=false;story.player.Teleport(new Vector3(-4.5f,10.23f,-47.1f),180);next=EditorApplication.timeSinceStartup+.1;break;
+                case 6:
+                    story.player.ResumeControl();var rearBody=story.player.GetComponent<CharacterController>();
+                    contact|=(rearBody.Move(new Vector3(0,-.01f,-.04f))&CollisionFlags.Sides)!=0;frame++;
+                    if(frame>=30)
+                    {
+                        Check(contact&&rearBody.bounds.min.z> -47.81f&&story.player.transform.position.z< -47.35f&&story.player.transform.position.y>10.1f,$"actual rear wall collision contact={contact} feet={story.player.transform.position:F5} capsule_front_z={rearBody.bounds.min.z:F5}");
+                        stage=7;frame=0;contact=false;story.player.Teleport(new Vector3(-5.3f,10.23f,-47.3f),225);
+                    }break;
+                case 7:
+                    story.player.ResumeControl();var cornerBody=story.player.GetComponent<CharacterController>();
+                    contact|=(cornerBody.Move(new Vector3(-.025f,-.01f,-.025f))&CollisionFlags.Sides)!=0;frame++;
+                    if(frame>=30)
+                    {
+                        Check(contact&&cornerBody.bounds.min.x> -5.72f&&cornerBody.bounds.min.z> -47.82f&&story.player.transform.position.y>10.1f,$"actual west/rear corner collision contact={contact} feet={story.player.transform.position:F5} capsule_min={cornerBody.bounds.min:F5}");
+                        Debug.Log($"T3_PLAY_RESULT failures={failures} images={shot} scene={Scene}");Finish();
+                    }break;
             }
         }catch(Exception e){Debug.LogException(e);failures++;Finish();}
     }
