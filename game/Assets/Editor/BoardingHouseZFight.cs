@@ -47,6 +47,12 @@ public class BoardingHouseZFight : AssetPostprocessor
                 closed += CloseFloorGaps(f, Rect.zero);
             }
         Debug.Log($"BOARDING_HOUSE_ZFIGHT receded_vertices={moved} floor_gap_vertices={closed}");
+        foreach (var f in root.GetComponentsInChildren<MeshFilter>())
+            if (f.sharedMesh != null && f.GetComponent<MeshRenderer>() != null)
+            {
+                var (divider, posts) = BoardingStairwell.Patch(f.sharedMesh, f.GetComponent<MeshRenderer>().sharedMaterials);
+                Debug.Log($"BOARDING_STAIRWELL divider={divider} rail_posts={posts}");
+            }
     }
 
     public static readonly float[] RoomFloorTops = { 3.37f, 6.8f, 10.17f };
