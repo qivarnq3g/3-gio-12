@@ -6,6 +6,8 @@ using BaGio12.Story;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 
 [InitializeOnLoad]
 public static class NightTwoMorningRegression
@@ -44,6 +46,36 @@ public static class NightTwoMorningRegression
         Check(FixedRouteRide.AtStop(morning.State),"ride never arrived");
         Check(morning.Dismount(),"could not dismount at arrival");
     }
+    // #175: PhysicalKeyboardHook pins its own virtual keyboard as Keyboard.current. When it misses W
+    // (IME, hook not installed) the ride must still hear W from the real keyboard through the Move action.
+    static void RideWithStaleCurrentKeyboard()
+    {
+        var focus = InputSystem.settings.editorInputBehaviorInPlayMode;
+        var background = InputSystem.settings.backgroundBehavior;
+        // Batchmode has no focused Game View or app focus, so keyboard input would otherwise be dropped.
+        InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+        InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+        var real = InputSystem.AddDevice<Keyboard>("RegressionRealKeyboard");
+        var stale = InputSystem.AddDevice<Keyboard>("RegressionHookKeyboard");
+        try
+        {
+            InputSystem.QueueStateEvent(real, new KeyboardState(Key.W)); InputSystem.Update();
+            stale.MakeCurrent();
+            Check(Keyboard.current == stale && !Keyboard.current.wKey.isPressed && real.wKey.isPressed, "stale keyboard fixture");
+            Check(story.player.MoveInput.y > .5f, "Move action ignored W from a non-current keyboard");
+            // Update() would see dt=0 inside one editor tick; drive the same ride path with a real step.
+            for (int i = 0; i < 5; i++) morning.SendMessage("RideTick", .1f);
+            Check(morning.State.speed > 0 && morning.State.routeMetres > 0, "ride ignored W held on a non-current keyboard");
+        }
+        finally
+        {
+            InputSystem.QueueStateEvent(real, new KeyboardState()); InputSystem.Update();
+            InputSystem.RemoveDevice(real); InputSystem.RemoveDevice(stale);
+            InputSystem.settings.editorInputBehaviorInPlayMode = focus;
+            InputSystem.settings.backgroundBehavior = background;
+            morning.State.speed = morning.State.routeMetres = 0;
+        }
+    }
     static void StartMorning(bool slept)
     {
         Check(persistence.StartNewGame(),"new game failed");
@@ -65,6 +97,7 @@ public static class NightTwoMorningRegression
         Check(!morning.Mount(),"remote bike mount accepted");
         story.player.Teleport(NightTwoMorning.Parking); Check(morning.Mount(),"outbound mount");
         Check(!morning.Dismount(),"dismounted while route incomplete");
+        RideWithStaleCurrentKeyboard();
         // Both auto-stop at red and actual service braking are independently checked.
         var braking=new NightTwoMorningState{riding=true,speed=8,routeMetres=10};
         FixedRouteRide.Step(braking,1,true,.1f); Check(braking.speed<8,"brake did not decelerate");
@@ -75,7 +108,12 @@ public static class NightTwoMorningRegression
         float stopped=morning.State.stoppedSeconds;
         Check(story.ApplySave(mid) && morning.State.riding && story.player.ExternalUI && morning.State.stoppedSeconds==stopped,"mid-ride restore lost control/timer");
         DriveToEnd(); Check(morning.State.stage==MorningStage.Store && morning.State.redLightCleared,"store arrival");
-        Check(morning.BuyFurniture(),"purchase"); Check(morning.Mount(),"return mount");DriveToEnd();
+        Check(Find("Mua kệ và đèn").GetComponent<BoxCollider>().size.y > .5f,"buy volume too small to aim at");
+        story.player.Teleport(NightTwoMorning.BuyPoint + Vector3.forward * 1.5f);
+        Check(morning.BuyFurniture(),"purchase beside the shelf kit inside the shop");
+        morning.SendMessage("RefreshWorld");
+        Check(Vector3.Distance(Find("Xe máy của Sinh viên").transform.position, NightTwoMorning.Store) < 3,"bike not parked at the store after dismount");
+        story.player.Teleport(NightTwoMorning.Store); Check(morning.Mount(),"return mount");DriveToEnd();
         Check(morning.State.stage==MorningStage.Gate && morning.State.odoLog.Count==4 && morning.State.odometer==(slept?12414:12403),"return mileage/log");
         Check(morning.State.odoLog.Select(x=>x.engineOn).SequenceEqual(new[]{true,false,true,false}),"engine log order");
     }
