@@ -94,13 +94,6 @@ public static class NightTwoEveningRegression
     static void Check(bool value, string text) { if (!value) throw new Exception("NIGHT_TWO_EVENING: " + text); }
     static bool HasMessage(string part) => story.State.messages.Any(x => x.Contains(part));
 
-    static void Drive()
-    {
-        for (int i = 0; i < 2000 && !FixedRouteRide.AtStop(night.State); i++) FixedRouteRide.Step(night.State, 1, false, .1f);
-        Check(FixedRouteRide.AtStop(night.State), "ride never arrived");
-        Check(night.Dismount(), "could not dismount");
-    }
-
     static void PlayMorning(bool slept, string reply, string numberChoice)
     {
         Check(persistence.StartNewGame(), "new game");
@@ -109,8 +102,9 @@ public static class NightTwoEveningRegression
         Check(night.StopAlarm(), "alarm");
         story.player.Teleport(NightTwoMorning.Breakfast); Check(night.EatBreakfast(), "breakfast");
         if (reply != null) Check(night.ReplyRoom(reply == "given"), "morning room reply");
-        story.player.Teleport(NightTwoMorning.Parking); Check(night.Mount(), "morning mount");
-        Drive(); Check(night.BuyFurniture(), "purchase"); Check(night.Mount(), "morning return"); Drive();
+        NightTwoSceneFixtures.TakeBikeTrip(story, NightTwoMorning.Parking, NightTwoMorning.Store, "08:10", "08:30");
+        Check(night.BuyFurniture(), "purchase");
+        NightTwoSceneFixtures.TakeBikeTrip(story, NightTwoMorning.Store, NightTwoMorning.Parking, "09:00", "09:20");
         story.player.Teleport(NightTwoMorning.Gate); night.State.gateElapsed = 0; Check(night.PassGate(), "gate");
         story.player.Teleport(NightTwoMorning.Room);
         for (int i = 0; i < 4; i++) Check(night.Assemble(i), "shelf");
@@ -120,22 +114,20 @@ public static class NightTwoEveningRegression
     static void RiceTrip()
     {
         story.player.Teleport(NightTwoMorning.Room); Check(!night.Mount(), "remote evening mount");
-        story.player.Teleport(NightTwoMorning.EveningBike); Check(night.Mount(), "evening mount");
-        Check(night.State.stage == MorningStage.ToRice && night.State.sawBikeMoved && night.State.redLightCleared, "evening ride setup");
-        Drive(); Check(night.State.stage == MorningStage.RiceShop, "rice shop arrival");
-        Check(!night.Mount(), "left without rice");
+        NightTwoSceneFixtures.TakeBikeTrip(story, NightTwoMorning.EveningBike, NightTwoMorning.RiceShop, "21:30", "21:36");
+        Check(night.State.stage == MorningStage.RiceShop && night.State.sawBikeMoved && !night.Mount(), "rice shop arrival");
         story.player.Teleport(NightTwoMorning.Room); Check(!night.BuyRice(), "remote rice");
-        // #182: the counter volume must exist, and buying beside the seller (over 4 m from the parking point) must work.
-        Check(UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None)
-            .Any(t => t.name == "Mua cơm ở quầy" && t.GetComponent<BoxCollider>().size.y > .5f), "rice counter volume missing or too small");
-        var beside = NightTwoMorning.RiceSeller + Vector3.right * 1.5f;
-        Check(Vector3.Distance(beside, NightTwoMorning.RiceShop) > 4, "rice seller fixture too close to parking");
-        story.player.Teleport(beside); Check(night.BuyRice() && !night.BuyRice(), "buy rice once beside the seller");
-        night.SendMessage("RefreshWorld");
-        var bikeVolume = UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None).First(t => t.name == "Xe máy của Sinh viên");
-        Check(Vector3.Distance(bikeVolume.position, NightTwoMorning.RiceShop) < 3, "bike not parked at the rice shop after dismount");
-        story.player.Teleport(NightTwoMorning.RiceShop); Check(night.Mount(), "rice return mount");
-        Drive(); Check(night.State.stage == MorningStage.Home, "home arrival");
+        bool atGlass = story.State.night1_slept;
+        var inside = atGlass ? new Vector3(61.1f, .04f, -.05f) : new Vector3(57.8f, .04f, -2.65f);
+        var aim = atGlass ? new Vector3(61.1f, 1.2f, -.5f) : new Vector3(58.43f, .7f, -1.28f);
+        Check(Vector3.Distance(inside, NightTwoMorning.RiceShop) > 4, "counter test within parking radius");
+        story.player.Teleport(inside);
+        NightTwoSceneFixtures.PressAt(story.player, aim, "rice");
+        Check(story.Subtitle.Contains("Cô bán cơm") && night.State.hasRice && !night.BuyRice(), "counter purchase or dialogue missing");
+        Check(night.Objective.Contains("về nhà trọ") && persistence.Flush() && persistence.ContinueSaved()
+            && night.State.hasRice && night.Objective.Contains("về nhà trọ"), "rice purchase or return objective lost on reload");
+        NightTwoSceneFixtures.TakeBikeTrip(story, NightTwoMorning.RiceShop, NightTwoMorning.EveningBike, "21:40", "21:45");
+        Check(night.State.stage == MorningStage.Home, "home arrival");
     }
 
     static void Tick()

@@ -12,7 +12,7 @@ namespace BaGio12.Story
         public NightTwoMorningState State => story.InNightTwo ? story.State.nightTwo : null;
         public bool Transitioning { get; private set; }
         public static Vector3 Room => ScenePoint("CHECKPOINT_N1_Room7", new Vector3(-3.8f,10.28f,-44));
-        public static Vector3 Parking => ScenePoint("CHECKPOINT_N1_Garage", new Vector3(0,.08f,-50));
+        public static Vector3 Parking => ScenePoint("PARK_N1_PlayerBike", new Vector3(-3.15f,0,-52.15f));
         public static Vector3 Store => ScenePoint("PARK_N2_HomewareShop", new Vector3(-154,.08f,14));
         public static Vector3 BuyPoint => ScenePoint("BUY_N2_ShelfAndLamp", new Vector3(-152.8f,0,18.6f));
         public static Vector3 Lien =>ScenePoint("OBSERVER_Lien_Gate", new Vector3(-1.8f,0,-42));
@@ -21,6 +21,7 @@ namespace BaGio12.Story
         string page = "";
         bool wasActive;
         float fatiguePulse;
+        float bikeFade = -1;
 
         public bool Begin()
         {
@@ -47,8 +48,11 @@ namespace BaGio12.Story
         public void SyncWorld()
         {
             bool active = story.InNightTwo;
-            if (active) EnsureWorld();
-            if (active) RefreshWorld();
+            if (active)
+            {
+                if (story.ownBike != null) story.ownBike.SetActive(true);
+                EnsureWorld(); RefreshWorld(); ParkBike();
+            }
             if (story.InNightThree) { EnsureThreeWorld(); RefreshThreeWorld(); }
             if (threeWorld != null) threeWorld.SetActive(story.InNightThree);
             if (!story.InNightThree && threeDoor!=null)threeDoor.SetFollowupLocked(false);
@@ -56,36 +60,38 @@ namespace BaGio12.Story
             if (!active) ResetScenePresentation();
             foreach (var interaction in Object.FindObjectsByType<NightInteraction>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 interaction.SetFollowupActive(active || story.InNightThree);
-            if (!active && wasActive) story.player.eyes.backgroundColor = originalSky;
+            if (!active && wasActive)
+            {
+                story.player.eyes.backgroundColor = originalSky;
+                if (story.ownBike != null) story.ownBike.transform.SetPositionAndRotation(bikeHome, bikeHomeRotation);
+            }
             if (active || wasActive)
                 foreach (var observer in story.observers) observer.enabled = !active;
             wasActive = active;
-            if (!active) { StopAllCoroutines(); Transitioning = false; page = ""; }
+            if (!active) { StopAllCoroutines(); Transitioning = false; bikeFade = -1; page = ""; }
         }
 
         public void RestoreControl()
         {
-            StopAllCoroutines(); Transitioning = false; page = "";
+            StopAllCoroutines(); Transitioning = false; bikeFade = -1; page = "";
+            if (story.InNightThree ? Third.riding : State.riding) ArriveByBike();
             if (story.InNightThree) { RestoreThreeControl(); return; }
             if (State.stage == MorningStage.Alarm) page = "alarm";
             if (State.stage == MorningStage.Vigil && State.vigilSeconds >= NightTwoEvening.VigilLength) page = "alarm2";
-            story.player.SetOverlay(State.riding || page != "" || State.stage == MorningStage.Ended);
-            if (State.riding) SetRidePose();
+            story.player.SetOverlay(page != "" || State.stage == MorningStage.Ended);
         }
 
         void Update()
         {
+            if (bikeFade >= 0)
+            {
+                if (!story.player.IsPaused) AdvanceBikeFade(Time.deltaTime);
+                return;
+            }
             if (story.InNightThree) { UpdateThree(); return; }
             if (!story.InNightTwo || story.player.IsPaused || Transitioning || State.stage == MorningStage.Ended) return;
             RefreshWorld();
             var keys = Keyboard.current;
-            if (State.riding)
-            {
-                if (keys != null && keys.escapeKey.wasPressedThisFrame && !story.player.PauseChangedThisFrame)
-                { story.player.SetPaused(true); return; }
-                RideTick(Time.deltaTime);
-                return;
-            }
             if (keys != null && !story.player.PauseChangedThisFrame)
             {
                 if (keys.escapeKey.wasPressedThisFrame && page != "")
@@ -112,32 +118,6 @@ namespace BaGio12.Story
             fatiguePulse += Time.deltaTime;
         }
 
-        // Separate from Update so regression tests can drive real input with a nonzero frame time.
-        void RideTick(float dt)
-        {
-            var keys = Keyboard.current;
-            float pedal = story.player.MoveInput.y;
-            FixedRouteRide.Step(State, pedal > .5f ? 1 : 0, pedal < -.5f || (keys != null && keys.spaceKey.isPressed), dt);
-            SetRidePose();
-            if (story.player.InteractPressed) Dismount();
-        }
-
-        void SetRidePose()
-        {
-            // Route distance remains save-compatible; interpolate along the actual alley and street.
-            float progress = Mathf.Clamp01(State.routeMetres / FixedRouteRide.Length);
-            if (State.returning) progress = 1 - progress;
-            bool evening = State.stage == MorningStage.ToRice || State.stage == MorningStage.RiceReturn;
-            Vector3 start = evening ? EveningBike : Parking, corner = new Vector3(0,.08f,8), finish = evening ? RiceShop : Store;
-            float alley = Vector3.Distance(start,corner), road = Vector3.Distance(corner,finish);
-            float travelled = progress * (alley + road);
-            Vector3 position = travelled < alley ? Vector3.Lerp(start,corner,travelled/alley)
-                : Vector3.Lerp(corner,finish,(travelled-alley)/road);
-            Vector3 forward = travelled < alley ? corner-start : finish-corner;
-            if (State.returning) forward = -forward;
-            story.player.Teleport(position, Quaternion.LookRotation(forward).eulerAngles.y);
-            story.player.RestoreView(0, false);
-        }
         bool Nearby(Vector3 point, float distance = 3) => Vector3.Distance(story.player.transform.position, point) <= distance;
         public bool StopAlarm()
         {
@@ -153,51 +133,82 @@ namespace BaGio12.Story
         }
         public bool Mount()
         {
-            if (State.riding || page != "" || story.player.ActivePhone != 0) return false;
-            bool returning; Vector3 at; MorningStage next;
+            if (Transitioning || story.player.IsPaused || page != "" || story.player.ActivePhone != 0
+                || story.ownBike == null || !Nearby(story.ownBike.transform.position, 5)) return false;
             switch (State.stage)
             {
-                case MorningStage.ToStore: returning = false; at = Parking; next = MorningStage.ToStore; break;
-                case MorningStage.ReturnHome: returning = true; at = Store; next = MorningStage.ReturnHome; break;
-                case MorningStage.Evening: returning = false; at = EveningBike; next = MorningStage.ToRice; break;
-                case MorningStage.RiceShop: if (!State.hasRice) return false; returning = true; at = RiceShop; next = MorningStage.RiceReturn; break;
+                case MorningStage.ToStore:
+                case MorningStage.ReturnHome:
+                    break;
+                case MorningStage.Evening:
+                    State.stage = MorningStage.ToRice;
+                    if (!State.sawBikeMoved) { State.sawBikeMoved = true; story.Say("Ủa. ... Chắc cô Liên dọn nhà xe.", 6); }
+                    break;
+                case MorningStage.RiceShop:
+                    if (!State.hasRice) return false;
+                    State.stage = MorningStage.RiceReturn;
+                    break;
                 default: return false;
             }
-            if (!Nearby(at, 5)) return false;
-            bool evening = next == MorningStage.ToRice || next == MorningStage.RiceReturn;
-            State.stage = next;
-            State.riding = true; State.returning = returning;
-            State.routeMetres = State.speed = State.stoppedSeconds = 0;
-            State.redLightCleared = returning || evening;
-            if (next == MorningStage.ToRice)
-            {
-                if (!State.sawBikeMoved) { State.sawBikeMoved = true; story.Say("Ủa. ... Chắc cô Liên dọn nhà xe.", 6); }
-                SetEveningClock("21:30");
-            }
-            else if (next == MorningStage.RiceReturn) AddMinutes(4);
-            LogEngine(true); story.player.SetOverlay(true); SetRidePose(); Checkpoint(); return true;
+            State.riding = true;
+            StartBikeTrip();
+            if (State.stage == MorningStage.ToRice) SetEveningClock("21:30");
+            else if (State.stage == MorningStage.RiceReturn) AddMinutes(4);
+            LogEngine(true); return true;
         }
-        public bool Dismount()
+
+        void StartBikeTrip()
         {
-            if (!State.riding || !FixedRouteRide.AtStop(State)) return false;
-            bool evening = State.stage == MorningStage.ToRice || State.stage == MorningStage.RiceReturn;
-            State.riding = false; State.odometer += evening ? .5f : 1.5f;
-            if (State.stage == MorningStage.ToRice) { State.stage = MorningStage.RiceShop; AddMinutes(6); }
-            else if (State.stage == MorningStage.RiceReturn) { State.stage = MorningStage.Home; AddMinutes(5); }
+            bikeFade = 0; Transitioning = true;
+            story.player.SetOverlay(true);
+        }
+
+        void AdvanceBikeFade(float dt)
+        {
+            if (story.InNightThree ? Third.riding : State.riding)
+            {
+                bikeFade = Mathf.MoveTowards(bikeFade, 1, dt / .4f);
+                if (bikeFade == 1) ArriveByBike();
+            }
             else
             {
-                State.stage = State.returning ? MorningStage.Gate : MorningStage.Store;
-                story.Clock.Set(State.returning ? "09:20" : "08:30", 1);
+                bikeFade = Mathf.MoveTowards(bikeFade, 0, dt / .5f);
+                if (bikeFade == 0)
+                {
+                    bikeFade = -1; Transitioning = false;
+                    story.player.SetOverlay(false);
+                }
             }
-            LogEngine(false); story.player.SetOverlay(false);
-            story.player.Teleport((State.returning ? evening ? EveningBike : Parking : evening ? RiceShop : Store) + Vector3.left * 1.2f, 90);
-            if (evening && State.returning) ArriveHomeEvening();
-            Checkpoint(); return true;
+        }
+
+        void ArriveByBike()
+        {
+            if (story.InNightThree) ArriveThree();
+            else
+            {
+                State.riding = false;
+                bool evening = State.stage == MorningStage.ToRice || State.stage == MorningStage.RiceReturn;
+                State.odometer += evening ? .5f : 1.5f;
+                switch (State.stage)
+                {
+                    case MorningStage.ToStore: State.stage = MorningStage.Store; story.Clock.Set("08:30", 1); break;
+                    case MorningStage.ReturnHome: State.stage = MorningStage.Gate; story.Clock.Set("09:20", 1); break;
+                    case MorningStage.ToRice: State.stage = MorningStage.RiceShop; AddMinutes(6); break;
+                    case MorningStage.RiceReturn: State.stage = MorningStage.Home; AddMinutes(5); ArriveHomeEvening(); break;
+                }
+            }
+            LogEngine(false);
+            Vector3 parked = ParkBike();
+            story.player.SetPhone(0);
+            story.player.Teleport(parked + Vector3.right * 1.6f, 270);
+            story.player.RestoreView(0, false);
+            Checkpoint();
         }
         void LogEngine(bool on)
         {
-            State.odoLog.Add(new OdometerEntry { time = story.State.clock, km = State.odometer, engineOn = on });
-            story.State.notebook.Add(story.State.clock + " — Đồng hồ xe: " + State.odometer.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " km");
+            float km = story.InNightThree ? Third.odometer : State.odometer;
+            State.odoLog.Add(new OdometerEntry { time = story.State.clock, km = km, engineOn = on });
+            story.State.notebook.Add(story.State.clock + " — Đồng hồ xe: " + km.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " km");
         }
         public bool BuyFurniture()
         {
@@ -259,7 +270,7 @@ namespace BaGio12.Story
         {
             yield return new WaitForSeconds(2);
             if (story.State.night1_slept && State.roomReply != "given") State.momSuspicion = 1;
-            State.stage = MorningStage.Evening; State.odometer += 11;
+            State.stage = MorningStage.Evening; State.odometer += 11; ParkBike();
             story.Clock.Set("21:00", 1);
             DeliverDaytimeBatches();
             story.player.Teleport(Room); story.player.SetOverlay(false); Transitioning = false;

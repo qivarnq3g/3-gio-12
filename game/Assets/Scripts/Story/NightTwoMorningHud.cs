@@ -30,9 +30,9 @@ namespace BaGio12.Story
                 {
                     case MorningStage.Alarm: return "Tắt báo thức 06:30.";
                     case MorningStage.Breakfast: return "Ăn bánh mì đầu hẻm. Máy của bạn (2) có ứng dụng Sức khỏe.";
-                    case MorningStage.ToStore: return "Tới xe máy, chạy ra cửa hàng. Tới điểm dừng thì xuống xe.";
-                    case MorningStage.Store: return "Mua kệ nhựa bốn tầng và đèn kẹp bàn.";
-                    case MorningStage.ReturnHome: return "Bật máy ở cửa hàng, chở đồ về nhà trọ.";
+                    case MorningStage.ToStore: return "Bạn xuống nhà xe và lên xe máy để đến cửa hàng gia dụng.";
+                    case MorningStage.Store: return "Bạn vào cửa hàng gia dụng để mua kệ nhựa bốn tầng và đèn kẹp bàn.";
+                    case MorningStage.ReturnHome: return "Bạn lên xe trước cửa hàng để chở kệ và đèn về nhà trọ.";
                     case MorningStage.Gate: return "Lách qua cô Liên khi cô cúi lặt rau, vào phòng ráp kệ.";
                     case MorningStage.Assembly: return "Tới thùng kệ cạnh cửa sổ trong phòng 7, tương tác bốn lần để ráp từng tầng.";
                     case MorningStage.Lamp: return clampLamp == null ? MissingSceneAssets : "Kẹp đèn bàn và bật thử một lần.";
@@ -76,6 +76,11 @@ namespace BaGio12.Story
         public void Draw()
         {
             if (!hintDismissed) { hintDismissed = true; var hint = story.player.GetComponent<ControlsHint>(); if (hint != null) hint.Dismiss(); }
+            if (bikeFade >= 0)
+            {
+                HudKit.Fill(new Rect(0, 0, HudKit.Width, HudKit.Height), new Color(0, 0, 0, bikeFade));
+                return;
+            }
             if (story.InNightThree) { DrawThree(); return; }
             if (Transitioning) { HudKit.Fill(new Rect(0, 0, HudKit.Width, HudKit.Height), Color.black); return; }
             string id = ScreenId();
@@ -95,14 +100,13 @@ namespace BaGio12.Story
 
         void DrawPlay()
         {
-            string road = State.riding ? (!State.returning && !State.redLightCleared ? "Đèn đỏ phía trước, dừng tại vạch." : "Đường thẳng tới điểm dừng.") : "";
             bool blink = !story.State.night1_slept && fatiguePulse < 24 && fatiguePulse % 12 > 11.4f;
             blink |= State.stage == MorningStage.Rest && State.restSeconds > 20 && State.restSeconds % 8 > 7.3f;
             blink |= State.stage == MorningStage.Vigil && State.vigilSeconds % 5 > 4.1f;
-            DrawPlayHud("Đêm 2   ·   Thứ Tư, 25/11", Objective, State.riding, State.speed, road, State.riding && FixedRouteRide.AtStop(State), blink);
+            DrawPlayHud("Đêm 2   ·   Thứ Tư, 25/11", Objective, blink);
         }
 
-        void DrawPlayHud(string day, string objective, bool riding, float speed, string road, bool atStop, bool blink)
+        void DrawPlayHud(string day, string objective, bool blink)
         {
             bool fresh = objectiveSwap.Set(HudKit.Glue(objective));
             if (fresh && !string.IsNullOrEmpty(objective)) HudKit.Play(MenuSounds.Note, .7f);
@@ -114,21 +118,12 @@ namespace BaGio12.Story
             HudKit.Push(shown, -14 * (1 - shown));
             HudKit.Label(new Rect(64, 84, 780, 120), objectiveSwap.Current, 28, HudKit.Paper);
             HudKit.Pop();
-            if (riding)
+            if (story.State.hasNganPhone) HudKit.Footer(true, "E", "Tương tác", "1", "Máy Ngân", "2", "Máy của bạn", "N", "Sổ tay", "Esc", "Tạm dừng");
+            else HudKit.Footer(true, "E", "Tương tác", "2", "Máy của bạn", "N", "Sổ tay", "Esc", "Tạm dừng");
+            if (Physics.Raycast(story.player.eyes.transform.position, story.player.eyes.transform.forward, out var hit, story.player.reach, PlayerGeometry.WorldMask, QueryTriggerInteraction.Ignore))
             {
-                HudKit.Label(new Rect(64, 100 + height, 780, 30), (speed * 3.6f).ToString("0") + " km/h" + (road != "" ? "   ·   " + road : ""), 22, HudKit.Fade(HudKit.Paper, .7f));
-                if (atStop) HudKit.Prompt("E", "Tắt máy, xuống xe");
-                HudKit.Footer(true, "W", "Tăng tốc", "S", "Phanh", "E", "Xuống xe", "Esc", "Tạm dừng");
-            }
-            else
-            {
-                if (story.State.hasNganPhone) HudKit.Footer(true, "E", "Tương tác", "1", "Máy Ngân", "2", "Máy của bạn", "N", "Sổ tay", "Esc", "Tạm dừng");
-                else HudKit.Footer(true, "E", "Tương tác", "2", "Máy của bạn", "N", "Sổ tay", "Esc", "Tạm dừng");
-                if (Physics.Raycast(story.player.eyes.transform.position, story.player.eyes.transform.forward, out var hit, story.player.reach, PlayerGeometry.WorldMask, QueryTriggerInteraction.Ignore))
-                {
-                    var target = hit.collider.GetComponentInParent<MorningInteraction>();
-                    if (target != null) HudKit.Prompt("E", target.Prompt);
-                }
+                var target = hit.collider.GetComponentInParent<MorningInteraction>();
+                if (target != null) HudKit.Prompt("E", target.Prompt);
             }
             if (story.Subtitle != "") HudKit.Subtitle(story.Subtitle);
             if (blink) HudKit.Fill(new Rect(0, 0, HudKit.Width, HudKit.Height), Color.black);
