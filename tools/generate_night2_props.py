@@ -476,7 +476,8 @@ ROD_GAP, ROD_R = 0.022, 0.0035
 LAMP_BASE = Vector((0, 0.028, 0.050))
 LAMP_ELBOW = Vector((0, -0.02, 0.33))
 LAMP_HEAD = Vector((0, 0.20, 0.47))
-SHADE_DIR = Vector((0, math.cos(math.radians(40)), -math.sin(math.radians(40))))
+# Tilt the articulated head back over the top tray, 25 degrees from straight down.
+SHADE_DIR = Vector((0, -math.sin(math.radians(25)), -math.cos(math.radians(25))))
 SHADE_ORIGIN = LAMP_HEAD + Vector((0, 0.035, -0.030))  # where the rear cap meets the bell
 BULB_TIP_D = 0.070
 BULB_TIP = SHADE_ORIGIN + SHADE_DIR * BULB_TIP_D

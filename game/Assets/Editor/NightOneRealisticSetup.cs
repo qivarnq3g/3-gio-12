@@ -388,11 +388,16 @@ public static class NightOneRealisticSetup
             var lightObj = new GameObject("DeskLampLight");
             lightObj.transform.SetParent(bulb != null ? bulb : lamp.transform, false);
             lightObj.transform.localPosition = Vector3.zero;
+            // The shade in Night2_ClampLamp.fbx points down and 25 degrees toward local +Z.
+            lightObj.transform.localRotation = Quaternion.Euler(65f, 0f, 0f);
             var l = lightObj.AddComponent<Light>();
-            l.type = LightType.Point;
+            l.type = LightType.Spot;
             l.color = new Color(1f, 0.82f, 0.55f);
-            l.intensity = 2.5f;
-            l.range = 4.5f;
+            l.intensity = 1.5f;
+            l.range = 1.1f;
+            l.spotAngle = 50f;
+            l.innerSpotAngle = 30f;
+            l.shadows = LightShadows.Soft;
             l.enabled = false;
         }
 
@@ -400,9 +405,12 @@ public static class NightOneRealisticSetup
         if (placedShelf != null)
         {
             var before = placedShelf.position;
-            PushInsideRoom(placedShelf.gameObject, new Vector3(-3.5f, 0, -44f), .02f);
+            // The window sill projects 4 cm past the wall hit by the centre ray, beside tier 3.
+            PushInsideRoom(placedShelf.gameObject, new Vector3(-3.5f, 0, -44f), .04f + .02f);
+            placedShelf.position = OnGround(placedShelf.position);
             var placedLamp = n2Root.Find("Night2_ClampLamp");
             if (placedLamp != null) placedLamp.position += placedShelf.position - before;
+            PlaceRoomShelfKit(placedShelf);
         }
 
         // 4. HomewareShop_ShelfKit_Box
@@ -590,6 +598,14 @@ public static class NightOneRealisticSetup
         ApplyPbrMaterials(go);
         foreach (var r in go.GetComponentsInChildren<Renderer>(true)) r.enabled = true;
         return go;
+    }
+
+    static void PlaceRoomShelfKit(Transform shelf)
+    {
+        var kit = PlaceProp("HomewareShop_ShelfKit_Box", shelf.parent, shelf.position, shelf.rotation);
+        if (kit == null) { missing.Add("HomewareShop_ShelfKit_Box.fbx"); return; }
+        kit.name = "Night2_ShelfKit";
+        kit.SetActive(false);
     }
 
     static Bounds RendererBounds(GameObject go)
