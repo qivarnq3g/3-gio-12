@@ -105,7 +105,7 @@ namespace BaGio12.Story
             Third.riding=false;Third.odometer+=.5f;
             Third.stage=Third.returning?NightThreeStage.MorningRoom:NightThreeStage.GasStation;
             story.Clock.Set(Third.returning?"07:20":"07:10",2);LogThreeEngine(false);
-            story.player.SetOverlay(false);story.player.Teleport((Third.returning?Parking:ThreeGas)+Vector3.left*1.2f,90);Checkpoint();return true;
+            story.player.SetOverlay(false);story.player.Teleport(FreeSpot(Third.returning?Parking:ThreeGas),90);Checkpoint();return true;
         }
         void LogThreeEngine(bool on)
         {

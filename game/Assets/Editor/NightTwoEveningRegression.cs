@@ -99,6 +99,8 @@ public static class NightTwoEveningRegression
         for (int i = 0; i < 2000 && !FixedRouteRide.AtStop(night.State); i++) FixedRouteRide.Step(night.State, 1, false, .1f);
         Check(FixedRouteRide.AtStop(night.State), "ride never arrived");
         Check(night.Dismount(), "could not dismount");
+        var p = story.player.transform.position; Physics.SyncTransforms();
+        Check(!NightTwoMorning.Blocked(p), "dismount left the player stuck at " + p.ToString("F2") + " (" + night.State.stage + ")");
     }
 
     static void PlayMorning(bool slept, string reply, string numberChoice)

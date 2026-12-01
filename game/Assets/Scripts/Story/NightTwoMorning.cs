@@ -71,6 +71,8 @@ namespace BaGio12.Story
             if (State.stage == MorningStage.Vigil && State.vigilSeconds >= NightTwoEvening.VigilLength) page = "alarm2";
             story.player.SetOverlay(State.riding || page != "" || State.stage == MorningStage.Ended);
             if (State.riding) SetRidePose();
+            // Saves made after the old evening dismount put the player inside the garage wall; step out on load.
+            else { var feet = story.player.transform.position; Physics.SyncTransforms(); if (Blocked(feet)) story.player.Teleport(FreeSpot(feet + Vector3.right * 1.2f), 90); }
         }
 
         void Update()
@@ -190,10 +192,20 @@ namespace BaGio12.Story
                 story.Clock.Set(State.returning ? "09:20" : "08:30", 1);
             }
             LogEngine(false); story.player.SetOverlay(false);
-            story.player.Teleport((State.returning ? evening ? EveningBike : Parking : evening ? RiceShop : Store) + Vector3.left * 1.2f, 90);
+            story.player.Teleport(FreeSpot(State.returning ? evening ? EveningBike : Parking : evening ? RiceShop : Store), 90);
             if (evening && State.returning) ArriveHomeEvening();
             Checkpoint(); return true;
         }
+        // The evening bike spot sits against the garage wall, so 1.2 m west of it is inside the wall and the bike.
+        public static Vector3 FreeSpot(Vector3 stop)
+        {
+            Physics.SyncTransforms();
+            foreach (var offset in new[] { Vector3.left * 1.2f, Vector3.right * 1.6f, Vector3.back * 1.1f, Vector3.forward * 1.1f, Vector3.right * 2.4f })
+                if (!Blocked(stop + offset)) return stop + offset;
+            return stop + Vector3.left * 1.2f;
+        }
+        public static bool Blocked(Vector3 feet) => Physics.CheckCapsule(feet + Vector3.up * (PlayerGeometry.Radius + PlayerGeometry.StepOffset),
+            feet + Vector3.up * (PlayerGeometry.StandingHeight - PlayerGeometry.Radius), PlayerGeometry.Radius, PlayerGeometry.WorldMask, QueryTriggerInteraction.Ignore);
         void LogEngine(bool on)
         {
             State.odoLog.Add(new OdometerEntry { time = story.State.clock, km = State.odometer, engineOn = on });

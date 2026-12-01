@@ -59,6 +59,11 @@ public static class NightThreeRegression
     {
         for(int i=0;i<2000 && night.Third.routeMetres<FixedRouteRide.Length;i++)night.ThreeRideTick(true,false,.1f);
         Check(night.ThreeDismount(),"gas route arrival");
+        var feet=story.player.transform.position;Physics.SyncTransforms();
+        Check(!NightTwoMorning.Blocked(feet),"dismount left the player stuck at "+feet.ToString("F2"));
+        night.SendMessage("RefreshThreeWorld");
+        float fromGas=Vector3.Distance(story.ownBike.transform.position,NightTwoMorning.ThreeGas);
+        Check(night.Third.stage==NightThreeStage.GasStation?fromGas<3:fromGas>10,"bike not parked where the player got off ("+night.Third.stage+")");
     }
     static void MorningTrip()
     {

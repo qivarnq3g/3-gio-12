@@ -94,13 +94,18 @@ namespace BaGio12.Story
             if(threeDoor!=null)threeDoor.SetFollowupLocked(Third.doorLocked);
             if(milkTea!=null)milkTea.gameObject.SetActive(Third.teaArrived&&!Third.teaTaken);
             if(bikeHomeKnown && story.ownBike!=null && !Third.riding)
-                story.ownBike.transform.SetPositionAndRotation(bikeHome,bikeHomeRotation);
+            {
+                // Park the bike where the player got off at the gas pump, so the return trip has a bike to mount.
+                bool atGas=Third.stage==NightThreeStage.GasStation||Third.stage==NightThreeStage.GasReturn;
+                story.ownBike.transform.SetPositionAndRotation(atGas?ThreeGas:bikeHome,bikeHomeRotation);
+                if(bikeVolume!=null)bikeVolume.position=story.ownBike.transform.position+bikeVolumeOffset;
+            }
         }
         string ThreePrompt(string action)
         {
             switch(action)
             {
-                case "bike":return "Bật máy — tới cây xăng";
+                case "bike":return Third.stage==NightThreeStage.GasReturn?"Bật máy — về nhà trọ":"Bật máy — tới cây xăng";
                 case "store":return "Bật máy — về nhà trọ";
                 case "gas":return "Đổ xăng qua nắp phía trước";
                 case "police3":return "Nộp máy Ngân cho cán bộ trực";
