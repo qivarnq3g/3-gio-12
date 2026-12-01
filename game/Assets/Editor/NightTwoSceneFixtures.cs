@@ -70,7 +70,7 @@ public static class NightTwoSceneFixtures
         var all = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         if (System.Environment.GetEnvironmentVariable("THREEGIO12_REQUIRE_MORNING_MODELS") == "1")
         {
-            foreach (string name in new[] { "Night2_BreadCart", "Night2_Shelf", "Night2_ClampLamp" })
+            foreach (string name in new[] { "Night2_BreadCart", "Night2_Shelf", "Night2_ShelfKit", "Night2_ClampLamp" })
             {
                 var model = all.FirstOrDefault(t => t.name == name);
                 if (model == null || !model.GetComponentsInChildren<Renderer>(true).Any(r => r.enabled))
@@ -97,6 +97,8 @@ public static class NightTwoSceneFixtures
             {
                 var tier = new GameObject("Tier_" + i); tier.transform.SetParent(shelf.transform);
             }
+        var shelfSpot = shelf != null ? shelf.transform : all.First(t => t.name == "Night2_Shelf");
+        Model("Night2_ShelfKit", shelfSpot.position);
         var lamp = Model("Night2_ClampLamp", NightTwoMorning.Room + new Vector3(1,1,0));
         if (lamp != null)
         {

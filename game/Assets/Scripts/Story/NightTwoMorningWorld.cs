@@ -16,7 +16,7 @@ namespace BaGio12.Story
         Light deskLamp;
         Transform propsRoot;
         Renderer bulb;
-        Transform kitBox; Vector3 kitHome; Quaternion kitHomeRotation; float kitLift;
+        Transform roomShelfKit;
         MaterialPropertyBlock bulbProperties;
         public string MissingSceneAssets { get; private set; } = "";
 
@@ -122,9 +122,8 @@ namespace BaGio12.Story
                 bikeVolumeOffset = bikeVolume.position - bikeHome;
             }
             // BUY_N2_ShelfAndLamp is an empty marker: binding it alone gives an unreachable 18 cm box on the floor.
-            kitBox = SceneObject("HomewareShop_ShelfKit_Box");
-            Bind("Mua kệ và đèn", kitBox ?? SceneObject("BUY_N2_ShelfAndLamp"), "store");
-            if (kitBox != null) { kitHome = kitBox.position; kitHomeRotation = kitBox.rotation; kitLift = kitHome.y - ModelBounds(kitBox).min.y; }
+            Bind("Mua kệ và đèn", SceneObject("HomewareShop_ShelfKit_Box") ?? SceneObject("BUY_N2_ShelfAndLamp"), "store");
+            roomShelfKit = SceneObject("Night2_ShelfKit");
             Bind("Nằm nghỉ", story.bed, "bed");
             Bind("Ráp kệ", rack, "shelf", -1);
             Bind("Đèn kẹp bàn", clampLamp, "lamp");
@@ -168,13 +167,8 @@ namespace BaGio12.Story
                 for (int i = 1; i <= 4; i++)
                 { var tier = rack.Find("Tier_" + i); if (tier != null) tier.gameObject.SetActive(i <= State.assemblySteps); }
             }
-            // The rack is hidden until tier 1, so the bought kit box marks where to assemble it.
-            if (kitBox != null)
-            {
-                bool kitInRoom = rack != null && State.stage == MorningStage.Assembly && State.assemblySteps == 0;
-                kitBox.SetPositionAndRotation(kitInRoom ? new Vector3(rack.position.x, rack.position.y + kitLift, rack.position.z) : kitHome, kitHomeRotation);
-                foreach (var c in kitBox.GetComponentsInChildren<Collider>(true)) c.enabled = !kitInRoom;
-            }
+            if (roomShelfKit != null)
+                roomShelfKit.gameObject.SetActive(State.stage == MorningStage.Assembly && State.assemblySteps == 0);
             if (clampLamp != null) clampLamp.gameObject.SetActive(State.assemblySteps == 4);
             bool lit = State.lampTested && State.stage < MorningStage.Evening;
             if (deskLamp != null) deskLamp.enabled = lit;
