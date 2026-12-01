@@ -615,15 +615,19 @@ public static class NightOneRealisticSetup
             var toWorld = filter.transform.localToWorldMatrix;
             var v = mesh.vertices;
             var bedCut = new Bounds(new Vector3(bed.center.x, bed.min.y + .3f, bed.center.z), new Vector3(bed.size.x + .1f, .7f, bed.size.z + .1f));
-            var cord = new Bounds(); cord.SetMinMax(new Vector3(-3.66f, bed.min.y, -46.1f), new Vector3(-1.97f, bed.min.y + .25f, -45.54f));
+            var cord = new Bounds();
+            cord.SetMinMax(new Vector3(-3.66f, bed.min.y - .01f, -46.1f), new Vector3(-1.97f, bed.min.y + .29f, -45.54f));
+            var materials = filter.GetComponent<MeshRenderer>().sharedMaterials;
+            var wire = AssetDatabase.LoadAssetAtPath<Material>(PbrRoot + "/M_WireBlack.mat");
             int removed = 0;
             for (int s = 0; s < mesh.subMeshCount; s++)
             {
+                bool isWire = wire != null && s < materials.Length && materials[s] == wire;
                 var tris = mesh.GetTriangles(s); var keep = new List<int>(tris.Length);
                 for (int i = 0; i < tris.Length; i += 3)
                 {
                     var c = toWorld.MultiplyPoint3x4((v[tris[i]] + v[tris[i + 1]] + v[tris[i + 2]]) / 3f);
-                    if (bedCut.Contains(c) || cord.Contains(c)) removed++; else keep.AddRange(new[] { tris[i], tris[i + 1], tris[i + 2] });
+                    if (bedCut.Contains(c) || (isWire && cord.Contains(c))) removed++; else keep.AddRange(new[] { tris[i], tris[i + 1], tris[i + 2] });
                 }
                 mesh.SetTriangles(keep, s);
             }
