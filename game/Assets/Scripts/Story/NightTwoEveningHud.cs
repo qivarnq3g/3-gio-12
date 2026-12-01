@@ -19,10 +19,8 @@ namespace BaGio12.Story
             {
                 switch (State.stage)
                 {
-                    case MorningStage.Evening: return "21:00. Đói. Xe ở nhà xe, đi mua cơm. Máy Ngân (1) còn nhiều thứ để xem.";
-                    case MorningStage.ToRice: return "Chạy ra quán cơm. Tới điểm dừng thì xuống xe.";
-                    case MorningStage.RiceShop: return State.hasRice ? "Bật máy ở xe, về nhà trọ." : riceShop == null ? MissingEveningAssets : "Mua cơm ở quán.";
-                    case MorningStage.RiceReturn: return "Chạy về nhà trọ.";
+                    case MorningStage.Evening: return "Bạn xuống nhà xe và lên xe máy để đến quán cơm. Bạn vẫn có thể xem máy Ngân (1).";
+                    case MorningStage.RiceShop: return State.hasRice ? "Bạn lên xe trước quán cơm để về nhà trọ." : riceCounter == null ? MissingEveningAssets : "Bạn vào quán cơm và mua một phần cơm ở tủ kính.";
                     case MorningStage.Home: return "Ăn tối. Khi xong, ra nệm chọn đi ngủ hay thức canh.";
                     case MorningStage.Vigil: return "Thức canh. Đứng yên lâu là ngủ gật.";
                     default: return "Hết đêm 2.";
@@ -107,7 +105,7 @@ namespace BaGio12.Story
             if (items.Count == 0) { TabFooter(false); return; }
             HudKit.Label(new Rect(choiceX, 246, choiceWidth, 30), "Trả lời", 20, HudKit.Fade(HudKit.Paper, .45f));
             float row = Mathf.Min(62, (HudKit.Height - 290 - 200) / Mathf.Max(1, items.Count));
-            Pick(screenChoices, choiceX, 284, items, Mathf.Min(26, row * .44f), row, choiceWidth);
+            Pick(screenChoices, choiceX, 284, items, Mathf.Min(26, row * .44f), row, choiceWidth, explicitChoice: CanSend("room:given"));
             TabFooter(true, "Gửi");
         }
 

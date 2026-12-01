@@ -267,7 +267,7 @@ namespace BaGio12.Story
             HudKit.Label(new Rect(x,y+44,w,90),"20:58",72,HudKit.Paper,false,TextAnchor.UpperCenter);
             HudKit.Label(new Rect(x,y+136,w,30),"Thứ Ba, 24/11",20,HudKit.Fade(HudKit.Paper,.55f),false,TextAnchor.UpperCenter);
             HudKit.Fill(new Rect(x+24,y+210,w-48,104),HudKit.Fade(HudKit.Paper,.1f));
-            HudKit.Label(new Rect(x+44,y+224,w-88,28),"Mẹ · 20:57",18,HudKit.Fade(HudKit.Warm,.8f));
+            HudKit.Label(new Rect(x+44,y+224,w-88,28),"Mẹ · 20:56",18,HudKit.Fade(HudKit.Warm,.8f));
             HudKit.Label(new Rect(x+44,y+254,w-88,50),"Ngân ơi con đâu rồi?",24,HudKit.Paper);
         }
 

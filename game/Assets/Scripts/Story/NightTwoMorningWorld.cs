@@ -8,12 +8,15 @@ namespace BaGio12.Story
     {
         GameObject world;
         Color originalSky;
-        Transform rack, clampLamp, breadCart, riceShop, milkTea, eveningBikeSpot;
-        Vector3 bikeHome; Quaternion bikeHomeRotation; bool bikeHomeKnown;
-        Transform bikeVolume; Vector3 bikeVolumeOffset;
+        Transform rack, clampLamp, breadCart, milkTea, eveningBikeSpot;
+        MeshFilter riceCounterMesh;
+        Vector3 bikeHome; Quaternion bikeHomeRotation;
+        BoxCollider riceCounter;
+        Transform bikeVolume, teaVolume; Vector3 bikeVolumeOffset;
         Light deskLamp;
         Transform propsRoot;
         Renderer bulb;
+        Transform kitBox; Vector3 kitHome; Quaternion kitHomeRotation; float kitLift;
         MaterialPropertyBlock bulbProperties;
         public string MissingSceneAssets { get; private set; } = "";
 
@@ -51,11 +54,11 @@ namespace BaGio12.Story
         {
             if (Time.unscaledTime - eveningCheckedAt < 1) return MissingEveningAssets == "";
             eveningCheckedAt = Time.unscaledTime;
-            riceShop = VisibleModel("Night2_RiceShop");
+            riceCounterMesh = SceneObject("RiceShop_Counter")?.GetComponent<MeshFilter>();
             milkTea = SceneObject("Night2_MilkTea");
             eveningBikeSpot = SceneObject("PARK_N2_EveningBike");
             var missing = new System.Collections.Generic.List<string>();
-            if (riceShop == null) missing.Add("quán cơm bình dân trên đường lớn");
+            if (riceCounterMesh == null || riceCounterMesh.sharedMesh == null) missing.Add("quầy bán cơm trong quán");
             if (milkTea == null || !milkTea.GetComponentsInChildren<Renderer>(true).Any()) missing.Add("ly trà sữa có giấy dán");
             if (eveningBikeSpot == null) missing.Add("chỗ đậu xe buổi tối trong nhà xe");
             MissingEveningAssets = missing.Count == 0 ? "" : "Buổi tối Đêm 2 đang chờ: " + string.Join(", ",missing) + ". Xem #22.";
@@ -88,7 +91,10 @@ namespace BaGio12.Story
         Transform Bind(string name, Transform target, string action, int index = 0)
         {
             if (target == null) return null;
-            var bounds = ModelBounds(target);
+            return Bind(name, ModelBounds(target), action, index);
+        }
+        Transform Bind(string name, Bounds bounds, string action, int index = 0)
+        {
             var node = new GameObject(name);
             node.transform.SetParent(world.transform);
             node.transform.position = bounds.center;
@@ -105,11 +111,20 @@ namespace BaGio12.Story
             world = new GameObject("Night 2 — realistic interactions");
             ValidateSceneAssets();
             Bind("Ăn bánh mì", breadCart, "breakfast");
-            bikeVolume = Bind("Xe máy của Sinh viên", story.ownBike == null ? null : story.ownBike.transform, "bike");
-            if (bikeVolume != null) bikeVolumeOffset = bikeVolume.position - story.ownBike.transform.position;
+            if (story.ownBike != null)
+            {
+                var bike = story.ownBike.transform;
+                bikeHome = bike.position; bikeHomeRotation = bike.rotation;
+                var bounds = ModelBounds(bike);
+                foreach (var collider in bike.GetComponentsInChildren<Collider>())
+                    if (collider.enabled) bounds.Encapsulate(collider.bounds);
+                bikeVolume = Bind("Xe máy của Sinh viên", bounds, "bike");
+                bikeVolumeOffset = bikeVolume.position - bikeHome;
+            }
             // BUY_N2_ShelfAndLamp is an empty marker: binding it alone gives an unreachable 18 cm box on the floor.
-            Bind("Mua kệ và đèn", SceneObject("HomewareShop_ShelfKit_Box") ?? SceneObject("BUY_N2_ShelfAndLamp"), "store");
-            Bind("Lối lên phòng 7", SceneObject("Lien_Gate_PostL"), "gate");
+            kitBox = SceneObject("HomewareShop_ShelfKit_Box");
+            Bind("Mua kệ và đèn", kitBox ?? SceneObject("BUY_N2_ShelfAndLamp"), "store");
+            if (kitBox != null) { kitHome = kitBox.position; kitHomeRotation = kitBox.rotation; kitLift = kitHome.y - ModelBounds(kitBox).min.y; }
             Bind("Nằm nghỉ", story.bed, "bed");
             Bind("Ráp kệ", rack, "shelf", -1);
             Bind("Đèn kẹp bàn", clampLamp, "lamp");
@@ -119,12 +134,18 @@ namespace BaGio12.Story
                 bulb = clampLamp.GetComponentsInChildren<Renderer>(true).FirstOrDefault(r => r.name == "Night2_ClampLamp_Bulb");
             }
             ValidateEveningAssets();
-            Bind("Mua cơm", riceShop, "rice");
-            Bind("Mua cơm ở quầy", SceneObject("RiceShop_Counter"), "rice");
+            if (riceCounterMesh != null && riceCounterMesh.sharedMesh != null)
+            {
+                var counter = riceCounterMesh.sharedMesh.bounds;
+                counter.Encapsulate(counter.max + new Vector3(0, .42f, .05f));
+                var volume = Bind("Mua cơm ở quầy", counter, "rice");
+                var model = riceCounterMesh.transform;
+                volume.SetPositionAndRotation(model.TransformPoint(counter.center), model.rotation);
+                volume.localScale = model.lossyScale;
+                riceCounter = volume.GetComponent<BoxCollider>();
+            }
             Bind("Cô Liên", SceneObject("PersonLien"), "lien");
-            Bind("Ly trà sữa", milkTea, "tea");
-            if (story.ownBike != null) { bikeHome = story.ownBike.transform.position; bikeHomeRotation = story.ownBike.transform.rotation; bikeHomeKnown = true; }
-            RefreshWorld();
+            teaVolume = Bind("Ly trà sữa", milkTea, "tea");
         }
         // The setup root starts inactive: discover assets without making them visible in Night 1.
         void ResetScenePresentation()
@@ -147,9 +168,18 @@ namespace BaGio12.Story
                 for (int i = 1; i <= 4; i++)
                 { var tier = rack.Find("Tier_" + i); if (tier != null) tier.gameObject.SetActive(i <= State.assemblySteps); }
             }
+            // The rack is hidden until tier 1, so the bought kit box marks where to assemble it.
+            if (kitBox != null)
+            {
+                bool kitInRoom = rack != null && State.stage == MorningStage.Assembly && State.assemblySteps == 0;
+                kitBox.SetPositionAndRotation(kitInRoom ? new Vector3(rack.position.x, rack.position.y + kitLift, rack.position.z) : kitHome, kitHomeRotation);
+                foreach (var c in kitBox.GetComponentsInChildren<Collider>(true)) c.enabled = !kitInRoom;
+            }
             if (clampLamp != null) clampLamp.gameObject.SetActive(State.assemblySteps == 4);
             bool lit = State.lampTested && State.stage < MorningStage.Evening;
             if (deskLamp != null) deskLamp.enabled = lit;
+            // The scene parents the light to the bulb, but the bulb mesh pivot is the lamp base.
+            if (lit && deskLamp != null && bulb != null) deskLamp.transform.position = bulb.bounds.center;
             if (bulb != null)
             {
                 if (bulbProperties == null) bulbProperties = new MaterialPropertyBlock();
@@ -158,28 +188,55 @@ namespace BaGio12.Story
                 bulb.SetPropertyBlock(bulbProperties);
             }
             bool evening = State.stage >= MorningStage.Evening;
-            if (milkTea != null) milkTea.gameObject.SetActive(evening && State.teaArrived && !State.teaTaken && !State.teaCallPending);
-            if (bikeHomeKnown && story.ownBike != null && !State.riding)
-            {
-                bool moved = evening && eveningBikeSpot != null;
-                // Park the bike where the player got off, so the return trip has a bike to mount.
-                bool atStore = State.stage == MorningStage.Store || State.stage == MorningStage.ReturnHome;
-                bool atRice = State.stage == MorningStage.RiceShop;
-                if (atStore || atRice) story.ownBike.transform.SetPositionAndRotation(atStore ? Store : RiceShop, bikeHomeRotation);
-                else story.ownBike.transform.SetPositionAndRotation(moved ? eveningBikeSpot.position : bikeHome, moved ? eveningBikeSpot.rotation : bikeHomeRotation);
-                // The interaction volume is not a child of the bike; keep it on the bike wherever it is parked.
-                if (bikeVolume != null) bikeVolume.position = story.ownBike.transform.position + bikeVolumeOffset;
-            }
+            ShowTea(evening && State.teaArrived && !State.teaTaken && !State.teaCallPending);
         }
+        Vector3 ParkBike()
+        {
+            Vector3 point = bikeHome;
+            Quaternion rotation = bikeHomeRotation;
+            if (story.InNightThree)
+            {
+                if (Third.stage == NightThreeStage.GasStation || Third.stage == NightThreeStage.GasReturn) point = ThreeGas;
+            }
+            else if (State.stage == MorningStage.Store || State.stage == MorningStage.ReturnHome) point = Store;
+            else if (State.stage == MorningStage.RiceShop || State.stage == MorningStage.RiceReturn) point = RiceShop;
+            else if (State.stage >= MorningStage.Evening && eveningBikeSpot != null)
+            {
+                point = eveningBikeSpot.position;
+                rotation = eveningBikeSpot.rotation;
+            }
+            if (story.ownBike != null) story.ownBike.transform.SetPositionAndRotation(point, rotation);
+            if (bikeVolume != null)
+            {
+                var turn = rotation * Quaternion.Inverse(bikeHomeRotation);
+                bikeVolume.SetPositionAndRotation(point + turn * bikeVolumeOffset, turn);
+            }
+            return point;
+        }
+        void ShowTea(bool visible)
+        {
+            if (milkTea != null) milkTea.gameObject.SetActive(visible);
+            if (teaVolume != null) teaVolume.gameObject.SetActive(visible);
+        }
+
         public string PromptFor(string action, int index)
         {
             if (story.InNightThree) return ThreePrompt(action);
+            if (action == "bike")
+            {
+                switch (State.stage)
+                {
+                    case MorningStage.ToStore: return "Bạn lên xe đến cửa hàng gia dụng.";
+                    case MorningStage.Evening: return "Bạn lên xe đến quán cơm.";
+                    case MorningStage.ReturnHome: return "Bạn lên xe chở đồ về nhà trọ.";
+                    case MorningStage.RiceShop: return State.hasRice ? "Bạn lên xe về nhà trọ." : "";
+                    default: return "";
+                }
+            }
+            if (action == "rice") return State.stage == MorningStage.RiceShop && !State.hasRice ? "Bạn mua cơm tại quầy." : "";
             if (State.stage >= MorningStage.Evening)
                 switch(action)
                 {
-                    case "bike": return State.stage == MorningStage.RiceShop ? "Bật máy, về nhà trọ" : "Bật máy xe, đi mua cơm";
-                    case "store": return "Bật máy, về nhà trọ";
-                    case "rice": return "Mua cơm";
                     case "lien": return "Hỏi cô Liên có ai gửi gì không";
                     case "tea": return "Lấy ly trà sữa";
                     case "bed": return "Đi ngủ hay thức canh";
@@ -187,9 +244,7 @@ namespace BaGio12.Story
             switch(action)
             {
                 case "breakfast": return "Ăn bánh mì";
-                case "bike": return State.stage == MorningStage.ReturnHome ? "Bật máy — chở đồ về" : "Bật máy xe — đi mua kệ và đèn";
-                case "store": return State.stage == MorningStage.Store ? "Mua kệ và đèn kẹp bàn" : "Bật máy — chở đồ về";
-                case "gate": return "Lách qua cô Liên vào phòng";
+                case "store": return State.stage == MorningStage.Store ? "Bạn mua kệ và đèn kẹp bàn tại cửa hàng." : "";
                 case "shelf": return "Ráp tầng kệ " + (index<0 ? Mathf.Min(4,State.assemblySteps+1) : index+1);
                 case "lamp": return "Kẹp đèn và bật thử";
                 default: return "Nằm nghỉ một chút";
@@ -198,14 +253,13 @@ namespace BaGio12.Story
         public void Interact(string action, int index)
         {
             if (story.InNightThree) { InteractThree(action); return; }
-            if (Transitioning || story.player.IsPaused || State.riding) return;
+            if (Transitioning || story.player.IsPaused) return;
             bool ok;
             switch(action)
             {
                 case "breakfast": ok = EatBreakfast(); break;
                 case "bike": ok = Mount(); break;
-                case "store": ok = State.stage == MorningStage.Store ? BuyFurniture() : Mount(); break;
-                case "gate": ok = PassGate(); break;
+                case "store": ok = BuyFurniture(); break;
                 case "shelf": ok = Assemble(index<0 ? State.assemblySteps : index); break;
                 case "lamp": ok = TestLamp(); break;
                 case "rice": ok = BuyRice(); break;

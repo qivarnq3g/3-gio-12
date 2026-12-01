@@ -31,38 +31,68 @@ namespace BaGio12.Story
                 default: return "Cháu xin phép không gửi số phòng.";
             }
         }
+
+        internal static int RoomReplyIndexBefore(NightOneState state, string time)
+        {
+            string reply = state.nightTwo.roomReply;
+            if (reply == "unanswered") return -1;
+            const string prefix = "Bạn · ";
+            string suffix = " · Đã gửi: " + QuestionText("room:" + reply);
+            return state.messages.FindIndex(message => message != null && message.Length == prefix.Length + time.Length + suffix.Length
+                && message.StartsWith(prefix, StringComparison.Ordinal) && message.EndsWith(suffix, StringComparison.Ordinal)
+                && string.CompareOrdinal(message, prefix.Length, time, 0, time.Length) < 0);
+        }
+
+        internal static bool HasRoomNumberForTea(NightOneState state) => state.nightTwo.roomReply == "given"
+            && (state.night1_slept ? RoomReplyIndexBefore(state, "20:10") >= 0 : state.nightTwo.eveningSent.Contains("room:given"));
+
+        internal static void RestoreTea(NightOneState state)
+        {
+            if (!state.nightTwoStarted) return;
+            var night = state.nightTwo;
+            bool hasRoomNumber = HasRoomNumberForTea(state);
+            if (!state.night1_slept || !hasRoomNumber)
+            {
+                night.teaArrived = night.teaCallPending = night.teaTaken = night.drankMilkTea = false;
+                night.eveningSent.Remove("Q4");
+            }
+            if (state.night1_slept && !hasRoomNumber && night.stage >= MorningStage.Evening) night.momSuspicion = 1;
+            if (state.nightThreeStarted && (state.night1_slept || !hasRoomNumber))
+                state.nightThree.teaArrived = state.nightThree.teaTaken = state.nightThree.drankTea = false;
+        }
     }
 
     public sealed partial class NightTwoMorning
     {
         public static Vector3 EveningBike => ScenePoint("PARK_N2_EveningBike", Parking);
-        public static Vector3 RiceShop => ScenePoint("PARK_N2_RiceShop", Store);
-        public static Vector3 RiceSeller => ScenePoint("NPC_N2_RiceSeller", new Vector3(60,0,-1.8f));
+        public static Vector3 RiceShop => ScenePoint("PARK_N2_RiceShop", new Vector3(57,0,1.8f));
         public static Vector3 LienDesk => ScenePoint("PersonLien", Lien);
         float eveningTimer, stillSeconds;
         string calculatorEntry = "";
         public string NganTab { get; private set; } = "messages";
 
         bool AtHome => State.stage == MorningStage.Evening || State.stage == MorningStage.Home;
-        bool EveningClockRuns => !State.riding && (AtHome || State.stage == MorningStage.RiceShop);
+        bool EveningClockRuns => AtHome || State.stage == MorningStage.RiceShop;
         int Minutes => story.State.clockDay * 1440 + (int)TimeSpan.ParseExact(story.State.clock, @"hh\:mm", CultureInfo.InvariantCulture).TotalMinutes;
         static int At(int day, string time) => day * 1440 + (int)TimeSpan.ParseExact(time, @"hh\:mm", CultureInfo.InvariantCulture).TotalMinutes;
 
         void DeliverDaytimeBatches()
         {
+            const string teaPromise = "Tối cô gửi cháu ly trà sữa nhé. Con bé hay uống loại ít đường, trân châu trắng, chắc cháu cũng uống được.";
             var m = story.State.messages;
             bool slept = story.State.night1_slept;
-            m.Add("Mẹ · 12:20: " + (State.roomReply != "unanswered"
-                ? "Cô đọc rồi cháu ạ. Cháu ngủ được là tốt, con trai ở trọ một mình hay thức khuya lắm."
-                : "Cháu ơi, cháu còn giữ máy giúp cô chứ? Cô cứ lo lo."));
-            m.Add("Mẹ · 12:20: Hôm qua dưới này mưa to, cô lại nhớ con bé. Từ bé nó sợ sấm lắm, sấm một cái là chui tọt vào chăn, lớn rồi vẫn thế. Không biết trên Đà Lạt có mưa không.");
-            if (slept)
-                m.Add("Mẹ · 12:20: " + (State.roomReply == "given"
-                    ? "Tối cô gửi cháu ly trà sữa nhé. Con bé hay uống loại ít đường, trân châu trắng, chắc cháu cũng uống được."
-                    : "Ừ, không sao cháu."));
-            else
+            int eveningReply = slept ? NightTwoEvening.RoomReplyIndexBefore(story.State, "20:10") : -1;
+            bool repliedByNoon = slept && NightTwoEvening.RoomReplyIndexBefore(story.State, "12:20") >= 0;
+            bool roomGivenByEvening = eveningReply >= 0 && State.roomReply == "given";
+            if (slept && !roomGivenByEvening) State.momSuspicion = 1;
+            int noonAt = !repliedByNoon && eveningReply >= 0 ? eveningReply : m.Count;
+            m.Insert(noonAt++, "Mẹ · 12:20: " + (repliedByNoon ? "Cô đọc rồi cháu ạ. Cháu ngủ được là tốt, con trai ở trọ một mình hay thức khuya lắm." : "Cháu còn giữ máy giúp cô chứ?"));
+            m.Insert(noonAt, "Mẹ · 12:20: Hôm qua dưới này mưa to, cô lại nhớ con bé. Từ bé nó sợ sấm lắm, sấm một cái là chui tọt vào chăn, lớn rồi vẫn thế. Không biết trên Đà Lạt có mưa không.");
+            if (repliedByNoon) m.Add("Mẹ · 12:20: " + (roomGivenByEvening ? teaPromise : "Ừ, không sao cháu."));
+            if (!slept)
                 m.Add("Mẹ · 12:20: Cô muốn gửi cháu chút quà cảm ơn mà không biết gửi đâu. Cháu ở phòng mấy hả cháu?");
             m.Add("Mẹ · 20:10: Cô nói thật với cháu, trước khi con bé đi hai mẹ con có cãi nhau. Vì tiền học tiếng Nhật thôi. Cô nói to quá, nó đóng cửa phòng cả tối. Giờ cô nghĩ lại mà thương.");
+            if (roomGivenByEvening && !repliedByNoon) m.Add("Mẹ · 20:10: " + teaPromise);
             if (State.momSuspicion == 0) m.Add("Mẹ · 20:10: Cháu nhớ ăn tối nhé.");
         }
 
@@ -82,10 +112,10 @@ namespace BaGio12.Story
         void Scheduled()
         {
             int now = Minutes;
-            if (story.State.night1_slept && State.roomReply == "given" && !State.teaArrived && now >= At(1, "21:10"))
+            if (!State.teaArrived && now >= At(1, "21:10") && story.State.night1_slept && NightTwoEvening.HasRoomNumberForTea(story.State))
             {
                 State.teaArrived = true;
-                if (AtHome && !State.riding) story.Say("Cô Liên: Phòng 7 ơi! Có ly trà sữa ai gửi nè, xuống lấy đi con!", 6);
+                if (AtHome) story.Say("Cô Liên: Phòng 7 ơi! Có ly trà sữa ai gửi nè, xuống lấy đi con!", 6);
                 else State.teaCallPending = true;
             }
             if (story.State.number_choice == "blocked") return;
@@ -128,9 +158,9 @@ namespace BaGio12.Story
 
         public bool BuyRice()
         {
-            // The counter and Night2_RiceShop stand 4-6 m inside from the parking point; accept either spot.
-            if (State.stage != MorningStage.RiceShop || State.hasRice || !(Nearby(RiceShop, 4) || Nearby(RiceSeller, 3.5f))) return false;
-            if (riceShop == null) { story.Say(MissingEveningAssets, 8); return false; }
+            if (Transitioning || State.stage != MorningStage.RiceShop || State.hasRice) return false;
+            if (riceCounter == null) { story.Say(MissingEveningAssets, 8); return false; }
+            if (riceCounter.bounds.SqrDistance(story.player.eyes.transform.position) > story.player.reach * story.player.reach) return false;
             State.hasRice = true;
             story.Say("Cô bán cơm: Còn sườn với cá kho thôi con, lấy gì?\nBạn: Dạ sườn, thêm chút canh cô.\nCô bán cơm: Canh hết rồi, cô chan nước kho thêm cho nghen. ... Ăn trễ vầy hoài là bao tử nó hư đó con.", 9);
             Checkpoint(); return true;
@@ -173,7 +203,7 @@ namespace BaGio12.Story
                 case "linh": if (!State.sawLinhChat) { State.sawLinhChat = true; story.Say("Bạn thân cũng không biết.", 4); } break;
                 case "lock": if (!State.setNganPasscode) story.Say("Để vầy ai cầm cũng đọc được hết.", 4); break;
             }
-            if (!State.riding && !Transitioning) Checkpoint();
+            if (!Transitioning) Checkpoint();
         }
 
         public void PlayVlog()

@@ -22,9 +22,9 @@ namespace BaGio12.Story
                 switch(Third.stage)
                 {
                     case NightThreeStage.Alarm:return "Tắt báo thức 06:30.";
-                    case NightThreeStage.ToGas:return "Xuống nhà xe, bật máy. Đèn báo xăng nháy đỏ.";
-                    case NightThreeStage.GasStation:return "Nhờ nhân viên đổ xăng, nắp phía trước.";
-                    case NightThreeStage.GasReturn:return "Bật máy, về nhà trọ.";
+                    case NightThreeStage.ToGas:return "Bạn xuống nhà xe và lên xe máy để đến cây xăng.";
+                    case NightThreeStage.GasStation:return "Bạn nhờ nhân viên ở cây xăng đổ xăng cho xe.";
+                    case NightThreeStage.GasReturn:return "Bạn lên xe ở cây xăng để về nhà trọ.";
                     case NightThreeStage.MorningRoom:return "Đặt báo thức 13:00 trên máy của bạn (2), rồi nằm nghỉ.";
                     case NightThreeStage.Evening:return Third.policeIntent && MissingThreeAssets!="" ? MissingThreeAssets : "Máy Ngân (1): tin thoại, lịch sử chat và trang cá nhân. Máy của bạn (2): camera, thư viện và liên lạc.";
                     case NightThreeStage.LateNight:return "23:30. Tới nệm, chọn đi ngủ hay thức canh.";
@@ -61,8 +61,7 @@ namespace BaGio12.Story
             }
             if (id == "")
             {
-                bool atStop = Third.riding && Third.routeMetres >= FixedRouteRide.Length && Third.speed <= .05f;
-                DrawPlayHud("Đêm 3   ·   Thứ Năm, 26/11", ThreeObjective, Third.riding, Third.speed, "", atStop, false);
+                DrawPlayHud("Đêm 3   ·   Thứ Năm, 26/11", ThreeObjective, false);
                 return;
             }
             float age = Now - screenAt, rise = HudKit.Reveal(age, .04f, .26f);

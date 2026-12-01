@@ -38,20 +38,12 @@ namespace BaGio12.Story
             threeBlackout=false;vaultEntry="";vaultItem="";threeTab="messages";
             selectedPhoto="";if(threePhotoPreview!=null){Destroy(threePhotoPreview);threePhotoPreview=null;}
             page=Third.stage==NightThreeStage.Alarm?"alarm3":"";
-            story.player.SetOverlay(Third.riding || page!="" || ThreeEnded);
-            if(Third.riding) ThreeRidePose();
+            story.player.SetOverlay(page!="" || ThreeEnded);
         }
         void UpdateThree()
         {
             if(!ThreeReady)return;
             RefreshThreeWorld();var keys=Keyboard.current;
-            if(Third.riding)
-            {
-                if(keys!=null && keys.escapeKey.wasPressedThisFrame && !story.player.PauseChangedThisFrame){story.player.SetPaused(true);return;}
-                float pedal=story.player.MoveInput.y;
-                ThreeRideTick(pedal>.5f,pedal<-.5f || (keys!=null && keys.spaceKey.isPressed),Time.deltaTime);
-                ThreeRidePose();if(story.player.InteractPressed)ThreeDismount();return;
-            }
             if(keys!=null && !story.player.PauseChangedThisFrame)
             {
                 if(keys.escapeKey.wasPressedThisFrame && page!="") {if(page=="alarm3")StopThreeAlarm();else CloseThreePage();}
@@ -71,46 +63,21 @@ namespace BaGio12.Story
         }
         public bool ThreeMount()
         {
-            if(!ThreeReady || Third.riding || page!="" || story.player.ActivePhone!=0)return false;
+            if(!ThreeReady || page!="" || story.player.ActivePhone!=0)return false;
             bool returning=Third.stage==NightThreeStage.GasReturn;
             if(Third.stage!=NightThreeStage.ToGas && !returning)return false;
-            if(!Nearby(returning?ThreeGas:Parking,5))return false;
-            Third.returning=returning;Third.riding=true;Third.routeMetres=Third.speed=0;
-            story.Clock.Set(returning?"07:10":"07:00",2);LogThreeEngine(true);
+            if(story.ownBike==null || !Nearby(story.ownBike.transform.position,5))return false;
+            Third.riding=true;StartBikeTrip();
+            story.Clock.Set(returning?"07:10":"07:00",2);LogEngine(true);
             story.Say(returning?"Đã đổ xăng. Về nhà trọ.":"Đèn báo xăng nháy đỏ.");
-            story.player.SetOverlay(true);ThreeRidePose();Checkpoint();return true;
+            return true;
         }
-        public void ThreeRideTick(bool throttle,bool brake,float dt)
+        void ArriveThree()
         {
-            if(!ThreeReady || !Third.riding || !BaGio12.Persistence.GamePreferences.Finite(dt) || dt<=0)return;
-            dt=Mathf.Min(dt,.1f);
-            Third.speed=Mathf.MoveTowards(Third.speed,brake?0:throttle?FixedRouteRide.MaxSpeed:0,(brake?12:3)*dt);
-            Third.routeMetres=Mathf.Min(FixedRouteRide.Length,Third.routeMetres+Third.speed*dt);
-            if(Third.routeMetres==FixedRouteRide.Length)Third.speed=0;
-        }
-        void ThreeRidePose()
-        {
-            float progress=Mathf.Clamp01(Third.routeMetres/FixedRouteRide.Length);
-            if(Third.returning)progress=1-progress;
-            Vector3 corner=new Vector3(0,.08f,8);float alley=Vector3.Distance(Parking,corner),road=Vector3.Distance(corner,ThreeGas);
-            float travelled=progress*(alley+road);
-            Vector3 position=travelled<alley?Vector3.Lerp(Parking,corner,travelled/alley):Vector3.Lerp(corner,ThreeGas,(travelled-alley)/road);
-            Vector3 forward=travelled<alley?corner-Parking:ThreeGas-corner;
-            story.player.Teleport(position,Quaternion.LookRotation(Third.returning?-forward:forward).eulerAngles.y);
-            story.player.RestoreView(0,false);
-        }
-        public bool ThreeDismount()
-        {
-            if(!ThreeReady || !Third.riding || Third.routeMetres<FixedRouteRide.Length || Third.speed>.05f)return false;
+            bool returning=Third.stage==NightThreeStage.GasReturn;
             Third.riding=false;Third.odometer+=.5f;
-            Third.stage=Third.returning?NightThreeStage.MorningRoom:NightThreeStage.GasStation;
-            story.Clock.Set(Third.returning?"07:20":"07:10",2);LogThreeEngine(false);
-            story.player.SetOverlay(false);story.player.Teleport((Third.returning?Parking:ThreeGas)+Vector3.left*1.2f,90);Checkpoint();return true;
-        }
-        void LogThreeEngine(bool on)
-        {
-            State.odoLog.Add(new OdometerEntry{time=story.State.clock,km=Third.odometer,engineOn=on});
-            story.State.notebook.Add(story.State.clock+" — Đồng hồ xe: "+Third.odometer.ToString("0.0",System.Globalization.CultureInfo.InvariantCulture)+" km");
+            Third.stage=returning?NightThreeStage.MorningRoom:NightThreeStage.GasStation;
+            story.Clock.Set(returning?"07:20":"07:10",2);
         }
         public bool RefuelThree()
         {
@@ -149,7 +116,7 @@ namespace BaGio12.Story
             if(Third.stage<NightThreeStage.Evening)return;
             if(!Third.v1Delivered && Minutes>=At(2,"21:05") && story.State.number_choice!="blocked")
             {Third.v1Delivered=true;story.State.messages.Add("0918 xxx 418 · 21:05 · Tin thoại 0:19");}
-            if(!Third.teaArrived && !story.State.night1_slept && State.roomReply=="given" && Minutes>=At(2,"21:10"))
+            if(!Third.teaArrived && Minutes>=At(2,"21:10") && !story.State.night1_slept && NightTwoEvening.HasRoomNumberForTea(story.State))
             {Third.teaArrived=true;story.Say("Cô Liên: Phòng 7 ơi! Có ly trà sữa ai gửi nè!",6);}
             if(!Third.v2Delivered && Third.gotVaultCode && !Third.askedTextMyNumber && !Third.toldReadReceipt && Minutes>=At(2,"23:47"))
             {Third.v2Delivered=true;story.State.messages.Add("Cô Hòa → máy Ngân · 23:47 · Tin thoại 0:38");}
