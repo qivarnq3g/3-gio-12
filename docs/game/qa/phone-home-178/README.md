@@ -38,3 +38,9 @@ Các lượt phát triển kiểm chuột trước đó thất bại; bản cu�
 | NightThreeEndingRegression.Run | NIGHT_THREE_REAL_DESK_INTERACTION_PASSED; NIGHT_THREE_ENDING_REGRESSION_PASSED; exit 0 |
 
 Hai lượt này dùng batchmode/nographics và dữ liệu riêng. Lượt Evening thông thường trước đó cũng đạt, nhưng chỉ lượt bật REQUIRE_EVENING_MODELS xác nhận không thêm fixture. Các kiểm có seed không thay lượt chơi tay Windows của Thắng/#140 hoặc kiểm tải lại bản Mac #127.
+
+## Đồng bộ main ngày 01/12
+
+Đã ghép `main@1de9bed` (gồm #186–#188, #191, #193 và #189) ở `44368f5`, không xung đột. #192 không còn phải chờ các PR nền. NightPhoneUiRegression.Run có đồ họa đạt NIGHT_PHONE_UI_KEYBOARD_CAPTURE_PASSED, exit 0; NightTwoEveningRegression.Run với REQUIRE_EVENING_MODELS=1 đạt NIGHT_TWO_EVENING_REAL_MODELS_CONFIRMED_NO_FIXTURES và NIGHT_TWO_EVENING_PASSED, exit 0. Hai lượt dùng dữ liệu mới riêng. Bài Evening mới còn kiểm sự hiện diện các khay món ăn đã thêm trên main.
+
+Bảy ảnh trong thư mục này đã thay bằng lượt UI trên 44368f5, không phải lượt chơi tay. Kết quả Ending ở bảng trên vẫn thuộc 491bfc0, chưa chạy lại Ending trên bản đồng bộ. Chưa xác nhận Windows/IME/chuột vật lý.
