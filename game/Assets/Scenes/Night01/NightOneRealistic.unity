@@ -44919,7 +44919,7 @@ Transform:
   m_GameObject: {fileID: 615344471}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0.7071068, z: -0, w: 0.7071068}
-  m_LocalPosition: {x: -1.7574999, y: 0.5, z: -37.5}
+  m_LocalPosition: {x: -1.755, y: 0.5, z: -37.5}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -44949,7 +44949,7 @@ MonoBehaviour:
     m_Bits: 1
   m_ScaleMode: 0
   m_Offset: {x: 0, y: 0, z: 0}
-  m_Size: {x: 3.1, y: 1, z: 0.1}
+  m_Size: {x: 3.1, y: 1, z: 0.04}
   m_FadeFactor: 1
   version: 1
   m_DecalLayerMask: 1
@@ -113551,7 +113551,7 @@ Transform:
   m_GameObject: {fileID: 1489494351}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0.7071068, z: -0, w: 0.7071068}
-  m_LocalPosition: {x: -1.75, y: 0.5, z: -40.5}
+  m_LocalPosition: {x: -1.755, y: 0.5, z: -40.5}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -113581,7 +113581,7 @@ MonoBehaviour:
     m_Bits: 1
   m_ScaleMode: 0
   m_Offset: {x: 0, y: 0, z: 0}
-  m_Size: {x: 3.1, y: 1, z: 0.1}
+  m_Size: {x: 3.1, y: 1, z: 0.04}
   m_FadeFactor: 1
   version: 1
   m_DecalLayerMask: 1
@@ -127112,7 +127112,7 @@ Transform:
   m_GameObject: {fileID: 1609116840}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0.7071068, z: -0, w: 0.7071068}
-  m_LocalPosition: {x: -1.7499999, y: 0.5, z: -46.5}
+  m_LocalPosition: {x: -1.755, y: 0.5, z: -46.5}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -127142,7 +127142,7 @@ MonoBehaviour:
     m_Bits: 1
   m_ScaleMode: 0
   m_Offset: {x: 0, y: 0, z: 0}
-  m_Size: {x: 3.1, y: 1, z: 0.1}
+  m_Size: {x: 3.1, y: 1, z: 0.04}
   m_FadeFactor: 1
   version: 1
   m_DecalLayerMask: 1
@@ -159859,7 +159859,7 @@ Transform:
   m_GameObject: {fileID: 1908126450}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0.7071068, z: -0, w: 0.7071068}
-  m_LocalPosition: {x: -1.7500001, y: 0.5, z: -43.5}
+  m_LocalPosition: {x: -1.755, y: 0.5, z: -43.5}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -159889,7 +159889,7 @@ MonoBehaviour:
     m_Bits: 1
   m_ScaleMode: 0
   m_Offset: {x: 0, y: 0, z: 0}
-  m_Size: {x: 3.1, y: 1, z: 0.1}
+  m_Size: {x: 3.1, y: 1, z: 0.04}
   m_FadeFactor: 1
   version: 1
   m_DecalLayerMask: 1
