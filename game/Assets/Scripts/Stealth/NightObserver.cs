@@ -63,6 +63,8 @@ namespace BaGio12.Stealth
             if (director == null || director.player.IsPaused || director.State.stage != NightStage.Prologue || Mode == ObserverMode.Inactive || director.Busy || !director.PrologueDeparted)
             {
                 if (director != null && !director.player.IsPaused && director.State.stage == NightStage.Prologue && !director.PrologueDeparted && ActiveThreat) ReturnHome();
+                // A prologue that ends mid-search must not leave a staying observer (cô Liên) frozen where the chase stopped.
+                if (director.State.stage != NightStage.Prologue && ActiveThreat) ReturnHome();
                 Stop(); return;
             }
             if (!scheduledVisible)
@@ -206,6 +208,7 @@ namespace BaGio12.Stealth
         {
             Mode = ObserverMode.Normal; modeTime = 0; Attention = 0; guardPoint = null;
             if (agent != null && agent.isOnNavMesh) { agent.Warp(home); agent.ResetPath(); }
+            else transform.position = home;
             transform.rotation = homeRotation;
         }
         public void ResetObserver(bool inactive)

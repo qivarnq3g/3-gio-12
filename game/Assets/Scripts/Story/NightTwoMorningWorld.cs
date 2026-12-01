@@ -14,6 +14,7 @@ namespace BaGio12.Story
         Light deskLamp;
         Transform propsRoot;
         Renderer bulb;
+        Transform kitBox; Vector3 kitHome; Quaternion kitHomeRotation; float kitLift;
         MaterialPropertyBlock bulbProperties;
         public string MissingSceneAssets { get; private set; } = "";
 
@@ -108,8 +109,9 @@ namespace BaGio12.Story
             bikeVolume = Bind("Xe máy của Sinh viên", story.ownBike == null ? null : story.ownBike.transform, "bike");
             if (bikeVolume != null) bikeVolumeOffset = bikeVolume.position - story.ownBike.transform.position;
             // BUY_N2_ShelfAndLamp is an empty marker: binding it alone gives an unreachable 18 cm box on the floor.
-            Bind("Mua kệ và đèn", SceneObject("HomewareShop_ShelfKit_Box") ?? SceneObject("BUY_N2_ShelfAndLamp"), "store");
-            Bind("Lối lên phòng 7", SceneObject("Lien_Gate_PostL"), "gate");
+            kitBox = SceneObject("HomewareShop_ShelfKit_Box");
+            Bind("Mua kệ và đèn", kitBox ?? SceneObject("BUY_N2_ShelfAndLamp"), "store");
+            if (kitBox != null) { kitHome = kitBox.position; kitHomeRotation = kitBox.rotation; kitLift = kitHome.y - ModelBounds(kitBox).min.y; }
             Bind("Nằm nghỉ", story.bed, "bed");
             Bind("Ráp kệ", rack, "shelf", -1);
             Bind("Đèn kẹp bàn", clampLamp, "lamp");
@@ -147,9 +149,18 @@ namespace BaGio12.Story
                 for (int i = 1; i <= 4; i++)
                 { var tier = rack.Find("Tier_" + i); if (tier != null) tier.gameObject.SetActive(i <= State.assemblySteps); }
             }
+            // The rack is hidden until tier 1, so the bought kit box marks where to assemble it.
+            if (kitBox != null)
+            {
+                bool kitInRoom = rack != null && State.stage == MorningStage.Assembly && State.assemblySteps == 0;
+                kitBox.SetPositionAndRotation(kitInRoom ? new Vector3(rack.position.x, rack.position.y + kitLift, rack.position.z) : kitHome, kitHomeRotation);
+                foreach (var c in kitBox.GetComponentsInChildren<Collider>(true)) c.enabled = !kitInRoom;
+            }
             if (clampLamp != null) clampLamp.gameObject.SetActive(State.assemblySteps == 4);
             bool lit = State.lampTested && State.stage < MorningStage.Evening;
             if (deskLamp != null) deskLamp.enabled = lit;
+            // The scene parents the light to the bulb, but the bulb mesh pivot is the lamp base.
+            if (lit && deskLamp != null && bulb != null) deskLamp.transform.position = bulb.bounds.center;
             if (bulb != null)
             {
                 if (bulbProperties == null) bulbProperties = new MaterialPropertyBlock();
@@ -189,7 +200,6 @@ namespace BaGio12.Story
                 case "breakfast": return "Ăn bánh mì";
                 case "bike": return State.stage == MorningStage.ReturnHome ? "Bật máy — chở đồ về" : "Bật máy xe — đi mua kệ và đèn";
                 case "store": return State.stage == MorningStage.Store ? "Mua kệ và đèn kẹp bàn" : "Bật máy — chở đồ về";
-                case "gate": return "Lách qua cô Liên vào phòng";
                 case "shelf": return "Ráp tầng kệ " + (index<0 ? Mathf.Min(4,State.assemblySteps+1) : index+1);
                 case "lamp": return "Kẹp đèn và bật thử";
                 default: return "Nằm nghỉ một chút";
@@ -205,7 +215,6 @@ namespace BaGio12.Story
                 case "breakfast": ok = EatBreakfast(); break;
                 case "bike": ok = Mount(); break;
                 case "store": ok = State.stage == MorningStage.Store ? BuyFurniture() : Mount(); break;
-                case "gate": ok = PassGate(); break;
                 case "shelf": ok = Assemble(index<0 ? State.assemblySteps : index); break;
                 case "lamp": ok = TestLamp(); break;
                 case "rice": ok = BuyRice(); break;

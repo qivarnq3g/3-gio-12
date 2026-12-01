@@ -34,7 +34,7 @@ namespace BaGio12.Story
                     case MorningStage.Store: return "Mua kệ nhựa bốn tầng và đèn kẹp bàn.";
                     case MorningStage.ReturnHome: return "Bật máy ở cửa hàng, chở đồ về nhà trọ.";
                     case MorningStage.Gate: return "Lách qua cô Liên khi cô cúi lặt rau, vào phòng ráp kệ.";
-                    case MorningStage.Assembly: return "Tới kệ trong phòng, tương tác bốn lần để ráp từng tầng.";
+                    case MorningStage.Assembly: return "Tới thùng kệ cạnh cửa sổ trong phòng 7, tương tác bốn lần để ráp từng tầng.";
                     case MorningStage.Lamp: return clampLamp == null ? MissingSceneAssets : "Kẹp đèn bàn và bật thử một lần.";
                     case MorningStage.Rest: return "11:30. Nằm nghỉ một chút trên nệm.";
                     default: return "21:00. Hết lát cắt buổi sáng.";
