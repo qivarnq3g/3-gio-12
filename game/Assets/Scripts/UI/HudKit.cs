@@ -73,6 +73,8 @@ namespace BaGio12.Gameplay
         static int promptFrame = -1;
         static readonly HudSwap subtitle = new HudSwap();
         static readonly HudFade subtitleFade = new HudFade();
+        public static float SubtitleScale { get; set; } = 1;
+        public static float SubtitleBackdrop { get; set; } = .72f;
 
         static Font Regular { get { if (regular == null) regular = Resources.Load<Font>("Fonts/BeVietnamPro-Regular"); return regular; } }
         static Font Medium { get { if (medium == null) medium = Resources.Load<Font>("Fonts/BeVietnamPro-Medium"); return medium; } }
@@ -289,13 +291,14 @@ namespace BaGio12.Gameplay
             int split = current.IndexOf(": ");
             string speaker = split > 0 && split <= 24 ? current.Substring(0, split) : "";
             string line = speaker != "" ? current.Substring(split + 2) : current;
-            float height = TextHeight(line, 30, width);
-            float top = Height - bottom - height - (speaker != "" ? 38 : 0);
+            float k = SubtitleScale;
+            float height = TextHeight(line, 30 * k, width);
+            float top = Height - bottom - height - (speaker != "" ? 38 * k : 0);
             Push(OutCubic(shown));
-            ShadeBand(new Rect((Width - width) / 2 - 220, top - 30, width + 440, Height - bottom - top + 60), .72f);
+            ShadeBand(new Rect((Width - width) / 2 - 220, top - 30, width + 440, Height - bottom - top + 60), SubtitleBackdrop);
             Push(lineIn, 0, 8 * (1 - lineIn));
-            if (speaker != "") Label(new Rect((Width - width) / 2, top, width, 34), speaker, 22, Fade(Warm, .9f), true, TextAnchor.UpperCenter);
-            Label(new Rect((Width - width) / 2, top + (speaker != "" ? 38 : 0), width, height + 4), line, 30, Paper, false, TextAnchor.UpperCenter);
+            if (speaker != "") Label(new Rect((Width - width) / 2, top, width, 34 * k), speaker, 22 * k, Fade(Warm, .9f), true, TextAnchor.UpperCenter);
+            Label(new Rect((Width - width) / 2, top + (speaker != "" ? 38 * k : 0), width, height + 4), line, 30 * k, Paper, false, TextAnchor.UpperCenter);
             Pop(); Pop();
         }
 
@@ -323,6 +326,7 @@ namespace BaGio12.Gameplay
             {
                 var go = new GameObject("Hud sound") { hideFlags = HideFlags.HideAndDontSave };
                 sound = go.AddComponent<AudioSource>(); sound.playOnAwake = false; sound.spatialBlend = 0; sound.ignoreListenerPause = true;
+                AudioChannels.Bind(sound, AudioChannel.Interface);
             }
             sound.PlayOneShot(clip, volume);
         }
