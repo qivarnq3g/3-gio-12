@@ -38,7 +38,7 @@ namespace BaGio12.Story
         {
             if (ThreeEnded) return "three:ended";
             if (page != "") return "three:page:" + page;
-            if (story.player.ActivePhone != 0) return "three:phone" + story.player.ActivePhone + ":" + threeTab;
+            if (story.player.ActivePhone != 0) return "three:phone" + story.player.ActivePhone + ":" + (story.player.ActivePhone == 1 && nganHome ? "home" : threeTab);
             return "";
         }
 
@@ -125,6 +125,7 @@ namespace BaGio12.Story
             bool ngan=story.player.ActivePhone==1;
             string[] allowed=ngan?ThreeNganTabs:ThreeOwnTabs;
             if(Array.IndexOf(allowed,id)<0 || (ngan && Third.stage<NightThreeStage.Evening && id!="messages"))return false;
+            if (ngan) EnterNganApp();
             if(threeTab==id)return true;threeTab=id;scroll=Vector2.zero;
             if(ngan){PhoneOperation();Checkpoint();}return true;
         }
@@ -139,7 +140,8 @@ namespace BaGio12.Story
             if (ngan && Third.stage < NightThreeStage.Evening) { tabs = new[] { "messages" }; labels = new[] { "Tin nhắn" }; threeTab = "messages"; }
             if (!ngan && Array.IndexOf(ThreeOwnTabs, threeTab) < 0) threeTab = "contacts";
             string shownTab = threeTab == "history" ? "stranger" : threeTab;
-            float top = DrawTabStrip(tabs, labels, shownTab, tab => OpenThreePhoneTab(tab));
+            if (ngan && DrawNganHome(tabs, labels, shownTab, tab => OpenThreePhoneTab(tab))) return;
+            float top = ngan ? 250 : DrawTabStrip(tabs, labels, shownTab, tab => OpenThreePhoneTab(tab));
             var body = new Rect(left, top, listWidth, PhoneScreen.yMax - top - 30);
             var items = new List<(string label, Action run, bool enabled)>();
             bool calculator = false;
@@ -221,8 +223,7 @@ namespace BaGio12.Story
             if (calculator) return;
             if (items.Count == 0) { TabFooter(false); return; }
             HudKit.Label(new Rect(choiceX, 246, choiceWidth, 30), "Làm gì", 20, HudKit.Fade(HudKit.Paper, .45f));
-            float row = Mathf.Min(62, (HudKit.Height - 290 - 200) / Mathf.Max(1, items.Count));
-            Pick(screenChoices, choiceX, 284, items, Mathf.Min(26, row * .44f), row, choiceWidth);
+            PickPhoneActions(choiceX, 284, choiceWidth, items);
             TabFooter(true);
         }
 
