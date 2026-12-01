@@ -1,4 +1,4 @@
-Số liệu lấy tự động từ GitHub ngày 26/11/2026: số issue được giao, số pull request đã mở và đã gộp, số pull request của người khác đã duyệt. Quang mở nhiều pull request vì phụ trách nhiều mảng (máy chủ, trang quản trị, triển khai, báo cáo) và mở thay một số pull request cho thành viên khác khi nhánh của họ chưa có pull request. Số liệu chỉ đo hoạt động trên GitHub; dựng model, viết kịch bản, chơi thử và họp nhóm không để lại dấu vết ở đây.
+Số liệu lấy tự động từ GitHub ngày 26/11/2026: số issue được giao, số pull request đã mở và đã gộp, số pull request của người khác đã duyệt. Quang mở nhiều pull request vì phụ trách nhiều mảng (máy chủ, trang quản trị, triển khai, báo cáo) và mở thay một số pull request cho thành viên khác khi nhánh của họ chưa có pull request. Số liệu chỉ đo hoạt động trên GitHub; dựng model, viết kịch bản, chơi thử và trao đổi qua Zalo không để lại dấu vết ở đây.
 
 Bảng C.1. Hoạt động trên GitHub của từng thành viên
 

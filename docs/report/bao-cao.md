@@ -22,4 +22,4 @@ Báo cáo này trình bày kết quả học phần Đồ án thực tế công 
 
 Học phần yêu cầu làm một phần mềm hoàn chỉnh theo nhóm, từ thu thập yêu cầu, thiết kế, lập trình, kiểm thử tới triển khai vận hành, và lập kế hoạch khởi nghiệp dựa trên chính sản phẩm đó. Báo cáo theo đúng mạch đó.
 
-Chương 1 giới thiệu đề tài, phạm vi và các yêu cầu chức năng. Chương 2 trình bày phân tích và thiết kế gồm lược đồ use case, kiến trúc hệ thống, lược đồ lớp của game và máy chủ, cơ sở dữ liệu và trang quản trị. Chương 3 trình bày hiện thực, kiểm thử và triển khai. Chương 4 là kế hoạch khởi nghiệp. Phần kết luận tóm tắt kết quả và những việc còn lại. Phần phụ lục ghi quy trình làm việc nhóm, biên bản họp và phân công công việc.
+Chương 1 giới thiệu đề tài, phạm vi và các yêu cầu chức năng. Chương 2 trình bày phân tích và thiết kế gồm lược đồ use case, kiến trúc hệ thống, lược đồ lớp của game và máy chủ, cơ sở dữ liệu và trang quản trị. Chương 3 trình bày hiện thực, kiểm thử và triển khai. Chương 4 là kế hoạch khởi nghiệp. Phần kết luận tóm tắt kết quả và những việc còn lại. Phần phụ lục ghi quy trình làm việc nhóm và phân công công việc.

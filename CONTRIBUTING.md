@@ -17,7 +17,7 @@ Viết ngắn, ở thì hiện tại, bắt đầu bằng loại việc:
 - `feat:` tính năng mới
 - `fix:` sửa lỗi
 - `art:` thêm hoặc sửa asset
-- `docs:` tài liệu, biên bản
+- `docs:` tài liệu
 - `test:` kiểm thử
 - `chore:` cấu hình, dọn dẹp
 
@@ -34,7 +34,7 @@ Ví dụ: `feat: thêm ẩn nấp trong tủ (#14)`.
 - Nhận việc: tự gán mình vào issue, kéo sang **Đang làm**.
 - Mở pull request: kéo sang **Đang duyệt**.
 - Gộp xong: issue tự sang **Xong**.
-- Quá hạn hoặc bị vướng: bình luận vào issue và báo trong buổi họp tuần.
+- Quá hạn hoặc bị vướng: bình luận vào issue và gắn tên người hỗ trợ mảng.
 
 ## Asset
 
@@ -133,7 +133,3 @@ Unity.exe -batchmode -projectPath game -executeMethod ArtPipelineCheck.Run -logF
 ```
 
 Lệnh thoát với mã 0 khi đạt và ghi ảnh xem trước vào `game/Logs/ArtPipelineCheck.png`. Nếu máy không có mạng, Unity có thể crash lúc tắt và trả mã 139 dù đã kiểm xong; khi đó đọc dòng `[ArtCheck] PASS` hoặc `FAIL` trong log.
-
-## Họp
-
-Mỗi tuần một buổi. Người ghi biên bản chép từ `docs/bien-ban/_mau.md` thành `docs/bien-ban/yyyy-mm-dd.md` và mở pull request trong ngày.
