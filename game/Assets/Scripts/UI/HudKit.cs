@@ -160,6 +160,14 @@ namespace BaGio12.Gameplay
             GUI.color = previous;
         }
 
+        // Bo góc; border > 0 chỉ vẽ viền. Dùng cho khung điện thoại Đêm 2-3 (#166).
+        public static void Round(Rect r, Color color, float radius, float border = 0)
+        {
+            if (layerAlpha * color.a <= .002f) return;
+            float k = Scale;
+            GUI.DrawTexture(S(r), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, Fade(color, layerAlpha), border * k, radius * k);
+        }
+
         static void Texture(Rect r, Texture2D texture, Color color)
         {
             if (layerAlpha * color.a <= .002f) return;
@@ -345,34 +353,48 @@ namespace BaGio12.Gameplay
             return clicked;
         }
 
-        public static int Choices(HudChoices list, float x, float y, IList<string> labels, IList<bool> enabled = null, float size = 32, float rowHeight = 70, float width = 900)
+        // Every keyboard, not Keyboard.current: PhysicalKeyboardHook pins a virtual keyboard as current (#175).
+        static bool AnyKeyPressed(params Key[] keys)
+        {
+            foreach (var device in InputSystem.devices)
+                if (device is Keyboard board)
+                    foreach (var key in keys) if (board[key].wasPressedThisFrame) return true;
+            return false;
+        }
+
+        public static int Choices(HudChoices list, float x, float y, IList<string> labels, IList<bool> enabled = null, float size = 32, float rowHeight = 70, float width = 900, bool explicitChoice = false)
         {
             int count = labels.Count;
             if (count == 0) return -1;
-            if (list.glow.Length != count) { list.glow = new float[count]; list.selected = Mathf.Clamp(list.selected, 0, count - 1); }
+            if (list.glow.Length != count) list.glow = new float[count];
+            list.selected = Mathf.Clamp(list.selected, explicitChoice ? -1 : 0, count - 1);
             bool Usable(int i) => enabled == null || i >= enabled.Count || enabled[i];
-            if (!Usable(list.selected)) for (int i = 0; i < count; i++) if (Usable(i)) { list.selected = i; break; }
+            if (list.selected >= 0 && !Usable(list.selected)) for (int i = 0; i < count; i++) if (Usable(i)) { list.selected = i; break; }
             int activated = -1;
             bool repaint = Event.current.type == EventType.Repaint;
             float age = Time.unscaledTime - list.revealAt;
+            bool canChoose = !explicitChoice || age >= 0;
             for (int i = 0; i < count; i++)
             {
                 var row = new Rect(x, y + i * rowHeight, width, rowHeight - 6);
                 bool over = MouseIn(row, out bool clicked);
                 if (!Usable(i)) { if (clicked) { Play(MenuSounds.Deny, .6f); Event.current.Use(); } continue; }
-                if (clicked) { list.selected = i; activated = i; Event.current.Use(); }
-                else if (repaint && list.handledFrame != Time.frameCount && over && list.selected != i) { list.selected = i; Tick(); }
+                if (clicked && canChoose) { list.selected = i; activated = i; Event.current.Use(); }
+                else if (!explicitChoice && repaint && list.handledFrame != Time.frameCount && over && list.selected != i) { list.selected = i; Tick(); }
             }
             if (repaint && list.handledFrame != Time.frameCount)
             {
                 list.handledFrame = Time.frameCount;
-                var keys = Keyboard.current;
-                if (keys != null && !layerLocked)
+                if (!layerLocked && canChoose)
                 {
-                    int step = keys.wKey.wasPressedThisFrame || keys.upArrowKey.wasPressedThisFrame ? -1 : keys.sKey.wasPressedThisFrame || keys.downArrowKey.wasPressedThisFrame ? 1 : 0;
+                    int step = AnyKeyPressed(Key.W, Key.UpArrow) ? -1 : AnyKeyPressed(Key.S, Key.DownArrow) ? 1 : 0;
                     if (step != 0)
-                        for (int n = 1; n <= count; n++) { int i = (list.selected + step * n + count * 4) % count; if (Usable(i)) { list.selected = i; Tick(); break; } }
-                    if (keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame || keys.spaceKey.wasPressedThisFrame) activated = list.selected;
+                    {
+                        int start = list.selected < 0 && step < 0 ? 0 : list.selected;
+                        for (int n = 1; n <= count; n++) { int i = (start + step * n + count * 4) % count; if (Usable(i)) { list.selected = i; Tick(); break; } }
+                    }
+                    if (explicitChoice ? AnyKeyPressed(Key.Enter, Key.NumpadEnter) : AnyKeyPressed(Key.Enter, Key.NumpadEnter, Key.Space))
+                        activated = list.selected;
                 }
                 for (int i = 0; i < count; i++) list.glow[i] = Mathf.MoveTowards(list.glow[i], i == list.selected ? 1 : 0, Time.unscaledDeltaTime * 6);
             }

@@ -84,6 +84,7 @@ public static class StealthRegression
             if (Time.time < until) return;
             Check(Vector3.Distance(child.transform.position, patrolStart) > .2f, "patrol path was reset before movement");
             CheckAppearanceWindow();
+            CheckStayingObserverReturnsHome();
             CheckNoiseRecipients();
             CheckCloseCapture();
             Debug.Log("STEALTH_REGRESSION_PASSED"); Finish(0);
@@ -118,6 +119,18 @@ public static class StealthRegression
         search.modeTime = 20.1f; lien.ApplyObserver(search); lien.SendMessage("Update");
         Check(lien.Mode == ObserverMode.Normal && !lien.IsPresent && !lien.GetComponentsInChildren<Renderer>().Any(x => x.enabled),
             "observer did not hide after finishing its search outside the appearance window");
+    }
+    static void CheckStayingObserverReturnsHome()
+    {
+        story.ResetPrologue(); foreach (var observer in story.observers) observer.enabled = false;
+        // The graybox has no staying observer; borrow one and restore the flag afterwards.
+        var lien = story.observers.First(x => !x.once && !x.flashlight); bool stays = lien.staysAfterPrologue; lien.staysAfterPrologue = true;
+        var home = lien.transform.position;
+        var away = lien.CaptureObserver(); away.mode = ObserverMode.Searching; away.modeTime = 5; away.position = home + new Vector3(1, 0, 17);
+        lien.ApplyObserver(away); story.State.stage = NightStage.Parking; lien.SendMessage("Update");
+        Check(lien.Mode == ObserverMode.Normal && Vector3.Distance(lien.transform.position, home) < .2f && lien.GetComponentsInChildren<Renderer>().Any(x => x.enabled),
+            "staying observer left frozen mid-search after the prologue");
+        story.State.stage = NightStage.Prologue; lien.staysAfterPrologue = stays;
     }
     static void CheckNoiseRecipients()
     {

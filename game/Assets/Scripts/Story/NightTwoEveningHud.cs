@@ -19,10 +19,8 @@ namespace BaGio12.Story
             {
                 switch (State.stage)
                 {
-                    case MorningStage.Evening: return "21:00. Đói. Xe ở nhà xe, đi mua cơm. Máy Ngân (1) còn nhiều thứ để xem.";
-                    case MorningStage.ToRice: return "Chạy ra quán cơm. Tới điểm dừng thì xuống xe.";
-                    case MorningStage.RiceShop: return State.hasRice ? "Bật máy ở xe, về nhà trọ." : riceShop == null ? MissingEveningAssets : "Mua cơm ở quán.";
-                    case MorningStage.RiceReturn: return "Chạy về nhà trọ.";
+                    case MorningStage.Evening: return "Bạn xuống nhà xe và lên xe máy để đến quán cơm. Bạn vẫn có thể xem máy Ngân (1).";
+                    case MorningStage.RiceShop: return State.hasRice ? "Bạn lên xe trước quán cơm để về nhà trọ." : riceCounter == null ? MissingEveningAssets : "Bạn vào quán cơm và mua một phần cơm ở tủ kính.";
                     case MorningStage.Home: return "Ăn tối. Khi xong, ra nệm chọn đi ngủ hay thức canh.";
                     case MorningStage.Vigil: return "Thức canh. Đứng yên lâu là ngủ gật.";
                     default: return "Hết đêm 2.";
@@ -70,8 +68,8 @@ namespace BaGio12.Story
             PhoneLayout(out float left, out float listWidth, out float choiceX, out float choiceWidth);
             HudKit.Heading(left, 70, story.State.clock, "Máy Ngân", listWidth);
             CloseAction("Cất máy");
-            DrawTabStrip(NganTabs, NganTabLabels, NganTab, tab => OpenNganTab(tab));
-            var body = new Rect(left, 260, listWidth, HudKit.Height - 260 - 180);
+            float top = DrawTabStrip(NganTabs, NganTabLabels, NganTab, tab => OpenNganTab(tab));
+            var body = new Rect(left, top, listWidth, PhoneScreen.yMax - top - 30);
             switch (NganTab)
             {
                 case "photos": DrawPhotos(body, choiceX, choiceWidth); break;
@@ -107,7 +105,7 @@ namespace BaGio12.Story
             if (items.Count == 0) { TabFooter(false); return; }
             HudKit.Label(new Rect(choiceX, 246, choiceWidth, 30), "Trả lời", 20, HudKit.Fade(HudKit.Paper, .45f));
             float row = Mathf.Min(62, (HudKit.Height - 290 - 200) / Mathf.Max(1, items.Count));
-            Pick(screenChoices, choiceX, 284, items, Mathf.Min(26, row * .44f), row, choiceWidth);
+            Pick(screenChoices, choiceX, 284, items, Mathf.Min(26, row * .44f), row, choiceWidth, explicitChoice: CanSend("room:given"));
             TabFooter(true, "Gửi");
         }
 
@@ -134,8 +132,8 @@ namespace BaGio12.Story
 
         void DrawCalculatorPad(Rect area, string display, Action<string> press)
         {
-            HudKit.Fill(new Rect(area.x, area.y, 420, 84), HudKit.Fade(HudKit.Paper, .08f));
-            HudKit.Label(new Rect(area.x + 20, area.y + 10, 380, 64), display, 44, HudKit.Paper, false, TextAnchor.MiddleRight, false);
+            HudKit.Fill(new Rect(area.x, area.y, 410, 84), HudKit.Fade(HudKit.Paper, .08f));
+            HudKit.Label(new Rect(area.x + 20, area.y + 10, 370, 64), display, 44, HudKit.Paper, false, TextAnchor.MiddleRight, false);
             if (Event.current.type == EventType.Repaint && Keyboard.current != null)
             {
                 var keys = Keyboard.current;
@@ -155,7 +153,7 @@ namespace BaGio12.Story
             HudKit.Footer("A D", "Đổi mục", "Bàn phím số", "Nhập", "Enter", "Bằng", "Backspace", "Xóa", "Esc", "Cất máy");
         }
 
-        void DrawTabStrip(string[] tabs, string[] labels, string current, Action<string> open, bool keyboard = true)
+        float DrawTabStrip(string[] tabs, string[] labels, string current, Action<string> open, bool keyboard = true)
         {
             if (keyboard && Event.current.type == EventType.Repaint && tabKeyFrame != Time.frameCount && Keyboard.current != null)
             {
@@ -168,16 +166,19 @@ namespace BaGio12.Story
                     open(tabs[(at + step + tabs.Length) % tabs.Length]); HudKit.Tick();
                 }
             }
-            float x = HudKit.Margin;
+            // Thẻ xuống dòng trong màn hình máy (#166); trả về chỗ thân nội dung bắt đầu, dưới hàng thẻ cuối.
+            float start = PhoneScreen.x + PhonePad, end = PhoneScreen.xMax - PhonePad, x = start, y = 186;
             for (int i = 0; i < tabs.Length; i++)
             {
                 bool active = current == tabs[i];
                 float w = HudKit.TextWidth(labels[i], 22, active) + 8;
-                HudKit.Label(new Rect(x, 196, w + 20, 32), labels[i], 22, active ? HudKit.Warm : HudKit.Fade(HudKit.Paper, .5f), active, TextAnchor.MiddleLeft, false);
-                if (active) HudKit.Fill(new Rect(x, 230, w, 2), HudKit.Fade(HudKit.Warm, .8f));
-                if (TabClicked(new Rect(x - 8, 190, w + 16, 44))) { open(tabs[i]); HudKit.Tick(); }
-                x += w + 36;
+                if (x > start && x + w > end) { x = start; y += 40; }
+                HudKit.Label(new Rect(x, y, w + 20, 32), labels[i], 22, active ? HudKit.Warm : HudKit.Fade(HudKit.Paper, .5f), active, TextAnchor.MiddleLeft, false);
+                if (active) HudKit.Fill(new Rect(x, y + 34, w, 2), HudKit.Fade(HudKit.Warm, .8f));
+                if (TabClicked(new Rect(x - 8, y - 6, w + 16, 44))) { open(tabs[i]); HudKit.Tick(); }
+                x += w + 28;
             }
+            return Mathf.Max(TabBodyTop, y + 64);
         }
 
         void DrawVlog(Rect area, float choiceX, float choiceWidth)

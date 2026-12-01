@@ -13,12 +13,12 @@ namespace BaGio12.Story
     [Serializable] public sealed class NightThreeState
     {
         public NightThreeStage stage;
-        public bool riding, returning, refuelled, alarm1300, doorLocked, openedHoaProfile, sawHistory;
+        public bool riding, refuelled, alarm1300, doorLocked, openedHoaProfile, sawHistory;
         public bool v1Delivered, heardV1, v2Delivered, heardV2, teaArrived, teaTaken, drankTea;
         public bool sentCasePhoto, answeredCall, gotVaultCode, openedVault, keptPhone, policeIntent;
         public bool askedKeepSecret, askedTextMyNumber, toldReadReceipt, foundZolpidem, charged, night3Slept;
         public string contactMode = "none", ending = "";
-        public float routeMetres, speed, odometer, clockSeconds;
+        public float odometer, clockSeconds;
         public int battery = 30, wrongAttempts;
         public List<NightThreePhoto> photos = new List<NightThreePhoto>();
         public List<string> viewedVault = new List<string>();
@@ -27,8 +27,8 @@ namespace BaGio12.Story
             if(s == null || !Enum.IsDefined(typeof(NightThreeStage),s.stage) || s.photos == null || s.viewedVault == null
                 || (s.contactMode!="none" && s.contactMode!="own_phone" && s.contactMode!="ngan_phone")
                 || s.battery<9 || s.battery>100 || s.wrongAttempts<0 || s.photos.Count>32) return false;
-            foreach(float n in new[]{s.routeMetres,s.speed,s.odometer,s.clockSeconds}) if(!GamePreferences.Finite(n) || n<0)return false;
-            if(s.routeMetres>FixedRouteRide.Length || s.speed>FixedRouteRide.MaxSpeed || s.clockSeconds>=4
+            foreach(float n in new[]{s.odometer,s.clockSeconds}) if(!GamePreferences.Finite(n) || n<0)return false;
+            if(s.clockSeconds>=4
                 || (s.riding && s.stage!=NightThreeStage.ToGas && s.stage!=NightThreeStage.GasReturn))return false;
             var ids=new HashSet<string>();
             foreach(var p in s.photos)

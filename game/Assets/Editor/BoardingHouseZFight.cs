@@ -27,10 +27,15 @@ public class BoardingHouseZFight : AssetPostprocessor
     {
         if (assetPath.EndsWith("/env_room7.fbx"))
         {
-            int sunk = 0;
+            int sunk = 0, receded = 0;
             foreach (var f in root.GetComponentsInChildren<MeshFilter>())
-                if (f.sharedMesh != null && f.GetComponent<MeshRenderer>() != null) sunk += CloseFloorGaps(f, Room7Floor);
-            Debug.Log($"ROOM7_FLOOR_GAP vertices={sunk}");
+                if (f.sharedMesh != null && f.GetComponent<MeshRenderer>() != null)
+                {
+                    // Window bars and frame sit flush with the wall reveal and flicker; push the wall back.
+                    receded += FacadeZFight.RecedeLosers(f, Rank, Depth, 4);
+                    sunk += CloseFloorGaps(f, Room7Floor);
+                }
+            Debug.Log($"ROOM7_FLOOR_GAP vertices={sunk} ROOM7_ZFIGHT receded_vertices={receded}");
             return;
         }
         if (!assetPath.EndsWith("/env_boarding_house.fbx")) return;
@@ -42,6 +47,12 @@ public class BoardingHouseZFight : AssetPostprocessor
                 closed += CloseFloorGaps(f, Rect.zero);
             }
         Debug.Log($"BOARDING_HOUSE_ZFIGHT receded_vertices={moved} floor_gap_vertices={closed}");
+        foreach (var f in root.GetComponentsInChildren<MeshFilter>())
+            if (f.sharedMesh != null && f.GetComponent<MeshRenderer>() != null)
+            {
+                var (divider, posts) = BoardingStairwell.Patch(f.sharedMesh, f.GetComponent<MeshRenderer>().sharedMaterials);
+                Debug.Log($"BOARDING_STAIRWELL divider={divider} rail_posts={posts}");
+            }
     }
 
     public static readonly float[] RoomFloorTops = { 3.37f, 6.8f, 10.17f };

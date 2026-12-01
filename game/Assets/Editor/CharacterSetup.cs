@@ -114,6 +114,26 @@ public static class CharacterSetup
         return neighbour++ % 2 == 0 ? "Neighbor" : "Woman";
     }
 
+    public static GameObject PlaceIdlePerson(string key, string name, Transform parent, Vector3 position, float yaw)
+    {
+        var ctrl = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(Controller);
+        var asset = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath(key));
+        if (ctrl == null || asset == null) { Debug.LogError("CHAR_SETUP missing " + (ctrl == null ? Controller : ModelPath(key))); return null; }
+        var go = (GameObject)PrefabUtility.InstantiatePrefab(asset, parent);
+        PrefabUtility.UnpackPrefabInstance(go, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+        go.name = name;
+        go.transform.SetPositionAndRotation(position, Quaternion.Euler(0, yaw, 0));
+        var anim = go.GetComponent<Animator>() ?? go.AddComponent<Animator>();
+        anim.runtimeAnimatorController = ctrl;
+        anim.avatar = AssetDatabase.LoadAllAssetsAtPath(ModelPath(key)).OfType<Avatar>().FirstOrDefault();
+        anim.applyRootMotion = false;
+        anim.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
+        foreach (var r in go.GetComponentsInChildren<SkinnedMeshRenderer>()) r.updateWhenOffscreen = false;
+        var body = go.AddComponent<CapsuleCollider>();
+        body.center = new Vector3(0, .85f, 0); body.height = 1.7f; body.radius = .25f;
+        return go;
+    }
+
     public static int DressObservers(IEnumerable<NightObserver> observers, NightObserver hung, NightObserver woman, NightObserver lien)
     {
         var ctrl = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(Controller);

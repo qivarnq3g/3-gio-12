@@ -30,11 +30,11 @@ namespace BaGio12.Story
                 {
                     case MorningStage.Alarm: return "Tắt báo thức 06:30.";
                     case MorningStage.Breakfast: return "Ăn bánh mì đầu hẻm. Máy của bạn (2) có ứng dụng Sức khỏe.";
-                    case MorningStage.ToStore: return "Tới xe máy, chạy ra cửa hàng. Tới điểm dừng thì xuống xe.";
-                    case MorningStage.Store: return "Mua kệ nhựa bốn tầng và đèn kẹp bàn.";
-                    case MorningStage.ReturnHome: return "Bật máy ở cửa hàng, chở đồ về nhà trọ.";
+                    case MorningStage.ToStore: return "Bạn xuống nhà xe và lên xe máy để đến cửa hàng gia dụng.";
+                    case MorningStage.Store: return "Bạn vào cửa hàng gia dụng để mua kệ nhựa bốn tầng và đèn kẹp bàn.";
+                    case MorningStage.ReturnHome: return "Bạn lên xe trước cửa hàng để chở kệ và đèn về nhà trọ.";
                     case MorningStage.Gate: return "Lách qua cô Liên khi cô cúi lặt rau, vào phòng ráp kệ.";
-                    case MorningStage.Assembly: return "Tới kệ trong phòng, tương tác bốn lần để ráp từng tầng.";
+                    case MorningStage.Assembly: return "Tới thùng kệ cạnh cửa sổ trong phòng 7, tương tác bốn lần để ráp từng tầng.";
                     case MorningStage.Lamp: return clampLamp == null ? MissingSceneAssets : "Kẹp đèn bàn và bật thử một lần.";
                     case MorningStage.Rest: return "11:30. Nằm nghỉ một chút trên nệm.";
                     default: return "21:00. Hết lát cắt buổi sáng.";
@@ -63,12 +63,13 @@ namespace BaGio12.Story
             shownScreen = id; screenAt = Now;
             scroll = Vector2.zero;
             screenChoices.Reset(id == "ended" ? 1.1f : .1f);
+            if (id == "phone1:messages" && (CanReplyRoom || CanSend("room:given"))) screenChoices.selected = -1;
             shownMessageCount = -1;
         }
 
-        static int Pick(HudChoices list, float x, float y, List<(string label, Action run, bool enabled)> items, float size = 30, float row = 66, float width = 900)
+        static int Pick(HudChoices list, float x, float y, List<(string label, Action run, bool enabled)> items, float size = 30, float row = 66, float width = 900, bool explicitChoice = false)
         {
-            int index = HudKit.Choices(list, x, y, items.Select(i => i.label).ToList(), items.Select(i => i.enabled).ToList(), size, row, width);
+            int index = HudKit.Choices(list, x, y, items.Select(i => i.label).ToList(), items.Select(i => i.enabled).ToList(), size, row, width, explicitChoice);
             if (index >= 0) items[index].run();
             return index;
         }
@@ -76,6 +77,11 @@ namespace BaGio12.Story
         public void Draw()
         {
             if (!hintDismissed) { hintDismissed = true; var hint = story.player.GetComponent<ControlsHint>(); if (hint != null) hint.Dismiss(); }
+            if (bikeFade >= 0)
+            {
+                HudKit.Fill(new Rect(0, 0, HudKit.Width, HudKit.Height), new Color(0, 0, 0, bikeFade));
+                return;
+            }
             if (story.InNightThree) { DrawThree(); return; }
             if (Transitioning) { HudKit.Fill(new Rect(0, 0, HudKit.Width, HudKit.Height), Color.black); return; }
             string id = ScreenId();
@@ -83,7 +89,7 @@ namespace BaGio12.Story
             if (id == "ended") { DrawEnded(); return; }
             if (id == "") { DrawPlay(); return; }
             float age = Now - screenAt, rise = HudKit.Reveal(age, .04f, .26f);
-            HudKit.Backdrop(.97f * HudKit.OutCubic(Mathf.Clamp01(age / .2f)));
+            ScreenBackdrop(HudKit.OutCubic(Mathf.Clamp01(age / .2f)));
             HudKit.Push(rise, 0, 14 * (1 - rise));
             if (page != "") DrawPage();
             else if (story.player.ActivePhone == 1 && State.stage >= MorningStage.Evening) DrawNganEvening();
@@ -95,14 +101,13 @@ namespace BaGio12.Story
 
         void DrawPlay()
         {
-            string road = State.riding ? (!State.returning && !State.redLightCleared ? "Đèn đỏ phía trước, dừng tại vạch." : "Đường thẳng tới điểm dừng.") : "";
             bool blink = !story.State.night1_slept && fatiguePulse < 24 && fatiguePulse % 12 > 11.4f;
             blink |= State.stage == MorningStage.Rest && State.restSeconds > 20 && State.restSeconds % 8 > 7.3f;
             blink |= State.stage == MorningStage.Vigil && State.vigilSeconds % 5 > 4.1f;
-            DrawPlayHud("Đêm 2   ·   Thứ Tư, 25/11", Objective, State.riding, State.speed, road, State.riding && FixedRouteRide.AtStop(State), blink);
+            DrawPlayHud("Đêm 2   ·   Thứ Tư, 25/11", Objective, blink);
         }
 
-        void DrawPlayHud(string day, string objective, bool riding, float speed, string road, bool atStop, bool blink)
+        void DrawPlayHud(string day, string objective, bool blink)
         {
             bool fresh = objectiveSwap.Set(HudKit.Glue(objective));
             if (fresh && !string.IsNullOrEmpty(objective)) HudKit.Play(MenuSounds.Note, .7f);
@@ -114,21 +119,12 @@ namespace BaGio12.Story
             HudKit.Push(shown, -14 * (1 - shown));
             HudKit.Label(new Rect(64, 84, 780, 120), objectiveSwap.Current, 28, HudKit.Paper);
             HudKit.Pop();
-            if (riding)
+            if (story.State.hasNganPhone) HudKit.Footer(true, "E", "Tương tác", "1", "Máy Ngân", "2", "Máy của bạn", "N", "Sổ tay", "Esc", "Tạm dừng");
+            else HudKit.Footer(true, "E", "Tương tác", "2", "Máy của bạn", "N", "Sổ tay", "Esc", "Tạm dừng");
+            if (Physics.Raycast(story.player.eyes.transform.position, story.player.eyes.transform.forward, out var hit, story.player.reach, PlayerGeometry.WorldMask, QueryTriggerInteraction.Ignore))
             {
-                HudKit.Label(new Rect(64, 100 + height, 780, 30), (speed * 3.6f).ToString("0") + " km/h" + (road != "" ? "   ·   " + road : ""), 22, HudKit.Fade(HudKit.Paper, .7f));
-                if (atStop) HudKit.Prompt("E", "Tắt máy, xuống xe");
-                HudKit.Footer(true, "W", "Tăng tốc", "S", "Phanh", "E", "Xuống xe", "Esc", "Tạm dừng");
-            }
-            else
-            {
-                if (story.State.hasNganPhone) HudKit.Footer(true, "E", "Tương tác", "1", "Máy Ngân", "2", "Máy của bạn", "N", "Sổ tay", "Esc", "Tạm dừng");
-                else HudKit.Footer(true, "E", "Tương tác", "2", "Máy của bạn", "N", "Sổ tay", "Esc", "Tạm dừng");
-                if (Physics.Raycast(story.player.eyes.transform.position, story.player.eyes.transform.forward, out var hit, story.player.reach, PlayerGeometry.WorldMask, QueryTriggerInteraction.Ignore))
-                {
-                    var target = hit.collider.GetComponentInParent<MorningInteraction>();
-                    if (target != null) HudKit.Prompt("E", target.Prompt);
-                }
+                var target = hit.collider.GetComponentInParent<MorningInteraction>();
+                if (target != null) HudKit.Prompt("E", target.Prompt);
             }
             if (story.Subtitle != "") HudKit.Subtitle(story.Subtitle);
             if (blink) HudKit.Fill(new Rect(0, 0, HudKit.Width, HudKit.Height), Color.black);
@@ -196,11 +192,29 @@ namespace BaGio12.Story
             HudKit.Footer("N", "Đóng sổ tay", "Esc", "Đóng");
         }
 
+        // #166: máy ở Đêm 2-3 nằm trong khung điện thoại trên nền cảnh làm mờ, như máy Ngân ở Đêm 1,
+        // thay cho chữ trên nền đen toàn màn hình. Nội dung nằm trong màn hình máy, lựa chọn trả lời ở bên phải khung.
+        // Máy gần giữa màn hình như Đêm 1, nhưng chừa chỗ bên phải cho lựa chọn trả lời.
+        public static Rect PhoneScreen => new Rect(Mathf.Max(HudKit.Margin, HudKit.Width * .5f - 470), 50, 470, 890);
+        const float PhonePad = 28, Bezel = 18, TabBodyTop = 290;
+
+        void ScreenBackdrop(float shown)
+        {
+            if (page != "" || story.player.ActivePhone == 0) { HudKit.Backdrop(.97f * shown); return; }
+            HudKit.Backdrop(.62f * shown);
+            var s = PhoneScreen;
+            var body = new Rect(s.x - Bezel, s.y - Bezel, s.width + 2 * Bezel, s.height + 2 * Bezel);
+            HudKit.Round(body, new Color(.012f, .012f, .014f, shown), 64);
+            HudKit.Round(body, HudKit.Fade(HudKit.Paper, .22f * shown), 64, 2);
+            HudKit.Round(s, new Color(.055f, .052f, .05f, shown), 48);
+            HudKit.Round(new Rect(s.center.x - 36, s.y - 11, 72, 5), HudKit.Fade(HudKit.Paper, .18f * shown), 2.5f);
+            HudKit.Round(new Rect(s.center.x - 70, s.yMax - 18, 140, 5), HudKit.Fade(HudKit.Paper, .45f * shown), 2.5f);
+        }
+
         static void PhoneLayout(out float left, out float listWidth, out float choiceX, out float choiceWidth)
         {
-            left = HudKit.Margin;
-            float inner = HudKit.Width - 2 * HudKit.Margin;
-            listWidth = Mathf.Min(1040, inner * .56f); choiceX = left + listWidth + 80; choiceWidth = HudKit.Width - HudKit.Margin - choiceX;
+            left = PhoneScreen.x + PhonePad; listWidth = PhoneScreen.width - 2 * PhonePad;
+            choiceX = PhoneScreen.xMax + Bezel + 80; choiceWidth = Mathf.Min(900, HudKit.Width - HudKit.Margin - choiceX);
         }
 
         void DrawOwnPhone()
@@ -208,12 +222,14 @@ namespace BaGio12.Story
             PhoneLayout(out float left, out float listWidth, out _, out _);
             HudKit.Heading(left, 70, story.State.clock, "Máy của bạn", listWidth);
             CloseAction("Cất máy");
-            HudKit.Label(new Rect(left, 214, listWidth, 30), "Sức khỏe   ·   Bước chân theo từng quãng hai phút, ngày 25/11", 20, HudKit.Fade(HudKit.Warm, .7f));
+            const string health = "Sức khỏe   ·   Bước chân theo từng quãng hai phút, ngày 25/11";
+            float healthHeight = HudKit.TextHeight(health, 20, listWidth), listTop = 214 + healthHeight + 16;
+            HudKit.Label(new Rect(left, 214, listWidth, healthHeight + 4), health, 20, HudKit.Fade(HudKit.Warm, .7f));
             string steps = story.State.night1_slept
                 ? "02:40   38 bước\n02:42   42\n02:44   33\n02:46   37\n02:48   28\n02:50   35\n02:52 đến 03:04   0 đến 2 bước mỗi quãng\n03:06   41\n03:08   39\n03:10   33\n03:12   32\n03:14   27\n03:16 đến 03:28   0 đến 2 bước mỗi quãng\n03:30   32\n03:32   34\n03:34   25"
                 : "02:40   3 bước\n02:46   5\n02:52   2\n03:06   4\n03:14   3\n03:24   5\n03:32   2";
             float total = HudKit.TextHeight(steps, 25, listWidth - 20);
-            scroll = HudKit.BeginScroll(new Rect(left, 256, listWidth, HudKit.Height - 256 - 180), scroll, listWidth - 20, total);
+            scroll = HudKit.BeginScroll(new Rect(left, listTop, listWidth, PhoneScreen.yMax - listTop - 30), scroll, listWidth - 20, total);
             HudKit.Label(new Rect(0, 0, listWidth - 20, total + 4), steps, 25, HudKit.Fade(HudKit.Paper, .9f));
             HudKit.EndScroll();
             if (story.State.hasNganPhone) HudKit.Footer("1", "Máy Ngân", "Esc", "Cất máy");
@@ -228,7 +244,7 @@ namespace BaGio12.Story
             HudKit.Label(new Rect(left, 180, listWidth, 30), story.State.night1_slept ? "Báo thức 03:12   ·   Đã tắt lúc 03:41" : "Báo thức 03:12", 20, HudKit.Fade(HudKit.Warm, .7f));
             DrawMessageList(new Rect(left, 228, listWidth, HudKit.Height - 228 - 180));
             var items = new List<(string label, Action run, bool enabled)>();
-            if (story.State.night1_slept && State.roomReply == "unanswered")
+            if (CanReplyRoom)
             {
                 items.Add(("Cháu ở phòng 7.", () => ReplyRoom(true), true));
                 items.Add(("Cháu xin phép không gửi số phòng.", () => ReplyRoom(false), true));
@@ -236,7 +252,7 @@ namespace BaGio12.Story
             if (items.Count > 0)
             {
                 HudKit.Label(new Rect(choiceX, 214, choiceWidth, 30), "Trả lời", 20, HudKit.Fade(HudKit.Paper, .45f));
-                Pick(screenChoices, choiceX, 252, items, 26, 62, choiceWidth);
+                Pick(screenChoices, choiceX, 252, items, 26, 62, choiceWidth, explicitChoice: true);
                 HudKit.Footer("W S", "Chọn", "Enter", "Gửi", "2", "Máy của bạn", "Esc", "Cất máy");
             }
             else HudKit.Footer("2", "Máy của bạn", "Esc", "Cất máy");

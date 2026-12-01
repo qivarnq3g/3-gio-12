@@ -12,7 +12,7 @@ namespace BaGio12.Story
     {
         public static Vector3 ThreePolice => ScenePoint("ENTRANCE_Police", Vector3.zero);
         public static Vector3 ThreeBag => Object.FindFirstObjectByType<NightOneDirector>()?.bag?.transform.position ?? Room;
-        public static Vector3 ThreeGas => ScenePoint("PARK_N3_GasPump", Vector3.zero);
+        public static Vector3 ThreeGas => ScenePoint("PARK_N3_GasPump", new Vector3(-101.5f,0,18.6f));
         public static Vector3 CaseBackPosition => Object.FindObjectsByType<NightThreeCaseBack>(FindObjectsInactive.Include,FindObjectsSortMode.None).FirstOrDefault()?.SurfaceCentre ?? Room;
         GameObject threeWorld;
         NightRoomDoor threeDoor;
@@ -39,7 +39,6 @@ namespace BaGio12.Story
             threeWorld=new GameObject("Night 3 — realistic interactions");threeWorld.transform.SetParent(world.transform);
             threeDoor=Object.FindFirstObjectByType<NightRoomDoor>();
             BindThree(SceneObject("NPC_N3_GasAttendant"),"gas");
-            BindThree(SceneObject("PARK_N3_GasPump"),"store");
             BindThree(story.bag == null ? null : story.bag.transform,"bag3");
             BindThree(SceneObject("Phone box and charger"),"charge3");
             var police=VisibleModel("Night3_PoliceDesk");
@@ -92,16 +91,14 @@ namespace BaGio12.Story
         {
             if(threeWorld==null)return;
             if(threeDoor!=null)threeDoor.SetFollowupLocked(Third.doorLocked);
-            if(milkTea!=null)milkTea.gameObject.SetActive(Third.teaArrived&&!Third.teaTaken);
-            if(bikeHomeKnown && story.ownBike!=null && !Third.riding)
-                story.ownBike.transform.SetPositionAndRotation(bikeHome,bikeHomeRotation);
+            ShowTea(Third.teaArrived&&!Third.teaTaken);
         }
         string ThreePrompt(string action)
         {
             switch(action)
             {
-                case "bike":return "Bật máy — tới cây xăng";
-                case "store":return "Bật máy — về nhà trọ";
+                case "bike":return Third.stage==NightThreeStage.GasReturn ? "Bạn lên xe về nhà trọ." :
+                    Third.stage==NightThreeStage.ToGas ? "Bạn lên xe đến cây xăng." : "";
                 case "gas":return "Đổ xăng qua nắp phía trước";
                 case "police3":return "Nộp máy Ngân cho cán bộ trực";
                 case "bag3":return "Giật ngăn nhỏ ba lô, tìm cáp";
@@ -113,10 +110,10 @@ namespace BaGio12.Story
         }
         void InteractThree(string action)
         {
-            if(!ThreeReady || Third.riding)return;bool ok=false;
+            if(!ThreeReady)return;bool ok=false;
             switch(action)
             {
-                case "bike":case "store":ok=ThreeMount();break;
+                case "bike":ok=ThreeMount();break;
                 case "gas":ok=RefuelThree();break;
                 case "police3":ok=ThreeHandInPhone();break;
                 case "bag3":ok=FindThreeCable();break;
@@ -157,7 +154,7 @@ namespace BaGio12.Story
         }
         public bool CaptureThreePhoto()
         {
-            if(!ThreeReady || story.player.ActivePhone!=2 || Third.riding || Third.photos.Count>=32)return false;
+            if(!ThreeReady || story.player.ActivePhone!=2 || Third.photos.Count>=32)return false;
             EnsureThreeCamera();var camera=story.player.eyes;
             bool evidence=false;
             foreach(var hit in Physics.RaycastAll(camera.transform.position,camera.transform.forward,3,PlayerGeometry.WorldMask,QueryTriggerInteraction.Ignore).OrderBy(h=>h.distance))
