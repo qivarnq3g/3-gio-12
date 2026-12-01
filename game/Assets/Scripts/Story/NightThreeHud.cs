@@ -65,8 +65,11 @@ namespace BaGio12.Story
                 return;
             }
             float age = Now - screenAt, rise = HudKit.Reveal(age, .04f, .26f);
-            ScreenBackdrop(HudKit.OutCubic(Mathf.Clamp01(age / .2f)));
-            HudKit.Push(rise, 0, 14 * (1 - rise));
+            bool phone = page == "";
+            ScreenBackdrop(HudKit.Reveal(age, 0, .2f), phone);
+            bool projected = phone && HeldPhoneView.Available;
+            if (projected && !HeldPhoneView.Ready) return;
+            HudKit.Push(rise, 0, projected ? 0 : 14 * (1 - rise));
             if (page != "") DrawThreePage();
             else DrawThreePhone();
             HudKit.Pop();
@@ -130,7 +133,7 @@ namespace BaGio12.Story
         {
             bool ngan = story.player.ActivePhone == 1;
             PhoneLayout(out float left, out float listWidth, out float choiceX, out float choiceWidth);
-            HudKit.Heading(left, 70, story.State.clock + (ngan ? "   ·   Pin " + Third.battery + "%" : ""), ngan ? "Máy Ngân" : "Máy của bạn", listWidth);
+            HudKit.Heading(left, PhoneHeaderTop, story.State.clock + (ngan ? "   ·   Pin " + Third.battery + "%" : ""), ngan ? "Máy Ngân" : "Máy của bạn", listWidth);
             CloseAction("Cất máy");
             string[] tabs = ngan ? ThreeNganTabs : ThreeOwnTabs, labels = ngan ? ThreeNganLabels : ThreeOwnLabels;
             if (ngan && Third.stage < NightThreeStage.Evening) { tabs = new[] { "messages" }; labels = new[] { "Tin nhắn" }; threeTab = "messages"; }

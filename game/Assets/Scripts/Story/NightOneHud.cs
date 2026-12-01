@@ -44,6 +44,7 @@ namespace BaGio12.Story
         }
 
         static bool IsHudOverlay(string id) => id!="" && id!="title" && id!=NganPhoneScreen;
+        static bool IsPhoneOverlay(string id) => id.StartsWith("phone");
 
         void Transition()
         {
@@ -60,14 +61,14 @@ namespace BaGio12.Story
             alarmWasOn=story.State.alarm;
             if(id==current)return;
             bool wasOverlay=IsHudOverlay(current), isOverlay=IsHudOverlay(id);
-            if(wasOverlay){closing=current;closedAt=Now;ghost=(current.StartsWith("phone")?phoneChoices:modalChoices).Snapshot();}
+            if(wasOverlay){closing=current;closedAt=Now;ghost=(IsPhoneOverlay(current)?phoneChoices:modalChoices).Snapshot();}
             if(!Quiet)
             {
                 if(isOverlay)HudKit.Play(MenuSounds.Open,.8f);
                 else if(wasOverlay)HudKit.Play(MenuSounds.Close,.8f);
             }
             current=id; openedAt=Now;
-            if(id.StartsWith("phone")){phoneChoices.Reveal(.12f);nextMessageSlot=Now+.2f;}
+            if(IsPhoneOverlay(id)){phoneChoices.Reveal(.12f);nextMessageSlot=Now+.2f;}
             if(id.StartsWith("modal:"))modalChoices.Reset(.1f);
             if(id=="title"){title.Set(story.BlackTitle);endChoices.Reset(1.1f);}
         }
@@ -83,16 +84,18 @@ namespace BaGio12.Story
             var state=story.State;
             bool overlay=IsHudOverlay(current);
             bool covered=overlay || current==NganPhoneScreen;
-            float play=playFade.Step(current=="" && !story.Busy,.28f,.12f);
-            if(current!="title" && play>.001f){HudKit.Push(HudKit.OutCubic(play));DrawPlay(state);HudKit.Pop();}
+            bool projectedLock=story.ShowLockScreen && HeldPhoneView.Available;
+            float play=playFade.Step(current=="" && !story.Busy && !projectedLock,.28f,.12f);
+            if(current!="title" && play>.001f && !projectedLock){HudKit.Push(HudKit.OutCubic(play));DrawPlay(state);HudKit.Pop();}
+            if(story.ShowLockScreen)DrawLockScreen();
             float closeAge=Now-closedAt, closeAlpha=closing!=""?1-HudKit.InQuad(closeAge/.16f):0;
             if(closing!="" && closeAlpha<=0)closing="";
             float openAge=Now-openedAt, back=overlay?Mathf.Clamp01(openAge/.2f):0;
-            float backdrop=Mathf.Max(back,closeAlpha);
-            if(backdrop>.001f)HudKit.Backdrop(.97f*HudKit.OutCubic(backdrop));
+            float backdrop=Mathf.Max(BackdropOpacity(current)*HudKit.OutCubic(back),BackdropOpacity(closing)*HudKit.OutCubic(closeAlpha));
+            if(backdrop>.001f)HudKit.Backdrop(backdrop);
             if(closing!="" && closing!=current)
             {
-                HudKit.Push(closeAlpha,0,6*(1-closeAlpha),true);
+                HudKit.Push(closeAlpha,0,IsPhoneOverlay(closing) && HeldPhoneView.Available ? 0 : 6*(1-closeAlpha),true);
                 DrawScreen(closing,ghost);
                 HudKit.Pop();
             }
@@ -100,7 +103,7 @@ namespace BaGio12.Story
             else if(overlay)
             {
                 float rise=HudKit.Reveal(openAge,.04f,.26f);
-                HudKit.Push(rise,0,14*(1-rise));
+                HudKit.Push(rise,0,IsPhoneOverlay(current) && HeldPhoneView.Available ? 0 : 14*(1-rise));
                 DrawScreen(current,null);
                 HudKit.Pop();
             }
@@ -108,9 +111,14 @@ namespace BaGio12.Story
             if(current!="title")DrawImpact();
         }
 
+        static float BackdropOpacity(string id) => IsPhoneOverlay(id) && HeldPhoneView.Available ? .1f : .97f;
+
         void DrawScreen(string id,HudChoices list)
         {
-            if(id.StartsWith("phone"))DrawPhone(id=="phone1"?1:2,list??phoneChoices);
+            if(IsPhoneOverlay(id))
+            {
+                if(!HeldPhoneView.Available || HeldPhoneView.Ready) DrawPhone(id=="phone1"?1:2,list??phoneChoices);
+            }
             else if(id.StartsWith("modal:"))DrawModal(id.Substring(6),list??modalChoices);
         }
 
@@ -183,7 +191,6 @@ namespace BaGio12.Story
                 HudKit.Pop();
             }
             if(state.stage==NightStage.Prologue){DrawAttention();DrawStamina();}
-            if(Time.time<story.LockScreenUntil)DrawLockScreen();
             if(story.OdometerShown)DrawOdometer();
             HudKit.Hold(story.HoldProgress);
             if(state.alarm)
@@ -200,29 +207,37 @@ namespace BaGio12.Story
             var s=story.State;
             float left=HudKit.Margin, inner=HudKit.Width-2*HudKit.Margin;
             float listWidth=Mathf.Min(1040,inner*.56f), choiceX=left+listWidth+80, choiceWidth=HudKit.Width-HudKit.Margin-choiceX;
-            HudKit.Heading(left,70,s.clock,phone==1?"Máy Ngân":"Máy của bạn",listWidth);
-            if(HudKit.Action(HudKit.Width-HudKit.Margin-170,110,"Esc","Cất máy"))story.player.SetPhone(0);
+            float top=70, bottom=HudKit.Height-200, closeX=HudKit.Width-HudKit.Margin-170;
+            if(HeldPhoneView.Ready)
+            {
+                NightTwoMorning.PhoneLayout(out left,out listWidth,out choiceX,out choiceWidth);
+                top=NightTwoMorning.PhoneScreen.y+20;
+                bottom=NightTwoMorning.PhoneScreen.yMax-24;
+                closeX=choiceX;
+            }
+            HudKit.Heading(left,top,s.clock,phone==1?"Máy Ngân":"Máy của bạn",listWidth);
+            if(HudKit.Action(closeX,110,"Esc","Cất máy"))story.player.SetPhone(0);
             if(phone==2)
             {
-                HudKit.Label(new Rect(left,220,listWidth,200),"Thứ Ba, 24/11/2026\nChưa có tin nhắn mới.",26,HudKit.Fade(HudKit.Paper,.75f));
+                HudKit.Label(new Rect(left,top+150,listWidth,200),"Thứ Ba, 24/11/2026\nChưa có tin nhắn mới.",26,HudKit.Fade(HudKit.Paper,.75f));
                 return;
             }
             var items=new List<(string label,Action run,bool enabled)>();
             if(s.alarm)
             {
-                HudKit.Label(new Rect(left,220,listWidth,120),"DẬY. KIỂM TRA CỬA. ĐỪNG NGỦ LẠI.",40,HudKit.Fade(HudKit.Alarm,.72f+.28f*Mathf.Sin(Now*5.5f)),true);
+                HudKit.Label(new Rect(left,top+150,listWidth,120),"DẬY. KIỂM TRA CỬA. ĐỪNG NGỦ LẠI.",40,HudKit.Fade(HudKit.Alarm,.72f+.28f*Mathf.Sin(Now*5.5f)),true);
                 Pick(choices,choiceX,230,new List<(string,Action,bool)>{("Tắt báo thức",story.StopAlarm,true)},28,62,choiceWidth);
                 HudKit.Footer("W S","Chọn","Enter","Xác nhận");
                 return;
             }
             if(s.phone_powered_off)
             {
-                HudKit.Label(new Rect(left,220,listWidth,60),"Máy đã tắt nguồn.",30,HudKit.Fade(HudKit.Paper,.6f));
+                HudKit.Label(new Rect(left,top+150,listWidth,60),"Máy đã tắt nguồn.",30,HudKit.Fade(HudKit.Paper,.6f));
                 items.Add(("Bật nguồn",story.TogglePower,true));
             }
             else
             {
-                DrawMessages(s,new Rect(left,214,listWidth,HudKit.Height-214-200));
+                DrawMessages(s,new Rect(left,top+144,listWidth,bottom-top-144));
                 if(!s.sent.Any(x=>x.StartsWith("camera:")))
                 {
                     items.Add(("Cháu không biết có camera không",()=>story.Send("camera:unknown","Cháu không biết."),true));
@@ -261,14 +276,22 @@ namespace BaGio12.Story
 
         void DrawLockScreen()
         {
-            float w=420, h=520, x=(HudKit.Width-w)/2, y=(HudKit.Height-h)/2-40;
-            HudKit.Fill(new Rect(x,y,w,h),HudKit.Fade(HudKit.Night,.96f));
-            HudKit.Fill(new Rect(x,y,w,2),HudKit.Fade(HudKit.Warm,.35f));
-            HudKit.Label(new Rect(x,y+44,w,90),"20:58",72,HudKit.Paper,false,TextAnchor.UpperCenter);
-            HudKit.Label(new Rect(x,y+136,w,30),"Thứ Ba, 24/11",20,HudKit.Fade(HudKit.Paper,.55f),false,TextAnchor.UpperCenter);
-            HudKit.Fill(new Rect(x+24,y+210,w-48,104),HudKit.Fade(HudKit.Paper,.1f));
-            HudKit.Label(new Rect(x+44,y+224,w-88,28),"Mẹ · 20:56",18,HudKit.Fade(HudKit.Warm,.8f));
-            HudKit.Label(new Rect(x+44,y+254,w-88,50),"Ngân ơi con đâu rồi?",24,HudKit.Paper);
+            if(HeldPhoneView.Available && !HeldPhoneView.Ready)return;
+            var screen=HeldPhoneView.Ready ? HeldPhoneView.HudScreen : new Rect((HudKit.Width-420)/2,(HudKit.Height-520)/2-40,420,520);
+            float x=screen.x,y=screen.y,w=screen.width;
+            if(!HeldPhoneView.Ready)
+            {
+                HudKit.Fill(screen,HudKit.Fade(HudKit.Night,.96f));
+                HudKit.Fill(new Rect(x,y,w,2),HudKit.Fade(HudKit.Warm,.35f));
+            }
+            float top=y+(HeldPhoneView.Ready ? screen.height*.13f : 44);
+            float textWidth=w-88;
+            float bodyHeight=Mathf.Max(50,HudKit.TextHeight("Ngân ơi con đâu rồi?",24,textWidth)+6);
+            HudKit.Label(new Rect(x,top,w,90),"20:58",72,HudKit.Paper,false,TextAnchor.UpperCenter);
+            HudKit.Label(new Rect(x,top+92,w,30),"Thứ Ba, 24/11",20,HudKit.Fade(HudKit.Paper,.55f),false,TextAnchor.UpperCenter);
+            HudKit.Fill(new Rect(x+24,top+166,w-48,bodyHeight+54),HudKit.Fade(HudKit.Paper,.1f));
+            HudKit.Label(new Rect(x+44,top+180,textWidth,28),"Mẹ · 20:56",18,HudKit.Fade(HudKit.Warm,.8f));
+            HudKit.Label(new Rect(x+44,top+210,textWidth,bodyHeight),"Ngân ơi con đâu rồi?",24,HudKit.Paper);
         }
 
         void DrawOdometer()
