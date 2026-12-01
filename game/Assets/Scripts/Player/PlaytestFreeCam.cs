@@ -27,8 +27,8 @@ namespace BaGio12.Gameplay
         PlayerFootsteps steps;
         float yaw, pitch, speed = 6;
         GUIStyle style, noticeStyle;
-        string notice;
-        float noticeUntil;
+        string notice, flyingLabel;
+        float noticeUntil, flyingLabelSpeed;
 
         public bool Flying { get; private set; }
         public float Speed => speed;
@@ -154,8 +154,12 @@ namespace BaGio12.Gameplay
             }
             if (Time.unscaledTime < noticeUntil) GUI.Label(new Rect(0, Screen.height * .12f, Screen.width, 40), notice, noticeStyle);
             if (!Flying) return;
-            GUI.Label(new Rect(24, Screen.height - 60, 900, 40),
-                $"Đang bay  ·  V: thôi bay  ·  WASD, Space/E lên, Ctrl/Q xuống  ·  Shift: nhanh  ·  Lăn chuột: tốc độ {speed:0.#} m/s", style);
+            if (flyingLabel == null || flyingLabelSpeed != speed)
+            {
+                flyingLabelSpeed = speed;
+                flyingLabel = $"Đang bay  ·  V: thôi bay  ·  WASD, Space/E lên, Ctrl/Q xuống  ·  Shift: nhanh  ·  Lăn chuột: tốc độ {speed:0.#} m/s";
+            }
+            GUI.Label(new Rect(24, Screen.height - 60, 900, 40), flyingLabel, style);
         }
     }
 }

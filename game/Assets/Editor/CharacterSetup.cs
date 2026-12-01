@@ -10,7 +10,9 @@ public static class CharacterSetup
     public const string Root = "Assets/Art/Characters/";
     const string AnimModel = Root + "Animations/UAL1_Standard.fbx";
     const string Controller = Root + "Person.controller";
+    const string SittingController = Root + "PersonSitting.controller";
     static readonly string[] People = { "Hung", "Lien", "Woman", "Boy", "Girl", "Neighbor" };
+    static readonly string[] ScannedPeople = { "GasAttendant", "BreadVendor", "RiceSeller", "RiceCustomer" };
 
     public static void Import()
     {
@@ -33,6 +35,20 @@ public static class CharacterSetup
             }
             mi.SaveAndReimport();
         }
+        foreach (var key in ScannedPeople)
+        {
+            var path = ModelPath(key);
+            var mi = (ModelImporter)AssetImporter.GetAtPath(path);
+            if (mi == null) throw new System.Exception("CHAR_SETUP missing " + path);
+            mi.animationType = ModelImporterAnimationType.Human;
+            mi.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+            mi.importAnimation = false;
+            mi.importCameras = false; mi.importLights = false;
+            mi.materialImportMode = ModelImporterMaterialImportMode.ImportStandard;
+            mi.materialLocation = ModelImporterMaterialLocation.External;
+            mi.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), $"M_Person{key}Body"), ScannedMaterial(key));
+            mi.SaveAndReimport();
+        }
         var ai = (ModelImporter)AssetImporter.GetAtPath(AnimModel);
         ai.animationType = ModelImporterAnimationType.Human;
         ai.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
@@ -49,7 +65,7 @@ public static class CharacterSetup
         ai.SaveAndReimport();
         BuildController();
         AssetDatabase.SaveAssets();
-        Debug.Log("CHAR_SETUP imported " + string.Join(",", People) + " clips=" + clips.Length);
+        Debug.Log("CHAR_SETUP imported " + string.Join(",", People.Concat(ScannedPeople)) + " clips=" + clips.Length);
     }
 
     static string ModelPath(string key) => Root + $"char_person_{key.ToLowerInvariant()}.fbx";
@@ -74,6 +90,25 @@ public static class CharacterSetup
         return m;
     }
 
+    static Material ScannedMaterial(string key)
+    {
+        var stem = $"char_person_{key.ToLowerInvariant()}";
+        var tex = $"Assets/Art/TexturesPBR/{stem}/{stem}";
+        var albedo = AssetDatabase.LoadAssetAtPath<Texture2D>(tex + "_albedo.jpg");
+        if (albedo == null) throw new System.Exception("CHAR_SETUP missing " + tex + "_albedo.jpg");
+        var path = Root + $"Materials/M_Person{key}Body.mat";
+        System.IO.Directory.CreateDirectory(Root + "Materials");
+        var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, path); }
+        m.shader = Shader.Find("Universal Render Pipeline/Lit");
+        m.SetTexture("_BaseMap", albedo); m.SetColor("_BaseColor", Color.white);
+        m.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>(tex + "_normal.jpg")); m.SetFloat("_BumpScale", 1f); m.EnableKeyword("_NORMALMAP");
+        m.SetTexture("_MetallicGlossMap", AssetDatabase.LoadAssetAtPath<Texture2D>(tex + "_mask.png")); m.EnableKeyword("_METALLICSPECGLOSSMAP");
+        m.SetFloat("_Smoothness", 1f); m.SetFloat("_Metallic", 0f);
+        EditorUtility.SetDirty(m);
+        return m;
+    }
+
     static AnimationClip Clip(string name) =>
         AssetDatabase.LoadAllAssetsAtPath(AnimModel).OfType<AnimationClip>().Where(c => !c.name.StartsWith("__preview__")).FirstOrDefault(c => c.name == name || c.name.EndsWith("|" + name))
         ?? throw new System.Exception("CHAR_SETUP missing clip " + name);
@@ -87,10 +122,15 @@ public static class CharacterSetup
         var state = ctrl.CreateBlendTreeInController("Locomotion", out var tree, 0);
         tree.blendType = BlendTreeType.Simple1D; tree.blendParameter = "Speed"; tree.useAutomaticThresholds = false;
         tree.AddChild(Clip("Idle_Loop"), 0f);
-        tree.AddChild(Clip("Walk_Loop"), 1.3f);
-        tree.AddChild(Clip("Jog_Fwd_Loop"), 3.0f);
-        tree.AddChild(Clip("Sprint_Loop"), 5.5f);
+        tree.AddChild(Clip("Walk_Loop"), .9f);
+        tree.AddChild(Clip("Jog_Fwd_Loop"), 5.4f);
+        tree.AddChild(Clip("Sprint_Loop"), 8.1f);
         sm.defaultState = state;
+        AssetDatabase.DeleteAsset(SittingController);
+        var sit = AnimatorController.CreateAnimatorControllerAtPath(SittingController);
+        var seated = sit.layers[0].stateMachine.AddState("Sitting");
+        seated.motion = Clip("Sitting_Idle_Loop");
+        sit.layers[0].stateMachine.defaultState = seated;
     }
 
     static string KeyFor(NightObserver o, ref int neighbour)
@@ -104,11 +144,11 @@ public static class CharacterSetup
         return neighbour++ % 2 == 0 ? "Neighbor" : "Woman";
     }
 
-    public static GameObject PlaceIdlePerson(string key, string name, Transform parent, Vector3 position, float yaw)
+    public static GameObject PlaceIdlePerson(string key, string name, Transform parent, Vector3 position, float yaw, bool sitting = false)
     {
-        var ctrl = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(Controller);
+        var ctrl = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(sitting ? SittingController : Controller);
         var asset = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath(key));
-        if (ctrl == null || asset == null) { Debug.LogError("CHAR_SETUP missing " + (ctrl == null ? Controller : ModelPath(key))); return null; }
+        if (ctrl == null || asset == null) { Debug.LogError("CHAR_SETUP missing " + (ctrl == null ? (sitting ? SittingController : Controller) : ModelPath(key))); return null; }
         var go = (GameObject)PrefabUtility.InstantiatePrefab(asset, parent);
         PrefabUtility.UnpackPrefabInstance(go, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
         go.name = name;
@@ -120,7 +160,7 @@ public static class CharacterSetup
         anim.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
         foreach (var r in go.GetComponentsInChildren<SkinnedMeshRenderer>()) r.updateWhenOffscreen = false;
         var body = go.AddComponent<CapsuleCollider>();
-        body.center = new Vector3(0, .85f, 0); body.height = 1.7f; body.radius = .25f;
+        body.center = new Vector3(0, sitting ? .6f : .85f, 0); body.height = sitting ? 1.2f : 1.7f; body.radius = .25f;
         return go;
     }
 

@@ -351,7 +351,7 @@ public static class NightOneRealisticSetup
             var sellerMark = Child("NPC_N2_BanhMiSeller");
             if (sellerMark != null) { sellerSpot = sellerMark.position; behind = sellerSpot - cartBounds.center; behind.y = 0; if (behind.sqrMagnitude < .0001f) behind = -cart.transform.forward; }
             var faceCart = Quaternion.LookRotation(-behind).eulerAngles.y;
-            if (CharacterSetup.PlaceIdlePerson("Neighbor", "NPC_N2_BreadSeller", n2Root, OnGround(new Vector3(sellerSpot.x, 0, sellerSpot.z)), faceCart) == null)
+            if (CharacterSetup.PlaceIdlePerson("BreadVendor", "NPC_N2_BreadSeller", n2Root, OnGround(new Vector3(sellerSpot.x, 0, sellerSpot.z)), faceCart) == null)
                 missing.Add("NPC_N2_BreadSeller (CharacterSetup.Import)");
         }
 
@@ -452,11 +452,13 @@ public static class NightOneRealisticSetup
             var toward = customerSide.position - riceSellerAt; toward.y = 0;
             if (toward.sqrMagnitude > .01f) riceSellerYaw = Quaternion.LookRotation(toward).eulerAngles.y;
         }
-        if (CharacterSetup.PlaceIdlePerson("Woman", "NPC_N2_RiceSellerBody", n2Root, riceSellerAt, riceSellerYaw) == null)
+        if (CharacterSetup.PlaceIdlePerson("RiceSeller", "NPC_N2_RiceSellerBody", n2Root, riceSellerAt, riceSellerYaw) == null)
             missing.Add("NPC_N2_RiceSellerBody (CharacterSetup.Import)");
+        if (CharacterSetup.PlaceIdlePerson("RiceCustomer", "NPC_N2_RiceCustomer", n2Root, new Vector3(RiceCustomerStool.x, riceSellerAt.y, RiceCustomerStool.y), 180f, true) == null)
+            missing.Add("NPC_N2_RiceCustomer (CharacterSetup.Import)");
 
         var gasMark = Child("NPC_N3_GasAttendant");
-        if (gasMark != null && CharacterSetup.PlaceIdlePerson("Neighbor", "NPC_N3_GasAttendantBody", parent, OnGround(gasMark.position), gasMark.eulerAngles.y) == null)
+        if (gasMark != null && CharacterSetup.PlaceIdlePerson("GasAttendant", "NPC_N3_GasAttendantBody", parent, OnGround(gasMark.position), gasMark.eulerAngles.y) == null)
             missing.Add("NPC_N3_GasAttendantBody (CharacterSetup.Import)");
 
         // Bàn nhựa thấp sát chậu cây phía nam cổng, ngoài lối đi qua cổng; ly trà sữa đặt trên bàn, giấy dán quay ra hẻm.
@@ -528,6 +530,7 @@ public static class NightOneRealisticSetup
         ("M_FoodGreen", new Bounds(new Vector3(59.43f, .97f, -.9f), new Vector3(1.95f, .1f, .76f))),
         ("M_FoodYellow", new Bounds(new Vector3(59.43f, .97f, -.9f), new Vector3(1.95f, .1f, .76f))),
     };
+    public static readonly Vector2 RiceCustomerStool = new Vector2(56.9f, -2.7f);
     public static readonly (string prop, string tex, string mat, string name, float x, float yaw)[] RiceCounterDishes =
     {
         ("prop_suon_nuong_tray", "night2_suon_nuong", "M_Night2_SuonNuong", "Night2_SuonNuongTray1", 60.69f, 0f),

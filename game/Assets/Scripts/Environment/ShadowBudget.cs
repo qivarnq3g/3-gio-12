@@ -12,6 +12,7 @@ namespace BaGio12.Environment
         Light[] lights;
         LightShadows[] modes;
         float[] strengths;
+        Camera mainCamera;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
@@ -48,9 +49,9 @@ namespace BaGio12.Environment
 
         void LateUpdate()
         {
-            var cam = Camera.main;
-            if (cam == null || lights == null) return;
-            Vector3 eye = cam.transform.position;
+            if (mainCamera == null || !mainCamera.isActiveAndEnabled) mainCamera = Camera.main;
+            if (mainCamera == null || lights == null) return;
+            Vector3 eye = mainCamera.transform.position;
             float span = Mathf.Max(.01f, fadeDistance - fullDistance);
             for (int i = 0; i < lights.Length; i++)
             {

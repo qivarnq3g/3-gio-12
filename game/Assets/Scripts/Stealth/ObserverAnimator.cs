@@ -8,7 +8,8 @@ namespace BaGio12.Stealth
         Vector3 last;
         float smoothed;
 
-        void OnEnable() { last = transform.position; smoothed = 0; }
+        void OnEnable() => ResetMotion();
+        internal void ResetMotion() { last = transform.position; smoothed = 0; }
 
         void Update()
         {
@@ -18,6 +19,7 @@ namespace BaGio12.Stealth
             last = p;
             if (speed > 12) speed = 0;
             smoothed = Mathf.Lerp(smoothed, speed, 1 - Mathf.Exp(-Time.deltaTime * 8));
+            if (speed == 0 && smoothed < .01f) smoothed = 0;
             animator.SetFloat(Speed, smoothed);
         }
     }
