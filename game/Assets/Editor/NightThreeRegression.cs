@@ -47,10 +47,16 @@ public static class NightThreeRegression
         Check(persistence.StartNewGame(),"start new");Check(!night.BeginThree(),"night 3 starts before night 2");
         story.State.hasNganPhone=true;story.State.night1_slept=firstSlept;story.State.prologue_beaten=2;
         story.State.number_choice=blocked?"blocked":"ignored";story.FinishNight();Check(night.Begin(),"N1 to N2");
+        if(firstSlept)Check(night.ReplyRoom(true),"morning room reply");
+        else
+        {
+            night.State.stage=MorningStage.Evening;story.Clock.Set("21:00",1);
+            Check(night.SendEvening("room:given"),"evening room reply");
+        }
         // N2 is covered end-to-end by NightTwoEveningRegression. Seed its final
         // checkpoint to test the N2 -> N3 handoff without duplicating its suite.
         night.State.stage=MorningStage.Ended;night.State.assemblySteps=4;night.State.lampTested=true;night.State.night2Slept=secondSlept;
-        night.State.odometer=firstSlept?12426:12415;night.State.sawStorage=true;night.State.vaultWrongAttempts=1;night.State.roomReply="given";
+        night.State.odometer=firstSlept?12426:12415;night.State.sawStorage=true;night.State.vaultWrongAttempts=1;
         story.Clock.Set("06:29",2);Check(night.BeginThree(),"N2 to N3");
         Check(!night.BeginThree() && story.State.prologue_beaten==2 && story.observers.All(x=>!x.enabled),"handoff/observer isolation");
         Check(night.Third.odometer==(firstSlept?12426:12415)+(secondSlept?11:0),"overnight odometer branch");
@@ -168,8 +174,18 @@ public static class NightThreeRegression
                 Check(!night.Third.v2Delivered && night.FinishThreeDawn(),"R3 did not suppress V2");
                 Setup(false,false,false);MorningTrip();step=3;return;
             case 3:
-                Check(night.Third.odometer==12427,"awake second night got extra 11 km");night.AdvanceThreeMinutes(10);
+                Check(night.Third.odometer==12427,"awake second night got extra 11 km");
+                var replied=story.CaptureSave();var unanswered=story.CaptureSave();
+                unanswered.state.nightTwo.roomReply="unanswered";
+                unanswered.state.nightTwo.eveningSent.Remove("room:given");
+                unanswered.state.nightThree.teaArrived=true;
+                Check(story.ApplySave(unanswered) && !night.Third.teaArrived,"unanswered legacy delayed tea");
+                night.AdvanceThreeMinutes(10);night.SendMessage("RefreshThreeWorld");
+                Check(!night.Third.teaArrived && !night.DecideThreeTea(false)
+                    && GameObject.Find("Ly trà sữa")==null,"unanswered delayed tea or interaction");
+                Check(story.ApplySave(replied),"restore sent room reply");night.AdvanceThreeMinutes(10);night.SendMessage("RefreshThreeWorld");
                 Check(night.Third.teaArrived && night.Third.v1Delivered,"delayed tea/voice");
+                Check(GameObject.Find("Ly trà sữa")!=null,"delayed tea interaction missing");
                 Check(night.DecideThreeTea(false),"leave tea");
                 Check(night.Third.contactMode=="none" && !night.AskThreeCode() && !night.EnterThreeVault("472619"),"no-contact branch got code");
                 story.player.SetPhone(0);story.player.Teleport(NightTwoMorning.Room);beforeDawn=night.Third.odometer;

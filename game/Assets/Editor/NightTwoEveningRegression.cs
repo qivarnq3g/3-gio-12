@@ -94,21 +94,23 @@ public static class NightTwoEveningRegression
     static void Check(bool value, string text) { if (!value) throw new Exception("NIGHT_TWO_EVENING: " + text); }
     static bool HasMessage(string part) => story.State.messages.Any(x => x.Contains(part));
 
-    static void PlayMorning(bool slept, string reply, string numberChoice)
+    static void PlayMorning(bool slept, string reply, string numberChoice, string replyTime = null)
     {
         Check(persistence.StartNewGame(), "new game");
         story.State.hasNganPhone = true; story.State.night1_slept = slept; story.State.number_choice = numberChoice;
         story.FinishNight(); Check(night.Begin(), "night 1 handoff");
         Check(night.StopAlarm(), "alarm");
         story.player.Teleport(NightTwoMorning.Breakfast); Check(night.EatBreakfast(), "breakfast");
-        if (reply != null) Check(night.ReplyRoom(reply == "given"), "morning room reply");
+        if (reply != null && replyTime == null) Check(night.ReplyRoom(reply == "given"), "morning room reply");
         NightTwoSceneFixtures.TakeBikeTrip(story, NightTwoMorning.Parking, NightTwoMorning.Store, "08:10", "08:30");
         Check(night.BuyFurniture(), "purchase");
         NightTwoSceneFixtures.TakeBikeTrip(story, NightTwoMorning.Store, NightTwoMorning.Parking, "09:00", "09:20");
         story.player.Teleport(NightTwoMorning.Gate); night.State.gateElapsed = 0; Check(night.PassGate(), "gate");
         story.player.Teleport(NightTwoMorning.Room);
         for (int i = 0; i < 4; i++) Check(night.Assemble(i), "shelf");
-        Check(night.TestLamp(), "lamp"); Check(night.Rest(), "rest");
+        Check(night.TestLamp(), "lamp");
+        if (replyTime != null) Check(story.Clock.Set(replyTime, 1) && night.ReplyRoom(reply == "given"), "late room reply");
+        Check(night.Rest(), "rest");
     }
 
     static void RiceTrip()
@@ -183,6 +185,12 @@ public static class NightTwoEveningRegression
                     var ringing = story.CaptureSave(); Check(NightSaveData.Valid(ringing), "alarm save invalid");
                     Check(story.ApplySave(ringing) && night.StopNightTwoAlarm(), "alarm restored after load");
                     Check(night.State.stage == MorningStage.Ended && !night.State.vigilDozed && night.State.strangerDelivered == 0, "alarm ending");
+                    PlayMorning(true, null, "ignored"); step = 13; return;
+                case 13:
+                    UnansweredBranch();
+                    PlayMorning(true, "given", "ignored", "15:00"); step = 15; return;
+                case 15:
+                    LateReplyBranch();
                     Check(persistence.StartNewGame() && !story.InNightTwo && story.observers.All(x => x.enabled), "restart did not restore night one");
                     Finish("NIGHT_TWO_EVENING_PASSED"); return;
             }
@@ -193,7 +201,8 @@ public static class NightTwoEveningRegression
     static void TeaBranch()
     {
         Check(night.State.stage == MorningStage.Evening && story.State.clock == "21:00" && night.State.odometer == 12425, "evening start");
-        Check(HasMessage("Tối cô gửi cháu ly trà sữa nhé") && HasMessage("Cháu nhớ ăn tối nhé.") && HasMessage("Cô nói thật với cháu"), "daytime batches");
+        Check(HasMessage("Mẹ · 12:20: Tối cô gửi cháu ly trà sữa nhé") && HasMessage("Cháu nhớ ăn tối nhé.") && HasMessage("Cô nói thật với cháu"), "daytime batches");
+        Check(!night.State.teaArrived && !HasMessage("Cháu còn giữ máy giúp cô chứ?"), "early delivery or unanswered text after reply");
         RiceTrip();
         Check(night.State.odometer == 12426 && night.State.odoLog.Count == 8 && night.State.odoLog[4].km == 12425, "evening mileage");
         Check(night.State.odoLog.Select(x => x.engineOn).SequenceEqual(new[] { true, false, true, false, true, false, true, false }), "evening engine log");
@@ -211,7 +220,8 @@ public static class NightTwoEveningRegression
         Check(night.SetNganPasscode() && !night.SetNganPasscode(), "passcode");
         var snap = story.CaptureSave(); Check(NightSaveData.Valid(snap), "evening save invalid");
         night.State.vaultWrongAttempts = 9;
-        Check(story.ApplySave(snap) && night.State.vaultWrongAttempts == 1 && night.State.setNganPasscode && night.State.eveningSent.Count == 4, "evening restore");
+        Check(story.ApplySave(snap) && night.State.vaultWrongAttempts == 1 && night.State.setNganPasscode && night.State.eveningSent.Count == 4
+            && night.State.teaArrived && night.State.drankMilkTea, "evening restore");
         var bad = story.CaptureSave(); bad.state.nightTwo.vigilSeconds = float.NaN; Check(!NightSaveData.Valid(bad), "NaN vigil accepted");
         bad = story.CaptureSave(); bad.state.nightTwo.eveningSent.Add("Q9"); Check(!NightSaveData.Valid(bad), "unknown question accepted");
         story.player.SetPhone(1); night.OpenNganTab("messages");
@@ -242,6 +252,59 @@ public static class NightTwoEveningRegression
         RiceTrip();
         Check(night.State.strangerDelivered == 0 && !night.State.teaArrived, "blocked number or tea leaked");
         story.player.Teleport(NightTwoMorning.Room); Check(night.ChooseNight(false), "single vigil choice");
+    }
+
+    static void CheckTeaVisible(bool visible)
+    {
+        night.SendMessage("RefreshWorld");
+        var all = UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        foreach (string name in new[] { "Night2_MilkTea", "Ly trà sữa" })
+            Check(all.First(t => t.name == name).gameObject.activeInHierarchy == visible, "tea visibility: " + name);
+    }
+
+    static void UnansweredBranch()
+    {
+        Check(night.State.roomReply == "unanswered" && night.State.momSuspicion == 1, "unanswered room choice");
+        Check(HasMessage("Mẹ · 03:40: Cháu ở phòng mấy?") && HasMessage("Mẹ · 12:20: Cháu còn giữ máy giúp cô chứ?"), "unanswered noon batch");
+        Check(HasMessage("Mẹ · 20:10: Cô nói thật với cháu") && !HasMessage("Cháu nhớ ăn tối nhé."), "unanswered evening batch");
+        Check(!HasMessage("Tối cô gửi cháu ly trà sữa") && !HasMessage("Cô đọc rồi cháu ạ.") && !HasMessage("Ừ, không sao cháu."), "unanswered branch assumed a reply");
+        RiceTrip();
+        story.player.Teleport(NightTwoMorning.LienDesk);
+        Check(!night.State.teaArrived && !night.State.teaCallPending && !night.TakeTea()
+            && !night.DecideTea(true) && !night.SendEvening("Q4"), "unanswered branch delivered tea");
+        CheckTeaVisible(false);
+
+        var old = story.CaptureSave();
+        foreach (var saved in new[] { old.state, old.checkpointState })
+        {
+            saved.nightTwo.roomReply = "given";
+            saved.nightTwo.teaArrived = saved.nightTwo.teaTaken = saved.nightTwo.drankMilkTea = true;
+            saved.nightTwo.eveningSent.Add("Q4");
+        }
+        Check(NightSaveData.Valid(old) && story.ApplySave(old), "legacy tea save failed to load");
+        var restored = story.CaptureSave();
+        foreach (var saved in new[] { restored.state, restored.checkpointState })
+            Check(!saved.nightTwo.teaArrived && !saved.nightTwo.teaTaken && !saved.nightTwo.drankMilkTea
+                && !saved.nightTwo.eveningSent.Contains("Q4"), "unearned legacy tea survived reload");
+        CheckTeaVisible(false);
+    }
+
+    static void LateReplyBranch()
+    {
+        var messages = story.State.messages;
+        int reply = messages.IndexOf("Bạn · 15:00 · Đã gửi: Cháu ở phòng 7.");
+        int noon = messages.IndexOf("Mẹ · 12:20: Cháu còn giữ máy giúp cô chứ?");
+        int evening = messages.FindIndex(x => x.StartsWith("Mẹ · 20:10: Tối cô gửi cháu ly trà sữa nhé"));
+        Check(noon >= 0 && noon < reply && reply < evening, "late reply and batches out of order");
+        Check(HasMessage("Mẹ · 12:20: Cháu còn giữ máy giúp cô chứ?") && !HasMessage("Mẹ · 12:20: Tối cô gửi"), "late reply changed noon batch");
+        Check(HasMessage("Mẹ · 20:10: Tối cô gửi cháu ly trà sữa nhé") && HasMessage("Cháu nhớ ăn tối nhé.")
+            && night.State.momSuspicion == 0, "late reply missing from evening batch");
+        night.SendMessage("SetEveningClock", "21:09");
+        Check(!night.State.teaArrived, "late reply delivered tea too early");
+        CheckTeaVisible(false);
+        night.SendMessage("SetEveningClock", "21:10");
+        Check(night.State.teaArrived && !night.State.teaCallPending, "late reply did not deliver tea at 21:10");
+        CheckTeaVisible(true);
     }
 
     static void Finish(string marker)

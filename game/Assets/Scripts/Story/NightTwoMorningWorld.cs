@@ -12,7 +12,7 @@ namespace BaGio12.Story
         MeshFilter riceCounterMesh;
         Vector3 bikeHome; Quaternion bikeHomeRotation;
         BoxCollider riceCounter;
-        Transform bikeVolume; Vector3 bikeVolumeOffset;
+        Transform bikeVolume, teaVolume; Vector3 bikeVolumeOffset;
         Light deskLamp;
         Transform propsRoot;
         Renderer bulb;
@@ -145,7 +145,7 @@ namespace BaGio12.Story
                 riceCounter = volume.GetComponent<BoxCollider>();
             }
             Bind("Cô Liên", SceneObject("PersonLien"), "lien");
-            Bind("Ly trà sữa", milkTea, "tea");
+            teaVolume = Bind("Ly trà sữa", milkTea, "tea");
         }
         // The setup root starts inactive: discover assets without making them visible in Night 1.
         void ResetScenePresentation()
@@ -188,7 +188,7 @@ namespace BaGio12.Story
                 bulb.SetPropertyBlock(bulbProperties);
             }
             bool evening = State.stage >= MorningStage.Evening;
-            if (milkTea != null) milkTea.gameObject.SetActive(evening && State.teaArrived && !State.teaTaken && !State.teaCallPending);
+            ShowTea(evening && State.teaArrived && !State.teaTaken && !State.teaCallPending);
         }
         Vector3 ParkBike()
         {
@@ -213,6 +213,12 @@ namespace BaGio12.Story
             }
             return point;
         }
+        void ShowTea(bool visible)
+        {
+            if (milkTea != null) milkTea.gameObject.SetActive(visible);
+            if (teaVolume != null) teaVolume.gameObject.SetActive(visible);
+        }
+
         public string PromptFor(string action, int index)
         {
             if (story.InNightThree) return ThreePrompt(action);

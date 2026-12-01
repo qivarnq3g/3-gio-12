@@ -63,12 +63,13 @@ namespace BaGio12.Story
             shownScreen = id; screenAt = Now;
             scroll = Vector2.zero;
             screenChoices.Reset(id == "ended" ? 1.1f : .1f);
+            if (id == "phone1:messages" && (CanReplyRoom || CanSend("room:given"))) screenChoices.selected = -1;
             shownMessageCount = -1;
         }
 
-        static int Pick(HudChoices list, float x, float y, List<(string label, Action run, bool enabled)> items, float size = 30, float row = 66, float width = 900)
+        static int Pick(HudChoices list, float x, float y, List<(string label, Action run, bool enabled)> items, float size = 30, float row = 66, float width = 900, bool explicitChoice = false)
         {
-            int index = HudKit.Choices(list, x, y, items.Select(i => i.label).ToList(), items.Select(i => i.enabled).ToList(), size, row, width);
+            int index = HudKit.Choices(list, x, y, items.Select(i => i.label).ToList(), items.Select(i => i.enabled).ToList(), size, row, width, explicitChoice);
             if (index >= 0) items[index].run();
             return index;
         }
@@ -243,7 +244,7 @@ namespace BaGio12.Story
             HudKit.Label(new Rect(left, 180, listWidth, 30), story.State.night1_slept ? "Báo thức 03:12   ·   Đã tắt lúc 03:41" : "Báo thức 03:12", 20, HudKit.Fade(HudKit.Warm, .7f));
             DrawMessageList(new Rect(left, 228, listWidth, HudKit.Height - 228 - 180));
             var items = new List<(string label, Action run, bool enabled)>();
-            if (story.State.night1_slept && State.roomReply == "unanswered")
+            if (CanReplyRoom)
             {
                 items.Add(("Cháu ở phòng 7.", () => ReplyRoom(true), true));
                 items.Add(("Cháu xin phép không gửi số phòng.", () => ReplyRoom(false), true));
@@ -251,7 +252,7 @@ namespace BaGio12.Story
             if (items.Count > 0)
             {
                 HudKit.Label(new Rect(choiceX, 214, choiceWidth, 30), "Trả lời", 20, HudKit.Fade(HudKit.Paper, .45f));
-                Pick(screenChoices, choiceX, 252, items, 26, 62, choiceWidth);
+                Pick(screenChoices, choiceX, 252, items, 26, 62, choiceWidth, explicitChoice: true);
                 HudKit.Footer("W S", "Chọn", "Enter", "Gửi", "2", "Máy của bạn", "Esc", "Cất máy");
             }
             else HudKit.Footer("2", "Máy của bạn", "Esc", "Cất máy");

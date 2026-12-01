@@ -105,7 +105,7 @@ namespace BaGio12.Story
             if (items.Count == 0) { TabFooter(false); return; }
             HudKit.Label(new Rect(choiceX, 246, choiceWidth, 30), "Trả lời", 20, HudKit.Fade(HudKit.Paper, .45f));
             float row = Mathf.Min(62, (HudKit.Height - 290 - 200) / Mathf.Max(1, items.Count));
-            Pick(screenChoices, choiceX, 284, items, Mathf.Min(26, row * .44f), row, choiceWidth);
+            Pick(screenChoices, choiceX, 284, items, Mathf.Min(26, row * .44f), row, choiceWidth, explicitChoice: CanSend("room:given"));
             TabFooter(true, "Gửi");
         }
 

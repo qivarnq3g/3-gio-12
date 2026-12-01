@@ -250,12 +250,15 @@ namespace BaGio12.Story
             State.lampTested = true; State.stage = MorningStage.Rest; story.Clock.Set("11:30", 1);
             story.Say("Buồn ngủ quá. Nằm nghỉ một chút."); Checkpoint(); return true;
         }
+        bool CanReplyRoom => story.State.night1_slept && !Transitioning && State.stage < MorningStage.Evening
+            && State.roomReply == "unanswered" && Minutes < At(1, "20:10");
+
         public bool ReplyRoom(bool give)
         {
-            if (!story.State.night1_slept || State.stage >= MorningStage.Evening || State.roomReply != "unanswered") return false;
+            if (!CanReplyRoom) return false;
             State.roomReply = give ? "given" : "refused";
             if (!give) State.momSuspicion = 1;
-            story.State.messages.Add("Bạn · " + story.State.clock + " · Đã gửi: " + (give ? "Cháu ở phòng 7." : "Cháu xin phép không gửi số phòng."));
+            story.State.messages.Add("Bạn · " + story.State.clock + " · Đã gửi: " + NightTwoEvening.QuestionText(give ? "room:given" : "room:refused"));
             // No reply from Mẹ while the student is awake.
             Checkpoint();
             return true;
@@ -269,7 +272,6 @@ namespace BaGio12.Story
         IEnumerator RestSequence()
         {
             yield return new WaitForSeconds(2);
-            if (story.State.night1_slept && State.roomReply != "given") State.momSuspicion = 1;
             State.stage = MorningStage.Evening; State.odometer += 11; ParkBike();
             story.Clock.Set("21:00", 1);
             DeliverDaytimeBatches();
