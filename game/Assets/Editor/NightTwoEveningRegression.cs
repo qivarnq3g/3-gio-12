@@ -70,6 +70,10 @@ public static class NightTwoEveningRegression
                     AssetDatabase.GetAssetPath(m.sharedMesh) == "Assets/Art/Models/Props/" + name + ".fbx"),
                     "expected FBX mesh, not a stand-in: " + name);
             }
+            foreach (string name in new[] { "Night2_SuonNuongTray1", "Night2_SuonNuongTray2" })
+                Check(Visible(name) && all.First(t => t.name == name).GetComponentsInChildren<MeshFilter>(true).Any(m =>
+                    AssetDatabase.GetAssetPath(m.sharedMesh) == "Assets/Art/Models/Props/prop_suon_nuong_tray.fbx"),
+                    "rice counter tray missing: " + name);
             Check(all.Any(t => t.name == "PARK_N2_EveningBike"), "real evening parking marker missing");
             Check(all.Any(t => t.name == "PARK_N2_RiceShop"), "real rice-shop parking marker missing");
             Debug.Log("NIGHT_TWO_EVENING_REAL_MODELS_CONFIRMED_NO_FIXTURES");

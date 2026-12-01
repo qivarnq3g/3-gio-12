@@ -438,6 +438,7 @@ public static class NightOneRealisticSetup
         // env_rice_shop (#23) đã có mặt tiền, quầy món, bàn ghế; thêm bếp ga có nồi canh và nồi cơm cạnh người bán
         // (NPC_N2_RiceSeller ở (60; -1,8)), giữa quầy món và bình gas của env_rice_shop.
         ClearRiceCounterGlass();
+        PlaceRiceCounterDishes(n2Root);
         var shop = PlaceProp("Night2_RiceShop", n2Root, OnGround(new Vector3(61.0f, 0, -1.7f)), Quaternion.identity);
         if (shop != null) AddBox(shop, new Vector3(0, .55f, -.31f), new Vector3(.6f, 1.1f, 1.25f));
         else missing.Add("Night2_RiceShop.fbx");
@@ -497,15 +498,58 @@ public static class NightOneRealisticSetup
             (RiceCounterGlass.Contains(c) ? counter : keep).AddRange(new[] { tris[i], tris[i + 1], tris[i + 2] });
         }
         if (counter.Count == 0) { missing.Add("env_rice_shop counter glass triangles"); return; }
+        int meat = System.Array.FindIndex(mats, m => m != null && m.name == "M_FoodBrown");
+        if (meat >= 0 && meat < mesh.subMeshCount)
+        {
+            var meatTris = mesh.GetTriangles(meat); var meatKeep = new List<int>();
+            for (int i = 0; i < meatTris.Length; i += 3)
+            {
+                var c = toWorld.MultiplyPoint3x4((v[meatTris[i]] + v[meatTris[i + 1]] + v[meatTris[i + 2]]) / 3f);
+                if (!RiceCounterMeat.Contains(c)) meatKeep.AddRange(new[] { meatTris[i], meatTris[i + 1], meatTris[i + 2] });
+            }
+            mesh.SetTriangles(meatKeep, meat);
+        }
+        else missing.Add("env_rice_shop M_FoodBrown slot");
         mesh.subMeshCount += 1;
         mesh.SetTriangles(keep, glass);
         mesh.SetTriangles(counter, mesh.subMeshCount - 1);
         AssetDatabase.DeleteAsset(RiceShopMesh);
         AssetDatabase.CreateAsset(mesh, RiceShopMesh);
+        var oldMesh = filter.sharedMesh;
         filter.sharedMesh = mesh;
         var collider = renderer.GetComponent<MeshCollider>();
-        if (collider != null && collider.sharedMesh == filter.sharedMesh) collider.sharedMesh = mesh;
+        if (collider != null && collider.sharedMesh == oldMesh) collider.sharedMesh = mesh;
         renderer.sharedMaterials = mats.Concat(new[] { ClearGlass() }).ToArray();
+    }
+
+    static readonly Bounds RiceCounterMeat = new Bounds(new Vector3(60.9f, .97f, -.9f), new Vector3(.9f, .1f, .76f));
+    const string SuonTex = "Assets/Art/TexturesPBR/night2_suon_nuong/night2_suon_nuong";
+    static void PlaceRiceCounterDishes(Transform n2Root)
+    {
+        SuonNuongMaterial();
+        Physics.SyncTransforms();
+        var trays = new[] { (x: 60.69f, yaw: 0f), (x: 61.11f, yaw: 180f) };
+        for (int i = 0; i < trays.Length; i++)
+        {
+            var from = new Vector3(trays[i].x, 1.3f, RiceCounterMeat.center.z);
+            float y = Physics.Raycast(from, Vector3.down, out var hit, .6f) && hit.point.y > .9f && hit.point.y < 1f ? hit.point.y : .96f;
+            var tray = PlaceProp("prop_suon_nuong_tray", n2Root, new Vector3(from.x, y + .002f, from.z), Quaternion.Euler(0, trays[i].yaw, 0));
+            if (tray == null) { missing.Add("prop_suon_nuong_tray.fbx"); return; }
+            tray.name = $"Night2_SuonNuongTray{i + 1}";
+        }
+    }
+
+    static void SuonNuongMaterial()
+    {
+        const string path = PbrRoot + "/M_Night2_SuonNuong.mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, path); }
+        m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(SuonTex + "_albedo.jpg"));
+        m.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>(SuonTex + "_normal.jpg")); m.EnableKeyword("_NORMALMAP");
+        m.SetTexture("_MetallicGlossMap", AssetDatabase.LoadAssetAtPath<Texture2D>(SuonTex + "_mask.png")); m.EnableKeyword("_METALLICSPECGLOSSMAP");
+        m.SetFloat("_Smoothness", 1f); m.SetFloat("_BumpScale", 1f);
+        m.SetColor("_BaseColor", Color.white);
+        EditorUtility.SetDirty(m);
     }
 
     static Material ClearGlass()
