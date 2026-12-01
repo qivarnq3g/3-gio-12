@@ -14,10 +14,10 @@ Cú pháp (thẻ, ô số liệu, sơ đồ luồng, ảnh) ở đầu `tools/bu
 | Ảnh | Nguồn | Ghi chú |
 |---|---|---|
 | `anh/dien-thoai-ngan.png` | Ảnh chụp từ game (`docs/game/may-ngan-night01.png`) | Thật |
-| `anh/cong-an-phuong.jpg` | Ảnh chụp trong Unity của trụ sở công an phường (nhánh #138) | Thật |
+| `anh/cong-an-phuong.jpg` | Ảnh chụp trong Unity của trụ sở công an phường | Thật |
 | `anh/website-cau-do.png` | Chụp `arg-site/index.html` bằng Edge không giao diện | Thật |
 | `anh/hem-3am.png` | `game/Assets/Art/Backgrounds/hem-3am.png`: ảnh tham chiếu bối cảnh tạo bằng AI | Dùng làm nền bìa và slide cuối; slide bìa ghi rõ; không phải ảnh trong game |
-| `docs/thiet-ke/**.png` | Sơ đồ UML của nhóm | Cần `git lfs pull` |
+| `docs/thiet-ke/**.png` | Sơ đồ theo ngôn ngữ mô hình hóa thống nhất (UML) của nhóm | Cần `git lfs pull` |
 
 Chưa dùng ảnh Đêm 2 và Đêm 3 từ nhánh của Phúc vì đó là giao diện tạm cho bản thô. Khi giao diện điện thoại hoàn chỉnh, chụp lại và thay vào slide 2 hoặc 3.
 
@@ -25,13 +25,13 @@ Chưa dùng ảnh Đêm 2 và Đêm 3 từ nhánh của Phúc vì đó là giao 
 
 | Việc | Người | Hạn |
 |---|---|---|
-| Thêm slide kết quả test và chơi thử (mẫu ở `slide-bo-sung.md`) khi có số liệu thật | Thắng, Quang | 01/12 |
+| Tổng hợp kết quả chạy ca kiểm thử và chơi thử kín. Bổ sung slide theo mẫu `slide-bo-sung.md` khi có kết quả đã ghi nhận | Thắng, Quang | 01/12 |
 | Thay ảnh chụp game bằng ảnh đẹp hơn nếu có (bản chơi thử mới) | Thắng hoặc Phúc | 30/11 |
-| Cập nhật tên miền thật và kết quả kiểm sau triển khai (slide "Một máy ảo, ba container") | Quang | 01/12 |
-| Cập nhật số issue, pull request, commit (slide "Làm việc có kiểm soát") | Quang | 02/12 |
 | Phân người trình bày từng slide và tập canh giờ | Cả nhóm | 02/12 |
 
-Đếm lại issue, pull request, commit:
+Slide triển khai dùng kết quả kiểm ngày 01/12/2026 ở mục 3.6 và chi phí ở bảng 4.3 của báo cáo. Số liệu ở slide quy trình lấy theo toàn kho mã nguồn ngày 01/12/2026.
+
+Các lệnh dưới đây đếm lại mục công việc (issue), yêu cầu gộp (pull request) và lần ghi thay đổi (commit).
 
 ```bash
 gh issue list --state all --limit 300 --json state | python -c "import json,sys,collections; print(collections.Counter(i['state'] for i in json.load(sys.stdin)))"
@@ -39,4 +39,4 @@ gh pr list --state all --limit 300 --json state | python -c "import json,sys,col
 git rev-list --count origin/main
 ```
 
-Ảnh `.png` và `.jpg` trong repo do Git LFS quản lý; chạy `git lfs pull` trước khi dựng, nếu không ảnh sẽ trống.
+Ảnh `.png` và `.jpg` trong kho mã nguồn do phần mở rộng Git Large File Storage (Git LFS) quản lý. Chạy `git lfs pull` trước khi dựng để slide có đủ ảnh.
