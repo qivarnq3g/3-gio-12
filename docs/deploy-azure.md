@@ -89,7 +89,7 @@ cd ~/app
 cp .env.production.example .env.production
 nano .env.production        # điền DOMAIN, POSTGRES_PASSWORD, ADMIN_EMAIL, ADMIN_PASSWORD
 docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
-docker compose -f docker-compose.prod.yml ps
+docker compose --env-file .env.production -f docker-compose.prod.yml ps
 ```
 
 Lần dựng đầu mất vài phút. Máy đang chạy HTTPS tại `https://3gio12.qivarn.id.vn` với `DOMAIN=3gio12.qivarn.id.vn`. Bản ghi A trên Cloudflare trỏ tới IP công khai `20.194.96.33` ở chế độ chỉ DNS. Máy mở cổng 80 và 443. Caddy xin chứng chỉ HTTPS khi có yêu cầu đầu tiên vào `DOMAIN`, với cổng 80 mở và tên miền trỏ đúng về máy ảo.
@@ -98,14 +98,14 @@ Sao lưu hằng đêm (cron của `azureuser`):
 
 ```bash
 mkdir -p ~/backups
-( crontab -l 2>/dev/null; echo '15 3 * * * cd ~/app && docker compose -f docker-compose.prod.yml exec -T postgres pg_dump -U threetwelve threetwelve | gzip > ~/backups/$(date +\%F).sql.gz' ) | crontab -
+( crontab -l 2>/dev/null; echo '15 3 * * * cd ~/app && docker compose --env-file .env.production -f docker-compose.prod.yml exec -T postgres pg_dump -U threetwelve threetwelve | gzip > ~/backups/$(date +\%F).sql.gz' ) | crontab -
 ```
 
 ## 6. Cách kiểm
 
 Làm theo thứ tự và ghi kết quả vào PR hoặc issue của #32.
 
-1. `docker compose -f docker-compose.prod.yml ps`: ba dịch vụ ở trạng thái chạy, `postgres` khỏe.
+1. `docker compose --env-file .env.production -f docker-compose.prod.yml ps`: ba dịch vụ ở trạng thái chạy, `postgres` khỏe.
 2. `https://<DOMAIN>/` mở website câu đố, ổ khóa HTTPS hợp lệ.
 3. `https://<DOMAIN>/admin/` mở trang đăng nhập; đăng nhập bằng `ADMIN_EMAIL` và `ADMIN_PASSWORD`.
 4. `POST https://<DOMAIN>/api/v1/telemetry/batches` với một lô hợp lệ trả 200; sự kiện hiện trên dashboard.
