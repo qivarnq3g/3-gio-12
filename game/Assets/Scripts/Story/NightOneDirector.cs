@@ -90,6 +90,7 @@ namespace BaGio12.Story
         public bool NotebookOpen { get; private set; }
         public bool HasNgan => State.hasNganPhone;
         public bool InNightTwo => State.nightTwoStarted;
+        public bool InNightThree => State.nightThreeStarted;
         public NightTwoMorning Morning { get; private set; }
         float subtitleUntil, roomSeconds, immuneUntil;
         float hidingSeconds;
@@ -270,7 +271,7 @@ namespace BaGio12.Story
                             State.stage = NightStage.Exploration;
                             Checkpoints.Save("n1.parking", State, parkingSpawn.position, parkingSpawn.eulerAngles.y + 180);
                         }
-                        Objective = "Bạn hãy đọc tin nhắn trên máy của Ngân bằng phím 1, rồi đi xem quanh hẻm hoặc lên phòng 7 ở tầng ba nhà trọ cô Liên.";
+                        Objective = "Bạn hãy đọc tin nhắn trên máy của Ngân bằng phím 1, rồi về cổng nhà trọ cô Liên phụ cô dựng lại mấy chậu kiểng bị mưa làm ngã. Phụ cô xong, bạn mới lên phòng 7 ở tầng ba.";
                         Say("Sinh viên (nghĩ): Không cài mật khẩu luôn hả trời."); player.SetPhone(1);
                     }
                     break;
@@ -314,7 +315,7 @@ namespace BaGio12.Story
         public void EnterRoom()
         {
             if (State.stage >= NightStage.Room) { Say("Bạn đang ở trong phòng 7 rồi."); return; }
-            if (!State.helpedLien) { Say("Cô Liên đang loay hoay với chậu cây ở cổng, bạn hãy phụ cô dựng lại trước khi lên phòng."); return; }
+            if (!State.helpedLien) { Say("Cô Liên đang loay hoay với mấy chậu kiểng ở cổng, bạn hãy xuống cổng phụ cô dựng lại trước khi vào phòng."); return; }
             State.stage = NightStage.Room; SetClock("21:20");
             bag.transform.position = bagAtDoor.position; State.bagPosition=bag.transform.position;State.hasBagPosition=true;
             Checkpoints.Save("n1.room7", State, roomSpawn.position, roomSpawn.eulerAngles.y + 90);
@@ -465,7 +466,7 @@ namespace BaGio12.Story
         {
             if (batch == "A")
             {
-                foreach (string line in Dialogue.batchA) Deliver("Mẹ · 20:57 · 4 phút trước: " + line);
+                foreach (string line in Dialogue.batchA) Deliver("Mẹ · 20:56 · 4 phút trước: " + line);
                 PhonePrototype.Instance?.DeliverBatch("A");
             }
             else if (batch == "B")
@@ -587,11 +588,16 @@ namespace BaGio12.Story
             TelemetryProduced?.Invoke(new NightCompletedTelemetry(isReplay,Mathf.Max(0,Mathf.FloorToInt(Time.time-nightStartedAt))));
             completedInSession=true;
         }
+        static readonly string[] EndingIds = { "bystander", "scapegoat", "freezer", "empty_room", "deadline_passed", "home", "red_thread_sandal" };
+        public bool SandalEndingUnlocked => GetComponent<BaGio12.Persistence.NightPersistence>()?.Online?.Profile?.HasUnlock(BaGio12.Online.PlayerProfile.SandalUnlock) == true;
         public void End(string ending)
         {
+            if (System.Array.IndexOf(EndingIds, ending) < 0) return;
+            if (ending == "red_thread_sandal" && !SandalEndingUnlocked) return;
+            if (State.stage == NightStage.Ended && State.ending == ending) return;
             CloseModal(); State.alarm=false; State.stage = NightStage.Ended; State.ending = ending;
             BlackTitle = "NGƯỜI QUA ĐƯỜNG"; player.SetPhone(0); player.SetOverlay(true); sound.Stop();
-            TelemetryProduced?.Invoke(new EndingTelemetry(ending));
+            TelemetryProduced?.Invoke(new EndingTelemetry(ending) { night = InNightThree ? 3 : InNightTwo ? 2 : 1 });
         }
         public void Shout(NightObserver source)
         {
@@ -728,7 +734,7 @@ namespace BaGio12.Story
             BlackTitle = ""; roomSeconds = 0; hidingSeconds = 0; hideAnchor = player.transform.position;
             foreach (var o in observers) o.ResetObserver(State.phonePlaced);
             foreach (var l in alertLights) l.enabled = false;
-            Objective = State.stage >= NightStage.Room ? "Khám phá phòng 7 rồi tới nệm." : "Khám phá hẻm, đọc tin và lên phòng 7.";
+            Objective = State.stage >= NightStage.Room ? "Bạn hãy xem qua đồ đạc trong phòng 7, rồi tới nệm nằm nghỉ." : State.helpedLien ? "Bạn hãy đi cầu thang lên tầng ba và vào phòng 7, phòng trọ của bạn." : "Bạn hãy đọc tin nhắn trên máy của Ngân bằng phím 1, rồi về cổng nhà trọ cô Liên phụ cô dựng lại mấy chậu kiểng bị mưa làm ngã. Phụ cô xong, bạn mới lên phòng 7 ở tầng ba.";
             bag.transform.position = State.hasBagPosition ? State.bagPosition : bagAtDoor.position;
             SyncWorld();
             if (InNightTwo) Morning.RestoreControl();

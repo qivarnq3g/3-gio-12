@@ -5,6 +5,12 @@ namespace BaGio12.Story
     {
         public NightOneDirector director;
         public Transform flap;
-        void LateUpdate() {flap.localRotation=Quaternion.Euler(director.State.bagOpen?-28:0,0,0);}
+        public GameObject closedModel, openModel;
+        void LateUpdate()
+        {
+            bool open = director.State.bagOpen;
+            if (closedModel != null && openModel != null && openModel.activeSelf != open) { openModel.SetActive(open); closedModel.SetActive(!open); }
+            if (flap != null) flap.localRotation = Quaternion.Euler(open ? -28 : 0, 0, 0);
+        }
     }
 }

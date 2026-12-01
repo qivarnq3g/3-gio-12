@@ -64,7 +64,7 @@ Truy đuổi có bị tóm và chạy trốn của bản nộp (yêu cầu chứ
 ### 5.2. Màn 3.2: đi mua đồ (08:10)
 
 1. Xuống nhà xe, bật máy xe: Sổ tay ghi số. Nếu đêm 1 đi ngủ, số đã tăng khoảng 11 km so với 21:00 hôm qua.
-2. Lái ra đường lớn, dừng đèn đỏ một lần (độc thoại một câu về chuyện phòng không có chỗ để đồ).
+2. Lên xe thì màn hình tối dần rồi sáng lại ở cửa hàng; không có đoạn lái (bỏ từ 30/11/2026, #181, vì đoạn lái theo đường thẳng xuyên tường). Độc thoại một câu về chuyện phòng không có chỗ để đồ chưa có trong game.
 3. Cửa hàng đồ gia dụng: cậu nhân viên đang xếp thùng nồi cơm. Chọn kệ nhựa bốn tầng loại ráp được và đèn kẹp bàn màu đen. Trả tiền mặt rút từ túi quần; Sinh viên nghĩ "Còn tiền trong túi quần. Hên." (Sinh viên tin ví rớt hôm té xe; sự thật tiền do Linh để sẵn.)
 4. Chở thùng kệ về, dựng xe cạnh chiếc Cub, tắt máy: Sổ tay ghi số.
 
@@ -151,7 +151,7 @@ Biến cần lưu cho đêm 3: `prologue_beaten`, `odo_log`, `night1_slept`, `ni
 
 ### 9.1. Cơ chế cho Phúc
 
-- Lái xe trên đoạn đường cố định: tăng tốc, phanh, dừng đèn đỏ; không va chạm. Bật, tắt máy xe ghi vào `odo_log`.
+- Đi xe: bấm E ở xe thì chuyển cảnh tới điểm đỗ đích, không lái (#181). Bật, tắt máy xe ghi vào `odo_log`.
 - Người quan sát không thua (cô Liên): bị thấy chỉ chạy hội thoại rồi cho đi.
 - Ráp kệ: chuỗi bốn tương tác.
 - Nằm nghỉ tự kích hoạt khi đi lại quá lâu; màn hình chớp tắt theo luật thức hai đêm.

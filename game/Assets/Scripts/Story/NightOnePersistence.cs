@@ -34,8 +34,11 @@ namespace BaGio12.Story
             {
                 StopAllCoroutines(); Busy = false; HoldProgress = 0;
                 State = save.state.Copy(); Clock = new StoryClock(State);
+                NightTwoEvening.RestoreTea(State);
                 Morning.SyncWorld();
-                Checkpoints.Save(save.checkpointId, save.checkpointState, save.checkpointPosition, save.checkpointYaw);
+                var checkpoint = save.checkpointState.Copy();
+                NightTwoEvening.RestoreTea(checkpoint);
+                Checkpoints.Save(save.checkpointId, checkpoint, save.checkpointPosition, save.checkpointYaw);
                 hidingSeconds = save.hidingSeconds; hideAnchor = save.position;
                 roomSeconds = save.roomSeconds; immuneUntil = Time.time + save.immuneRemaining;
                 PrologueElapsed = save.prologueElapsed; PrologueDeparted = save.prologueDeparted; leftStart = save.leftStart; shoutCount = save.shoutCount;

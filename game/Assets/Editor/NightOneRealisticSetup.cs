@@ -8,6 +8,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.AI;
+using UnityEngine.Rendering.Universal;
 
 public static class NightOneRealisticSetup
 {
@@ -17,6 +18,7 @@ public static class NightOneRealisticSetup
     const string MatRoot = "Assets/Scenes/Night01/Materials";
     const string PoliceStation = "env_police_station";
     const string PoliceDesk = "Night3_PoliceDesk";
+    const string FpsArmsPath = "Assets/Prefabs/Player/NightOneFpsArms.prefab";
     static Transform blockout, gameplay;
     static readonly List<string> missing = new List<string>();
     static readonly List<NightObserver> watchers = new List<NightObserver>();
@@ -52,7 +54,8 @@ public static class NightOneRealisticSetup
         PlacePoliceModel(desk, exterior.transform, new Vector3(0, .09f, 2.22f));
         var reception = new GameObject("Police reception light").AddComponent<Light>();
         reception.transform.SetParent(exterior.transform, false);
-        reception.transform.localPosition = new Vector3(0, 2.80f, 2.05f);
+        // In front of the counter so the sign and red band facing the visitor are lit; the desk sits at z 2.22.
+        reception.transform.localPosition = new Vector3(0, 2.80f, 1.25f);
         reception.type = LightType.Point;
         reception.color = new Color(1f, .91f, .76f);
         reception.range = 5f;
@@ -125,6 +128,24 @@ public static class NightOneRealisticSetup
         if (!EditorSceneManager.SaveScene(scene))
             throw new System.IO.IOException("Could not save " + ScenePath);
         Debug.Log("POLICE_STATION_UPDATED");
+    }
+
+    [MenuItem("3 Gio 12/Update Bread Cart in Night One Realistic")]
+    public static void UpdateBreadCart()
+    {
+        var scene = EditorSceneManager.OpenScene(ScenePath);
+        var cart = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<Transform>(true))
+            .Single(t => t.name == "Night2_BreadCart").gameObject;
+        var asset = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Models/Props/Night2_BreadCart.fbx");
+        var source = asset.GetComponentsInChildren<Renderer>(true);
+        var target = cart.GetComponentsInChildren<Renderer>(true);
+        for (int i = 0; i < target.Length; i++) target[i].sharedMaterials = source[i].sharedMaterials;
+        ApplyPbrMaterials(cart);
+        foreach (var c in cart.GetComponents<BoxCollider>()) Object.DestroyImmediate(c);
+        AddBoundsCollider(cart);
+        if (!EditorSceneManager.SaveScene(scene))
+            throw new System.IO.IOException("Could not save " + ScenePath);
+        Debug.Log("BREAD_CART_UPDATED " + cart.GetComponent<BoxCollider>().size + " " + string.Join(",", target.SelectMany(r => r.sharedMaterials).Select(m => m == null ? "null" : m.name)));
     }
 
     static void FoldingGrille(Transform root, float x, float z0, float z1, float height)
@@ -273,7 +294,6 @@ public static class NightOneRealisticSetup
         ["Night2_BreadCart"] = new Dictionary<string, string>
         {
             ["M_TinRoof"] = "M_TinRust", ["M_StainlessSteel"] = "SF_counter_alu",
-            ["M_FoodBrown"] = "SF_goods", ["M_FoodGreen"] = "SF_goods", ["M_FoodYellow"] = "SF_goods",
         },
         ["Night2_ClampLamp"] = new Dictionary<string, string> { ["M_StainlessSteel"] = "SF_rack_chrome", ["M_SteelDark"] = "M_SteelDark" },
         ["Night2_RiceShop"] = new Dictionary<string, string>
@@ -323,6 +343,18 @@ public static class NightOneRealisticSetup
             ApplyPbrMaterials(cart);
             foreach (var r in cart.GetComponentsInChildren<Renderer>(true)) r.enabled = true;
             AddBoundsCollider(cart);
+
+            Physics.SyncTransforms();
+            var cartBounds = RendererBounds(cart);
+            var behind = -cart.transform.forward;
+            var sellerSpot = cartBounds.center + behind * (Vector3.Dot(cartBounds.extents, new Vector3(Mathf.Abs(behind.x), 0, Mathf.Abs(behind.z))) + .35f);
+            if (Physics.Linecast(cartBounds.center + behind * .05f, sellerSpot, out var blocked) && !blocked.transform.IsChildOf(cart.transform))
+            { behind = -behind; sellerSpot = cartBounds.center + behind * (Vector3.Dot(cartBounds.extents, new Vector3(Mathf.Abs(behind.x), 0, Mathf.Abs(behind.z))) + .35f); }
+            var sellerMark = Child("NPC_N2_BanhMiSeller");
+            if (sellerMark != null) { sellerSpot = sellerMark.position; behind = sellerSpot - cartBounds.center; behind.y = 0; if (behind.sqrMagnitude < .0001f) behind = -cart.transform.forward; }
+            var faceCart = Quaternion.LookRotation(-behind).eulerAngles.y;
+            if (CharacterSetup.PlaceIdlePerson("Neighbor", "NPC_N2_BreadSeller", n2Root, OnGround(new Vector3(sellerSpot.x, 0, sellerSpot.z)), faceCart) == null)
+                missing.Add("NPC_N2_BreadSeller (CharacterSetup.Import)");
         }
 
         // 2. Night2_Shelf: replace blockout BH_F3_Room7_Rack
@@ -366,6 +398,15 @@ public static class NightOneRealisticSetup
             l.enabled = false;
         }
 
+        var placedShelf = n2Root.Find("Night2_Shelf");
+        if (placedShelf != null)
+        {
+            var before = placedShelf.position;
+            PushInsideRoom(placedShelf.gameObject, new Vector3(-3.5f, 0, -44f), .02f);
+            var placedLamp = n2Root.Find("Night2_ClampLamp");
+            if (placedLamp != null) placedLamp.position += placedShelf.position - before;
+        }
+
         // 4. HomewareShop_ShelfKit_Box
         var oldBox = Child("HomewareShop_ShelfKit_Box");
         if (oldBox != null)
@@ -399,9 +440,26 @@ public static class NightOneRealisticSetup
         // env_rice_shop (#23) đã có mặt tiền, quầy món, bàn ghế; thêm bếp ga có nồi canh và nồi cơm cạnh người bán
         // (NPC_N2_RiceSeller ở (60; -1,8)), giữa quầy món và bình gas của env_rice_shop.
         ClearRiceCounterGlass();
+        PlaceRiceCounterDishes(n2Root);
         var shop = PlaceProp("Night2_RiceShop", n2Root, OnGround(new Vector3(61.0f, 0, -1.7f)), Quaternion.identity);
         if (shop != null) AddBox(shop, new Vector3(0, .55f, -.31f), new Vector3(.6f, 1.1f, 1.25f));
         else missing.Add("Night2_RiceShop.fbx");
+
+        var sellerMark = Child("NPC_N2_RiceSeller");
+        var riceSellerAt = OnGround(sellerMark != null ? sellerMark.position : new Vector3(60f, 0, -1.8f));
+        var customerSide = Child("PARK_N2_RiceShop");
+        float riceSellerYaw = 0;
+        if (customerSide != null)
+        {
+            var toward = customerSide.position - riceSellerAt; toward.y = 0;
+            if (toward.sqrMagnitude > .01f) riceSellerYaw = Quaternion.LookRotation(toward).eulerAngles.y;
+        }
+        if (CharacterSetup.PlaceIdlePerson("Woman", "NPC_N2_RiceSellerBody", n2Root, riceSellerAt, riceSellerYaw) == null)
+            missing.Add("NPC_N2_RiceSellerBody (CharacterSetup.Import)");
+
+        var gasMark = Child("NPC_N3_GasAttendant");
+        if (gasMark != null && CharacterSetup.PlaceIdlePerson("Neighbor", "NPC_N3_GasAttendantBody", parent, OnGround(gasMark.position), gasMark.eulerAngles.y) == null)
+            missing.Add("NPC_N3_GasAttendantBody (CharacterSetup.Import)");
 
         // Bàn nhựa thấp sát chậu cây phía nam cổng, ngoài lối đi qua cổng; ly trà sữa đặt trên bàn, giấy dán quay ra hẻm.
         var tablePos = OnGround(new Vector3(-0.95f, 0, -44.55f));
@@ -442,15 +500,69 @@ public static class NightOneRealisticSetup
             (RiceCounterGlass.Contains(c) ? counter : keep).AddRange(new[] { tris[i], tris[i + 1], tris[i + 2] });
         }
         if (counter.Count == 0) { missing.Add("env_rice_shop counter glass triangles"); return; }
+        foreach (var (food, area) in RiceCounterPlaceholders)
+        {
+            int slot = System.Array.FindIndex(mats, m => m != null && m.name == food);
+            if (slot < 0 || slot >= mesh.subMeshCount) { missing.Add("env_rice_shop " + food + " slot"); continue; }
+            var foodTris = mesh.GetTriangles(slot); var foodKeep = new List<int>();
+            for (int i = 0; i < foodTris.Length; i += 3)
+            {
+                var c = toWorld.MultiplyPoint3x4((v[foodTris[i]] + v[foodTris[i + 1]] + v[foodTris[i + 2]]) / 3f);
+                if (!area.Contains(c)) foodKeep.AddRange(new[] { foodTris[i], foodTris[i + 1], foodTris[i + 2] });
+            }
+            mesh.SetTriangles(foodKeep, slot);
+        }
         mesh.subMeshCount += 1;
         mesh.SetTriangles(keep, glass);
         mesh.SetTriangles(counter, mesh.subMeshCount - 1);
         AssetDatabase.DeleteAsset(RiceShopMesh);
         AssetDatabase.CreateAsset(mesh, RiceShopMesh);
+        var oldMesh = filter.sharedMesh;
         filter.sharedMesh = mesh;
         var collider = renderer.GetComponent<MeshCollider>();
-        if (collider != null && collider.sharedMesh == filter.sharedMesh) collider.sharedMesh = mesh;
+        if (collider != null && collider.sharedMesh == oldMesh) collider.sharedMesh = mesh;
         renderer.sharedMaterials = mats.Concat(new[] { ClearGlass() }).ToArray();
+    }
+
+    static readonly (string food, Bounds area)[] RiceCounterPlaceholders =
+    {
+        ("M_FoodBrown", new Bounds(new Vector3(60.9f, .97f, -.9f), new Vector3(.9f, .1f, .76f))),
+        ("M_FoodGreen", new Bounds(new Vector3(59.43f, .97f, -.9f), new Vector3(1.95f, .1f, .76f))),
+        ("M_FoodYellow", new Bounds(new Vector3(59.43f, .97f, -.9f), new Vector3(1.95f, .1f, .76f))),
+    };
+    public static readonly (string prop, string tex, string mat, string name, float x, float yaw)[] RiceCounterDishes =
+    {
+        ("prop_suon_nuong_tray", "night2_suon_nuong", "M_Night2_SuonNuong", "Night2_SuonNuongTray1", 60.69f, 0f),
+        ("prop_suon_nuong_tray", "night2_suon_nuong", "M_Night2_SuonNuong", "Night2_SuonNuongTray2", 61.11f, 180f),
+        ("prop_ca_kho_thit_kho_trays", "night2_kho_trays", "M_Night2_KhoTrays", "Night2_KhoTrays", 59.88f, 90f),
+        ("prop_ga_xoi_mo_rau_muong_trays", "night2_ga_rau_trays", "M_Night2_GaRauTrays", "Night2_GaRauTrays", 58.98f, 90f),
+    };
+    static void PlaceRiceCounterDishes(Transform n2Root)
+    {
+        Physics.SyncTransforms();
+        foreach (var dish in RiceCounterDishes)
+        {
+            DishMaterial(dish.mat, dish.tex);
+            var from = new Vector3(dish.x, 1.3f, -.9f);
+            float y = Physics.Raycast(from, Vector3.down, out var hit, .6f) && hit.point.y > .9f && hit.point.y < 1f ? hit.point.y : .96f;
+            var tray = PlaceProp(dish.prop, n2Root, new Vector3(from.x, y + .002f, from.z), Quaternion.Euler(0, dish.yaw, 0));
+            if (tray == null) { missing.Add(dish.prop + ".fbx"); continue; }
+            tray.name = dish.name;
+        }
+    }
+
+    static void DishMaterial(string name, string tex)
+    {
+        var path = $"{PbrRoot}/{name}.mat";
+        var root = $"Assets/Art/TexturesPBR/{tex}/{tex}";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, path); }
+        m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(root + "_albedo.jpg"));
+        m.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>(root + "_normal.jpg")); m.EnableKeyword("_NORMALMAP");
+        m.SetTexture("_MetallicGlossMap", AssetDatabase.LoadAssetAtPath<Texture2D>(root + "_mask.png")); m.EnableKeyword("_METALLICSPECGLOSSMAP");
+        m.SetFloat("_Smoothness", 1f); m.SetFloat("_BumpScale", 1f);
+        m.SetColor("_BaseColor", Color.white);
+        EditorUtility.SetDirty(m);
     }
 
     static Material ClearGlass()
@@ -480,6 +592,137 @@ public static class NightOneRealisticSetup
         ApplyPbrMaterials(go);
         foreach (var r in go.GetComponentsInChildren<Renderer>(true)) r.enabled = true;
         return go;
+    }
+
+    static Bounds RendererBounds(GameObject go)
+    {
+        var renderers = go.GetComponentsInChildren<Renderer>(true);
+        if (renderers.Length == 0) return new Bounds(go.transform.position, Vector3.zero);
+        var b = renderers[0].bounds;
+        foreach (var r in renderers) b.Encapsulate(r.bounds);
+        return b;
+    }
+
+    const string DressNoBedMesh = "Assets/Art/MeshesPBR/BH_Dress_without_room7_bed.asset";
+
+    static void PlaceRoomMattress(Bounds bed)
+    {
+        var filter = Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault(f => f.name == "BH_Dress");
+        if (filter == null || filter.sharedMesh == null) missing.Add("BH_Dress");
+        else
+        {
+            var source = filter.sharedMesh;
+            var mesh = source.name.EndsWith("_without_room7_bed") ? source : Object.Instantiate(source);
+            mesh.name = source.name.EndsWith("_without_room7_bed") ? source.name : source.name + "_without_room7_bed";
+            var toWorld = filter.transform.localToWorldMatrix;
+            var v = mesh.vertices;
+            var bedCut = new Bounds(new Vector3(bed.center.x, bed.min.y + .3f, bed.center.z), new Vector3(bed.size.x + .1f, .7f, bed.size.z + .1f));
+            var cord = new Bounds();
+            cord.SetMinMax(new Vector3(-3.66f, bed.min.y - .01f, -46.1f), new Vector3(-1.97f, bed.min.y + .29f, -45.54f));
+            var materials = filter.GetComponent<MeshRenderer>().sharedMaterials;
+            var wire = AssetDatabase.LoadAssetAtPath<Material>(PbrRoot + "/M_WireBlack.mat");
+            int removed = 0;
+            for (int s = 0; s < mesh.subMeshCount; s++)
+            {
+                bool isWire = wire != null && s < materials.Length && materials[s] == wire;
+                var tris = mesh.GetTriangles(s); var keep = new List<int>(tris.Length);
+                for (int i = 0; i < tris.Length; i += 3)
+                {
+                    var c = toWorld.MultiplyPoint3x4((v[tris[i]] + v[tris[i + 1]] + v[tris[i + 2]]) / 3f);
+                    if (bedCut.Contains(c) || (isWire && cord.Contains(c))) removed++; else keep.AddRange(new[] { tris[i], tris[i + 1], tris[i + 2] });
+                }
+                mesh.SetTriangles(keep, s);
+            }
+            if (mesh != source)
+            {
+                System.IO.Directory.CreateDirectory("Assets/Art/MeshesPBR");
+                AssetDatabase.DeleteAsset(DressNoBedMesh);
+                AssetDatabase.CreateAsset(mesh, DressNoBedMesh);
+                var collider = filter.GetComponent<MeshCollider>();
+                if (collider != null && collider.sharedMesh == source) collider.sharedMesh = mesh;
+                filter.sharedMesh = mesh;
+            }
+            if (removed == 0 && mesh != source) missing.Add("BH_Dress room 7 bed triangles");
+        }
+
+        var mattress = PlaceProp("prop_mattress_room7", gameplay, Vector3.zero, Quaternion.identity);
+        if (mattress == null) { missing.Add("prop_mattress_room7.fbx"); return; }
+        var size = RendererBounds(mattress).size;
+        if ((size.x > size.z) != (bed.size.x > bed.size.z)) mattress.transform.rotation = Quaternion.Euler(0, 90, 0);
+        var b = RendererBounds(mattress);
+        mattress.transform.position += new Vector3(bed.center.x - b.center.x, bed.min.y + .002f - b.min.y, bed.center.z - b.center.z);
+        foreach (var c in mattress.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
+    }
+
+    static void PushInsideRoom(GameObject go, Vector3 interior, float gap)
+    {
+        foreach (var dir in new[] { Vector3.right, Vector3.left, Vector3.forward, Vector3.back })
+        {
+            Physics.SyncTransforms();
+            var b = RendererBounds(go);
+            var origin = b.center;
+            if (dir.x != 0) origin.x = interior.x; else origin.z = interior.z;
+            var hits = Physics.RaycastAll(origin, dir, 4f, ~0, QueryTriggerInteraction.Ignore)
+                .Where(h => !h.transform.IsChildOf(go.transform)).OrderBy(h => h.distance).ToArray();
+            if (hits.Length == 0) continue;
+            float limit = Vector3.Dot(hits[0].point, dir) - gap;
+            float edge = Vector3.Dot(b.center, dir) + Vector3.Dot(b.extents, new Vector3(Mathf.Abs(dir.x), 0, Mathf.Abs(dir.z)));
+            if (edge > limit) go.transform.position -= dir * (edge - limit);
+        }
+    }
+
+    static GameObject PlaceRoomBackpack(NightOneDirector story, Vector3 wallFoot, out Vector3 size)
+    {
+        var closedAsset = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Models/Props/prop_backpack_room7_closed.fbx");
+        var openAsset = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Models/Props/prop_backpack_room7_open.fbx");
+        if (closedAsset == null || openAsset == null)
+        {
+            missing.Add("prop_backpack_room7_closed.fbx / prop_backpack_room7_open.fbx");
+            size = new Vector3(.4f, .5f, .3f);
+            var cube = Interact("Backpack", At(wallFoot + new Vector3(0, size.y / 2, -size.z / 2 - .02f), size), 0, NightAction.Bag, "Xem kỹ ba lô", dark);
+            var flap = GameObject.CreatePrimitive(PrimitiveType.Cube); flap.name = "Backpack main pocket flap"; Object.DestroyImmediate(flap.GetComponent<Collider>());
+            flap.transform.SetParent(cube.transform, false); flap.transform.localPosition = Vector3.up * .5f; flap.transform.localScale = new Vector3(.85f, .15f, .8f);
+            flap.GetComponent<Renderer>().sharedMaterial = Mat("Interact", new Color(.2f, .55f, .5f));
+            var cubePresentation = cube.AddComponent<NightBagPresentation>(); cubePresentation.director = story; cubePresentation.flap = flap.transform;
+            return cube;
+        }
+
+        var root = new GameObject("Backpack");
+        root.transform.SetParent(gameplay, false);
+        root.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+        var closed = Object.Instantiate(closedAsset, root.transform); closed.name = "Backpack closed";
+        var open = Object.Instantiate(openAsset, root.transform); open.name = "Backpack open";
+        foreach (var model in new[] { closed, open })
+        {
+            ApplyPbrMaterials(model);
+            foreach (var c in model.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
+            foreach (var r in model.GetComponentsInChildren<Renderer>(true)) r.enabled = true;
+        }
+
+        var closedBounds = RendererBounds(closed);
+        if (closedBounds.size.y < .1f || closedBounds.size.y > 2f)
+        {
+            float scale = .46f / Mathf.Max(closedBounds.size.y, .0001f);
+            closed.transform.localScale *= scale; open.transform.localScale *= scale;
+            closedBounds = RendererBounds(closed);
+        }
+
+        var shift = RendererBounds(open).center - closedBounds.center; shift.y = 0;
+        var front = Mathf.Abs(shift.x) > Mathf.Abs(shift.z) ? new Vector3(Mathf.Sign(shift.x), 0, 0) : new Vector3(0, 0, Mathf.Sign(shift.z));
+        root.transform.rotation = Quaternion.FromToRotation(front, Vector3.back);
+
+        closedBounds = RendererBounds(closed);
+        var offset = root.transform.position - closedBounds.center;
+        closed.transform.position += offset; open.transform.position += offset;
+        size = closedBounds.size;
+
+        root.transform.position = new Vector3(wallFoot.x, wallFoot.y + size.y / 2 + .005f, wallFoot.z - size.z / 2 - .02f);
+        var local = Quaternion.Inverse(root.transform.rotation) * size;
+        root.AddComponent<BoxCollider>().size = new Vector3(Mathf.Abs(local.x), Mathf.Abs(local.y), Mathf.Abs(local.z));
+        var interaction = root.AddComponent<NightInteraction>(); interaction.action = NightAction.Bag; interaction.caption = "Xem kỹ ba lô";
+        open.SetActive(false);
+        var presentation = root.AddComponent<NightBagPresentation>(); presentation.director = story; presentation.closedModel = closed; presentation.openModel = open;
+        return root;
     }
 
     static void AddBox(GameObject go, Vector3 center, Vector3 size)
@@ -521,6 +764,11 @@ public static class NightOneRealisticSetup
     [MenuItem("3 Gio 12/Night 1/Create Realistic (overwrites scene)")]
     public static void Create()
     {
+        var armsPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(FpsArmsPath);
+        var arms = armsPrefab != null ? armsPrefab.GetComponentInChildren<FpsArmsAnimator>() : null;
+        if (arms == null || arms.armsCamera == null || arms.animatedCamera == null)
+            throw new System.InvalidOperationException("Invalid FPS arms prefab: " + FpsArmsPath);
+
         missing.Clear(); watchers.Clear();
         if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) != null) AssetDatabase.DeleteAsset(ScenePath);
         if (!AssetDatabase.CopyAsset(SourcePath, ScenePath)) throw new System.Exception("Cannot copy " + SourcePath);
@@ -536,6 +784,7 @@ public static class NightOneRealisticSetup
 
         var controller = Object.FindFirstObjectByType<FirstPersonPlayer>();
         if (controller == null) throw new System.Exception("Player missing from " + SourcePath);
+        InstallFpsArms(controller, armsPrefab);
         controller.showTestHud = false;
         var story = new GameObject("NightOneDirector").AddComponent<NightOneDirector>(); story.player = controller;
         story.gameObject.AddComponent<NightOneHud>().story = story;
@@ -561,8 +810,8 @@ public static class NightOneRealisticSetup
         Lamp("Camera red LED", led.center + Vector3.left * .03f, Color.red, .1f, 1);
 
         var hung = Watch("Chú Hùng", new Vector3(2.6f, .05f, -2.4f), 270, 20, 5, 5, story); hung.flashlight = true;
-        var stool = Box("Dishwasher_Stool", new Vector3(-1.45f, 0, -10.5f), new Vector3(-1.15f, .35f, -10.2f));
-        Watch("Người phụ nữ", new Vector3(stool.center.x, 0, stool.center.z), 90, 13, 3, 3, story).irregularLook = true;
+        var dishwasher = Watch("Người phụ nữ", new Vector3(-1.3f, .11f, -10.35f), 90, 13, 3, 3, story);
+        dishwasher.irregularLook = true;
         var kids = new Vector3(1.4f, 0, -15);
         Watch("Đứa nhỏ 1", kids, 270, 12, 4, 6, story, true).patrol = true;
         Watch("Đứa nhỏ 2", kids + new Vector3(0, 0, -1.5f), 270, 12, 4, 8, story, true).patrol = true;
@@ -594,9 +843,14 @@ public static class NightOneRealisticSetup
         };
 
         var ownSlot = Box("Garage_Bike_L02", new Vector3(2.2f, 0, -50.65f), new Vector3(4.1f, 1.1f, -49.95f));
-        Interact("Own bike", ownSlot, .05f, NightAction.ParkBike, "Dựng xe / xem đồng hồ");
         var roots = Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).Where(t => t.parent == null).ToArray();
         var ownBike = roots.Where(t => t.name.StartsWith("Garage Cub ")).OrderBy(t => (t.position - ownSlot.center).sqrMagnitude).FirstOrDefault();
+        // #165: lời dẫn bảo dựng cạnh chiếc Cub đỏ (cũng là chỗ đặt máy Ngân), nên xe người chơi và vùng dựng xe sang chỗ trống PARK_N1_PlayerBike cạnh nó.
+        var redCub = roots.Where(t => t.name.StartsWith("Garage Cub ")).OrderBy(t => (t.position - new Vector3(-3.15f, 0, -51.1f)).sqrMagnitude).FirstOrDefault();
+        var parkAt = Point("PARK_N1_PlayerBike", new Vector3(-3.15f, 0, -52.15f));
+        ownSlot = new Bounds(new Vector3(parkAt.x, .55f, parkAt.z), new Vector3(1.9f, 1.1f, .7f));
+        if (ownBike != null) ownBike.SetPositionAndRotation(new Vector3(parkAt.x, ownBike.position.y, parkAt.z), redCub != null ? redCub.rotation : ownBike.rotation);
+        Interact("Own bike", ownSlot, .05f, NightAction.ParkBike, "Dựng xe / xem đồng hồ");
         var roadBike = roots.Where(t => t.name.StartsWith("Road Cub ")).OrderBy(t => (t.position - story.alleyStart.position).sqrMagnitude).FirstOrDefault();
         if (ownBike == null) missing.Add("Garage Cub (own bike)");
         else
@@ -676,17 +930,23 @@ public static class NightOneRealisticSetup
         if (leaf == null) missing.Add("env_room7_door");
         else { door.leaf = leaf; door.hinge = new Vector3(top.max.x, room.min.y, -41.65f); }
         if (leaf != null && leaf.parent != null) leaf.parent.gameObject.AddComponent<BaGio12.Environment.ProbeLitOverride>();
+        // #169: env_boarding_house chừa lỗ cho phòng 7 rộng hơn env_room7, để hở một khe từ sàn tới trần (x -6,11..-5,80) cạnh khung cửa phòng 8.
+        // Mép trái dừng ở -6,095, trước chỗ tường hành lang kết thúc, để hai mặt không chồng nhau mà lấp lóe; mặt trước z -41,585 sát mép sàn (FloorGapRegression).
+        var filler = GameObject.CreatePrimitive(PrimitiveType.Cube); filler.name = "Room8 wall filler";
+        filler.transform.SetParent(gameplay, false);
+        // Đáy chìm 10 cm dưới room.min.y vì mặt sàn hành lang thấp hơn khoảng 3 cm.
+        filler.transform.position = new Vector3(-5.94f, (room.min.y - .1f + 13.57f) / 2, -41.66f);
+        filler.transform.localScale = new Vector3(.31f, 13.57f - room.min.y + .1f, .15f);
+        var corridorPaint = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/MaterialsPBR/M_WallPaintYellow.mat");
+        if (corridorPaint != null) filler.GetComponent<Renderer>().sharedMaterial = corridorPaint; else missing.Add("M_WallPaintYellow.mat");
         var roomPoint = Point("CHECKPOINT_N1_Room7", new Vector3(-3.5f, 10.2f, -44));
         story.roomSpawn = Marker("Checkpoint room7", new Vector3(roomPoint.x, room.min.y + .08f, roomPoint.z), 0);
-        var doorBag = Point("PLACE_N1_BackpackDoor", new Vector3(-2.5f, 10.2f, -42));
-        story.bagAtDoor = Marker("Bag beside door", new Vector3(doorBag.x - .3f, room.min.y + .25f, doorBag.z - .45f));
+        Point("PLACE_N1_BackpackDoor", new Vector3(-2.5f, 10.2f, -42));
         story.bed = Interact("Mattress", room, .03f, NightAction.Bed, "Ngồi xuống nệm / nghỉ").transform;
-        story.bag = Interact("Backpack", At(story.bagAtDoor.position, new Vector3(.4f, .5f, .3f)), 0, NightAction.Bag, "Xem kỹ ba lô", dark);
-        var flap = GameObject.CreatePrimitive(PrimitiveType.Cube); flap.name = "Backpack main pocket flap"; Object.DestroyImmediate(flap.GetComponent<Collider>());
-        flap.transform.SetParent(story.bag.transform, false); flap.transform.localPosition = Vector3.up * .5f; flap.transform.localScale = new Vector3(.85f, .15f, .8f);
-        flap.GetComponent<Renderer>().sharedMaterial = Mat("Interact", new Color(.2f, .55f, .5f));
-        var presentation = story.bag.AddComponent<NightBagPresentation>(); presentation.director = story; presentation.flap = flap.transform;
-        Interact("Move bag", At(story.bagAtDoor.position + new Vector3(0, .32f, 0), new Vector3(.3f, .14f, .3f)), 0, NightAction.MoveBag, "Dời ba lô");
+        PlaceRoomMattress(room);
+        story.bag = PlaceRoomBackpack(story, new Vector3(top.min.x - .45f, room.min.y, -41.71f), out var bagSize);
+        story.bagAtDoor = Marker("Bag beside door", story.bag.transform.position);
+        Interact("Move bag", At(story.bagAtDoor.position + new Vector3(0, bagSize.y / 2 + .05f, 0), new Vector3(.3f, .14f, .3f)), 0, NightAction.MoveBag, "Dời ba lô");
         var box = Box("BH_F3_Room7_PhoneBox", new Vector3(-3.75f, 10.2f, -45.65f), new Vector3(-3.5f, 10.26f, -45.5f));
         Interact("Deposit slip", At(new Vector3(box.center.x - .4f, box.min.y + .005f, box.center.z), new Vector3(.2f, .01f, .15f)), 0, NightAction.Deposit, "Xem giấy nhận cọc", paper);
         Interact("Phone box and charger", box, .06f, NightAction.Charge, "Cắm sạc máy");
@@ -729,9 +989,36 @@ public static class NightOneRealisticSetup
         bool corridor = NavMesh.SamplePosition(new Vector3(top.center.x + .2f, room.min.y, -41), out var landing, .8f, NavMesh.AllAreas);
         if (!corridor || !NavMesh.CalculatePath(story.parkingSpawn.position, landing.position, NavMesh.AllAreas, stairs) || stairs.status != NavMeshPathStatus.PathComplete)
             missing.Add("navmesh path parking->room7 corridor");
-        CharacterSetup.DressObservers(watchers);
+        CharacterSetup.DressObservers(watchers, hung, dishwasher, lienWatch);
+        var storyData = new SerializedObject(story);
+        storyData.FindProperty("lienAnimator").objectReferenceValue = lienWatch.GetComponent<ObserverAnimator>().animator;
+        storyData.ApplyModifiedPropertiesWithoutUndo();
         EditorSceneManager.SaveScene(scene); AssetDatabase.SaveAssets();
         Debug.Log($"NIGHT_ONE_REALISTIC_CREATED missing=[{string.Join(",", missing)}]");
+    }
+
+    static void InstallFpsArms(FirstPersonPlayer player, GameObject armsPrefab)
+    {
+        var eyes = player.eyes;
+        var stack = eyes.GetUniversalAdditionalCameraData().cameraStack;
+        foreach (var oldRig in player.GetComponentsInChildren<FpsArmsAnimator>(true))
+            Object.DestroyImmediate(oldRig.gameObject);
+        foreach (var child in eyes.GetComponentsInChildren<Transform>(true))
+        {
+            if (child != null && (child.name == "Left forearm placeholder" || child.name == "Right forearm placeholder"
+                || child.name == "First Person Arms Camera"))
+                Object.DestroyImmediate(child.gameObject);
+        }
+        stack.RemoveAll(camera => camera == null);
+
+        var instance = (GameObject)PrefabUtility.InstantiatePrefab(armsPrefab, eyes.transform);
+        var arms = instance.GetComponentInChildren<FpsArmsAnimator>();
+        arms.player = player;
+        arms.armsCamera.fieldOfView = eyes.fieldOfView;
+        eyes.cullingMask &= ~PlayerGeometry.ArmsMask;
+        stack.Add(arms.armsCamera);
+        PrefabUtility.RecordPrefabInstancePropertyModifications(arms);
+        PrefabUtility.RecordPrefabInstancePropertyModifications(arms.armsCamera);
     }
 
     public static void Run() { Create(); EditorApplication.Exit(missing.Count == 0 ? 0 : 2); }
