@@ -3,7 +3,7 @@
     "id": "azure-prices",
     "type": "webpage",
     "container-title": "Microsoft Azure",
-    "title": "Azure Retail Prices API (Virtual Machines, B1ms, malaysiawest)",
+    "title": "Azure Retail Prices API (Standard_B2als_v2, koreacentral)",
     "URL": "https://prices.azure.com/api/retail/prices",
     "author": [
       {
@@ -14,8 +14,8 @@
       "date-parts": [
         [
           "2026",
-          11,
-          26
+          12,
+          1
         ]
       ]
     }
