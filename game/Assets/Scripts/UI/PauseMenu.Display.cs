@@ -9,7 +9,13 @@ namespace BaGio12.Gameplay
     {
         static readonly string[] DisplayModeLabels = { "Toàn màn hình", "Toàn màn hình\nkhông viền", "Cửa sổ" };
         static readonly string[] FrameRateLabels = { "30", "60", "120", "144", "Không giới hạn" };
+        static readonly string[] SettingsTabLabels = { "Điều khiển", "Hình ảnh", "Âm thanh", "Chung" };
         const int MaxVisibleSettingsRows = 11;
+        const float FirstSettingsRowY = 192;
+        static SettingsTab lastSettingsTab;
+        SettingsTab activeSettingsTab;
+        readonly (TextMeshProUGUI label, RectTransform underline)[] settingsTabs =
+            new (TextMeshProUGUI, RectTransform)[SettingsTabLabels.Length];
         int firstSettingsRow;
         (FullScreenMode mode, int width, int height)? previousDisplay;
         double displayDeadline;
@@ -18,6 +24,62 @@ namespace BaGio12.Gameplay
         TextMeshProUGUI displayCountdown;
 
         int VisibleSettingsRows => Mathf.Min(MaxVisibleSettingsRows, rows.Count);
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetLastSettingsTab() => lastSettingsTab = SettingsTab.Controls;
+
+        void BuildSettingsTabs()
+        {
+            var parent = settingsPage.transform;
+            var left = new Vector2(0, .5f);
+            float x = 940;
+            for (int i = 0; i < settingsTabs.Length; i++)
+            {
+                var label = Words(parent, "Tab " + (SettingsTab)i, SettingsTabLabels[i], 26, Paper);
+                float width = Mathf.Ceil(label.GetPreferredValues(SettingsTabLabels[i]).x);
+                GameUi.Place(label.rectTransform, left, left, new Vector2(x, 246), new Vector2(width + 16, 40));
+                var underline = GameUi.Place(GameUi.Box(label.transform, "Underline", Warm), Vector2.zero, Vector2.zero,
+                    Vector2.zero, new Vector2(width, 2));
+                settingsTabs[i] = (label, underline);
+                x += width + 44;
+
+                allSettingsRows.Add(new Setting
+                {
+                    tab = (SettingsTab)i,
+                    name = "Khôi phục mặc định",
+                    hint = "Đưa cài đặt trong thẻ này về mặc định.",
+                    kind = Kind.Action,
+                    run = ResetTabDefaults
+                });
+            }
+        }
+
+        void SelectSettingsTab(SettingsTab tab)
+        {
+            activeSettingsTab = lastSettingsTab = tab;
+            row = 0;
+            dragging = -1;
+            rows.Clear();
+            foreach (var setting in allSettingsRows)
+            {
+                if (setting.tab == tab) rows.Add(setting);
+                else
+                {
+                    setting.rect.gameObject.SetActive(false);
+                    setting.stripe.gameObject.SetActive(false);
+                    setting.glow = 0;
+                }
+            }
+            for (int i = 0; i < settingsTabs.Length; i++)
+            {
+                bool active = i == (int)tab;
+                settingsTabs[i].label.alpha = active ? 1f : .5f;
+                settingsTabs[i].underline.gameObject.SetActive(active);
+            }
+            LayoutSettingsRows(0);
+            pageFooter.transform.Find(ScrollSettingsHint).gameObject.SetActive(rows.Count > VisibleSettingsRows);
+            RefreshRows();
+        }
 
         void LayoutSettingsRows(int first)
         {
@@ -30,7 +92,7 @@ namespace BaGio12.Gameplay
                 setting.rect.gameObject.SetActive(visible);
                 setting.stripe.gameObject.SetActive(visible);
                 if (!visible) continue;
-                float y = 230 - (i - first) * RowStep;
+                float y = FirstSettingsRowY - (i - first) * RowStep;
                 setting.rect.anchoredPosition = new Vector2(setting.rect.anchoredPosition.x, y);
                 setting.stripe.rectTransform.anchoredPosition = new Vector2(setting.stripe.rectTransform.anchoredPosition.x, y);
             }
