@@ -158,8 +158,13 @@ public static class SaveProgressRegression
                 Check(story.player.IsCrouched && Mathf.Abs(story.player.ViewPitch - 23) < .01f && story.player.ActivePhone == 1, "view/crouch/phone lost");
                 Check(story.State.phone_powered_off && story.State.pendingMessages.Count > 0 && story.State.sent.Contains("camera:unknown"), "phone queues/choices lost");
                 Check(Vector3.Distance(story.bag.transform.position, story.State.bagPosition) < .001f && story.State.bagDisplaced, "bag lost");
-                Check(story.observers[0].Mode == ObserverMode.Searching && Mathf.Abs(story.observers[0].Attention - .7f) < .001f
-                    && Mathf.Abs(story.observers[0].CaptureObserver().elapsed - 42) < .001f && story.alertLights[0].enabled, "AI timers/lights lost");
+                // #175: past the prologue an observer stands down, so a saved search must not resume in the room.
+                Check(!story.observers[0].ActiveThreat && story.observers[0].Attention == 0
+                    && Mathf.Abs(story.observers[0].CaptureObserver().elapsed - 42) < .001f && story.alertLights[0].enabled,
+                    "AI timers/lights lost: mode=" + story.observers[0].Mode + " attention=" + story.observers[0].Attention);
+                var probe = story.observers[0].CaptureObserver(); probe.mode = ObserverMode.Searching; probe.attention = .7f;
+                story.observers[0].ApplyObserver(probe); var back = story.observers[0].CaptureObserver();
+                Check(back.mode == ObserverMode.Searching && Mathf.Abs(back.attention - .7f) < .001f, "observer snapshot lost mode/attention");
                 Check(Mathf.Abs(AudioListener.volume - .37f) < .001f && Mathf.Abs(story.player.sensitivity - .13f) < .001f
                     && QualitySettings.GetQualityLevel() == 0 && !persistence.Preferences.showContentWarning, "preferences not restored across process");
                 story.Checkpoints.Restore(out var checkpoint, out _, out _); Check(checkpoint.clock == "21:20", "checkpoint replaced by current state");
