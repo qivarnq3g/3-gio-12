@@ -10,6 +10,10 @@ namespace BaGio12.Story
     public sealed class NightOneHud : MonoBehaviour
     {
         const string NganPhoneScreen = "nganPhone";
+        static readonly string[] PlacePhoneKeys = {"Shift","Chạy","C","Cúi","Giữ E","Đặt máy","Esc","Tạm dừng"};
+        static readonly string[] PrologueKeys = {"Shift","Chạy","C","Cúi","Esc","Tạm dừng"};
+        static readonly string[] BothPhoneKeys = {"E","Tương tác","1","Máy Ngân","2","Máy của bạn","N","Sổ tay","Esc","Tạm dừng"};
+        static readonly string[] OwnPhoneKeys = {"E","Tương tác","2","Máy của bạn","N","Sổ tay","Esc","Tạm dừng"};
         public NightOneDirector story;
         readonly HudChoices phoneChoices = new HudChoices(), modalChoices = new HudChoices(), endChoices = new HudChoices(), alarmChoices = new HudChoices();
         readonly HudFade playFade = new HudFade();
@@ -19,6 +23,10 @@ namespace BaGio12.Story
         int shownMessages = -1, shownNotes = -1, soundedMessages;
         float openedAt = -10, closedAt = -10, nextMessageSlot;
         string current = "", closing = "";
+        string clockHeading, headingClock;
+        bool headingPrologue;
+        string[] footerKeys;
+        (string meta, string body, float height)[] messageRows = Array.Empty<(string, string, float)>();
         HudChoices ghost = new HudChoices();
         bool started, alarmWasOn;
         float Now => Time.unscaledTime;
@@ -52,7 +60,7 @@ namespace BaGio12.Story
                 started=true; current=ScreenId(); openedAt=-10;
                 for(int i=0;i<story.State.messages.Count;i++)messageAt[i]=-10;
                 soundedMessages=story.State.messages.Count;
-                objective.Set(HudKit.Glue(story.Objective),false); clock.Set(story.State.clock,false);
+                objective.SetGlued(story.Objective,false); clock.Set(story.State.clock,false);
                 return;
             }
             string id=ScreenId();
@@ -114,12 +122,8 @@ namespace BaGio12.Story
             else if(id.StartsWith("modal:"))DrawModal(id.Substring(6),list??modalChoices);
         }
 
-        static int Pick(HudChoices list, float x, float y, List<(string label, Action run, bool enabled)> items, float size = 32, float row = 70, float width = 900)
-        {
-            int index = HudKit.Choices(list, x, y, items.Select(i => i.label).ToList(), items.Select(i => i.enabled).ToList(), size, row, width);
-            if (index >= 0) items[index].run();
-            return index;
-        }
+        static int Pick(HudChoices list, float x, float y, List<(string label, Action run, bool enabled)> items, float size = 32, float row = 70, float width = 900) =>
+            HudKit.Pick(list, x, y, items, size, row, width);
 
         void DrawTitle(NightOneState state)
         {
@@ -156,12 +160,15 @@ namespace BaGio12.Story
 
         void DrawPlay(NightOneState state)
         {
-            bool fresh=objective.Set(HudKit.Glue(story.Objective),!Quiet);
+            bool fresh=objective.SetGlued(story.Objective,!Quiet);
             if(fresh && !Quiet && !string.IsNullOrEmpty(story.Objective))HudKit.Play(MenuSounds.Note,.7f);
+            bool prologue=state.stage==NightStage.Prologue;
             clock.Set(state.clock,!Quiet);
+            if(clockHeading==null || headingClock!=state.clock || headingPrologue!=prologue)
+            {headingClock=state.clock;headingPrologue=prologue;clockHeading=state.clock+"   ·   "+(prologue?"Hẻm 12":"Đêm 1");}
             HudKit.ShadeLeft(new Rect(0,0,980,230),.7f);
             float tick=1-Mathf.Clamp01(clock.Age/.9f);
-            HudKit.Label(new Rect(64,48,800,30),state.clock+"   ·   "+(state.stage==NightStage.Prologue?"Hẻm 12":"Đêm 1"),21,HudKit.Fade(HudKit.Warm,.75f+.25f*tick),true);
+            HudKit.Label(new Rect(64,48,800,30),clockHeading,21,HudKit.Fade(HudKit.Warm,.75f+.25f*tick),true);
             float age=objective.Age, gone=1-HudKit.InQuad(age/.12f), shown=HudKit.Reveal(age,.13f,.32f);
             float height=Mathf.Max(34,HudKit.TextHeight(objective.Current,28,780));
             float flash=1-Mathf.Clamp01(age/.9f);
@@ -171,11 +178,9 @@ namespace BaGio12.Story
             HudKit.Label(new Rect(64,84,780,120),objective.Current,28,HudKit.Paper);
             HudKit.Pop();
             string[] keys;
-            if(state.stage==NightStage.Prologue&&!state.phonePlaced) keys=new[]{"Shift","Chạy","C","Cúi","Giữ E","Đặt máy","Esc","Tạm dừng"};
-            else if(state.stage==NightStage.Prologue) keys=new[]{"Shift","Chạy","C","Cúi","Esc","Tạm dừng"};
-            else if(story.HasNgan) keys=new[]{"E","Tương tác","1","Máy Ngân","2","Máy của bạn","N","Sổ tay","Esc","Tạm dừng"};
-            else keys=new[]{"E","Tương tác","2","Máy của bạn","N","Sổ tay","Esc","Tạm dừng"};
-            footer.Set(string.Join("|",keys),!Quiet);
+            if(prologue) keys=state.phonePlaced?PrologueKeys:PlacePhoneKeys;
+            else keys=story.HasNgan?BothPhoneKeys:OwnPhoneKeys;
+            if(keys!=footerKeys){footerKeys=keys;footer.Set(string.Join("|",keys),!Quiet);}
             if(story.player.enabled)
             {
                 HudKit.Push(HudKit.Reveal(footer.Age,0,.3f));
@@ -247,6 +252,7 @@ namespace BaGio12.Story
         }
         void DrawAttention()
         {
+            if(Event.current.type!=EventType.Repaint)return;
             var cam=story.player.eyes;
             foreach(var o in story.observers)
             {
@@ -326,28 +332,29 @@ namespace BaGio12.Story
                     if(!messageAt.ContainsKey(i)){float t=Mathf.Max(Now,nextMessageSlot);messageAt[i]=t;nextMessageSlot=t+.11f;}
                 if(soundedMessages<count && messageAt[soundedMessages]<=Now){HudKit.Play(MenuSounds.Message,.75f);soundedMessages++;}
             }
-            var heights=new float[count];
+            if(messageRows.Length!=count)Array.Resize(ref messageRows,count);
             float total=0;
             for(int i=0;i<count;i++)
             {
-                Split(Shown(s.messages[i]),out _,out string body);
-                heights[i]=30+HudKit.TextHeight(body,25,area.width-20)+26; total+=heights[i];
+                Split(Shown(s.messages[i]),out string meta,out string body);
+                float height=30+HudKit.TextHeight(body,25,area.width-20)+26;
+                messageRows[i]=(meta,body,height); total+=height;
             }
             if(count!=shownMessages){shownMessages=count;messagesScroll.y=float.MaxValue;}
             messagesScroll=HudKit.BeginScroll(area,messagesScroll,area.width-20,total);
             float y=0;
             for(int i=0;i<count;i++)
             {
-                Split(Shown(s.messages[i]),out string meta,out string body);
+                var (meta,body,height)=messageRows[i];
                 bool mine=meta.StartsWith("Bạn");
                 float age=Now-(messageAt.TryGetValue(i,out float at)?at:-10);
                 float shown=HudKit.Reveal(age,0,.32f), fresh=age<1.6f?1-Mathf.Clamp01(age/1.6f):0;
                 HudKit.Push(shown,0,16*(1-shown));
-                HudKit.Fill(new Rect(0,y+4,2,heights[i]-22),HudKit.Fade(mine?HudKit.Paper:HudKit.Warm,(mine?.18f:.45f)+.5f*fresh));
+                HudKit.Fill(new Rect(0,y+4,2,height-22),HudKit.Fade(mine?HudKit.Paper:HudKit.Warm,(mine?.18f:.45f)+.5f*fresh));
                 HudKit.Label(new Rect(18,y,area.width-40,28),meta,18,HudKit.Fade(mine?HudKit.Paper:HudKit.Warm,.6f));
-                HudKit.Label(new Rect(18,y+28,area.width-40,heights[i]-28),body,25,HudKit.Fade(HudKit.Paper,mine?.65f:.95f));
+                HudKit.Label(new Rect(18,y+28,area.width-40,height-28),body,25,HudKit.Fade(HudKit.Paper,mine?.65f:.95f));
                 HudKit.Pop();
-                y+=heights[i];
+                y+=height;
             }
             HudKit.EndScroll();
         }

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using BaGio12.Gameplay;
 using UnityEngine;
 
@@ -9,12 +8,16 @@ namespace BaGio12.Story
     public sealed partial class NightTwoMorning
     {
         const int textStyle = 20, titleStyle = 28;
+        static readonly string[] BothPhoneKeys = { "E", "Tương tác", "1", "Máy Ngân", "2", "Máy của bạn", "N", "Sổ tay", "Esc", "Tạm dừng" };
+        static readonly string[] OwnPhoneKeys = { "E", "Tương tác", "2", "Máy của bạn", "N", "Sổ tay", "Esc", "Tạm dừng" };
         static Rect HudRect(Rect r) => new Rect(HudKit.Margin + r.x * (HudKit.Width - 2 * HudKit.Margin) / 1280f, r.y * 1.5f, r.width * (HudKit.Width - 2 * HudKit.Margin) / 1280f, r.height * 1.5f);
         static void Label(Rect r, string text, int size) => HudKit.Label(HudRect(r), text, size * 1.5f, HudKit.Paper);
         static bool Button(Rect r, string text) => HudKit.Action(HudRect(r).x, HudRect(r).y, "·", text);
         Vector2 scroll;
         readonly HudChoices screenChoices = new HudChoices();
         readonly HudSwap objectiveSwap = new HudSwap();
+        string headingClock, headingDay, clockHeading;
+        (string meta, string body, float height)[] messageRows = Array.Empty<(string, string, float)>();
         string shownScreen = "";
         float screenAt = -10;
         int shownMessageCount = -1;
@@ -67,12 +70,8 @@ namespace BaGio12.Story
             shownMessageCount = -1;
         }
 
-        static int Pick(HudChoices list, float x, float y, List<(string label, Action run, bool enabled)> items, float size = 30, float row = 66, float width = 900, bool explicitChoice = false)
-        {
-            int index = HudKit.Choices(list, x, y, items.Select(i => i.label).ToList(), items.Select(i => i.enabled).ToList(), size, row, width, explicitChoice);
-            if (index >= 0) items[index].run();
-            return index;
-        }
+        static int Pick(HudChoices list, float x, float y, List<(string label, Action run, bool enabled)> items, float size = 30, float row = 66, float width = 900, bool explicitChoice = false) =>
+            HudKit.Pick(list, x, y, items, size, row, width, explicitChoice);
 
         public void Draw()
         {
@@ -109,19 +108,23 @@ namespace BaGio12.Story
 
         void DrawPlayHud(string day, string objective, bool blink)
         {
-            bool fresh = objectiveSwap.Set(HudKit.Glue(objective));
+            bool fresh = objectiveSwap.SetGlued(objective);
             if (fresh && !string.IsNullOrEmpty(objective)) HudKit.Play(MenuSounds.Note, .7f);
             HudKit.ShadeLeft(new Rect(0, 0, 980, 230), .7f);
-            HudKit.Label(new Rect(64, 48, 800, 30), story.State.clock + "   ·   " + day, 21, HudKit.Fade(HudKit.Warm, .85f), true);
+            if (headingClock != story.State.clock || headingDay != day)
+            {
+                headingClock = story.State.clock; headingDay = day;
+                clockHeading = headingClock + "   ·   " + day;
+            }
+            HudKit.Label(new Rect(64, 48, 800, 30), clockHeading, 21, HudKit.Fade(HudKit.Warm, .85f), true);
             float age = objectiveSwap.Age, shown = HudKit.Reveal(age, .13f, .32f), flash = 1 - Mathf.Clamp01(age / .9f);
             float height = Mathf.Max(34, HudKit.TextHeight(objectiveSwap.Current, 28, 780));
             HudKit.Fill(new Rect(40, 90, 3, height - 4), HudKit.Fade(HudKit.Warm, .3f + .6f * flash));
             HudKit.Push(shown, -14 * (1 - shown));
             HudKit.Label(new Rect(64, 84, 780, 120), objectiveSwap.Current, 28, HudKit.Paper);
             HudKit.Pop();
-            if (story.State.hasNganPhone) HudKit.Footer(true, "E", "Tương tác", "1", "Máy Ngân", "2", "Máy của bạn", "N", "Sổ tay", "Esc", "Tạm dừng");
-            else HudKit.Footer(true, "E", "Tương tác", "2", "Máy của bạn", "N", "Sổ tay", "Esc", "Tạm dừng");
-            if (Physics.Raycast(story.player.eyes.transform.position, story.player.eyes.transform.forward, out var hit, story.player.reach, PlayerGeometry.WorldMask, QueryTriggerInteraction.Ignore))
+            HudKit.Footer(true, story.State.hasNganPhone ? BothPhoneKeys : OwnPhoneKeys);
+            if (Event.current.type == EventType.Repaint && Physics.Raycast(story.player.eyes.transform.position, story.player.eyes.transform.forward, out var hit, story.player.reach, PlayerGeometry.WorldMask, QueryTriggerInteraction.Ignore))
             {
                 var target = hit.collider.GetComponentInParent<MorningInteraction>();
                 if (target != null) HudKit.Prompt("E", target.Prompt);
@@ -262,24 +265,25 @@ namespace BaGio12.Story
         {
             var lines = story.State.messages;
             int count = lines.Count;
-            var heights = new float[count];
+            if (messageRows.Length != count) Array.Resize(ref messageRows, count);
             float total = 0;
             for (int i = 0; i < count; i++)
             {
-                SplitMessage(lines[i], out _, out string body);
-                heights[i] = 30 + HudKit.TextHeight(body, 25, area.width - 40) + 26; total += heights[i];
+                SplitMessage(lines[i], out string meta, out string body);
+                float height = 30 + HudKit.TextHeight(body, 25, area.width - 40) + 26;
+                messageRows[i] = (meta, body, height); total += height;
             }
             if (count != shownMessageCount) { shownMessageCount = count; scroll.y = float.MaxValue; }
             scroll = HudKit.BeginScroll(area, scroll, area.width - 20, total);
             float y = 0;
             for (int i = 0; i < count; i++)
             {
-                SplitMessage(lines[i], out string meta, out string body);
+                var (meta, body, height) = messageRows[i];
                 bool mine = meta.StartsWith("Bạn");
-                HudKit.Fill(new Rect(0, y + 4, 2, heights[i] - 22), HudKit.Fade(mine ? HudKit.Paper : HudKit.Warm, mine ? .18f : .45f));
+                HudKit.Fill(new Rect(0, y + 4, 2, height - 22), HudKit.Fade(mine ? HudKit.Paper : HudKit.Warm, mine ? .18f : .45f));
                 HudKit.Label(new Rect(18, y, area.width - 40, 28), meta, 18, HudKit.Fade(mine ? HudKit.Paper : HudKit.Warm, .6f));
-                HudKit.Label(new Rect(18, y + 28, area.width - 40, heights[i] - 28), body, 25, HudKit.Fade(HudKit.Paper, mine ? .65f : .95f));
-                y += heights[i];
+                HudKit.Label(new Rect(18, y + 28, area.width - 40, height - 28), body, 25, HudKit.Fade(HudKit.Paper, mine ? .65f : .95f));
+                y += height;
             }
             HudKit.EndScroll();
         }

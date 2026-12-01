@@ -122,9 +122,9 @@ public static class CharacterSetup
         var state = ctrl.CreateBlendTreeInController("Locomotion", out var tree, 0);
         tree.blendType = BlendTreeType.Simple1D; tree.blendParameter = "Speed"; tree.useAutomaticThresholds = false;
         tree.AddChild(Clip("Idle_Loop"), 0f);
-        tree.AddChild(Clip("Walk_Loop"), 1.3f);
-        tree.AddChild(Clip("Jog_Fwd_Loop"), 3.0f);
-        tree.AddChild(Clip("Sprint_Loop"), 5.5f);
+        tree.AddChild(Clip("Walk_Loop"), .9f);
+        tree.AddChild(Clip("Jog_Fwd_Loop"), 5.4f);
+        tree.AddChild(Clip("Sprint_Loop"), 8.1f);
         sm.defaultState = state;
         AssetDatabase.DeleteAsset(SittingController);
         var sit = AnimatorController.CreateAnimatorControllerAtPath(SittingController);
