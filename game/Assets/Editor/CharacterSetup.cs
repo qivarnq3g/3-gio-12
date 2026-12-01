@@ -10,8 +10,9 @@ public static class CharacterSetup
     public const string Root = "Assets/Art/Characters/";
     const string AnimModel = Root + "Animations/UAL1_Standard.fbx";
     const string Controller = Root + "Person.controller";
+    const string SittingController = Root + "PersonSitting.controller";
     static readonly string[] People = { "Hung", "Lien", "Woman", "Boy", "Girl", "Neighbor" };
-    static readonly string[] ScannedPeople = { "GasAttendant", "BreadVendor" };
+    static readonly string[] ScannedPeople = { "GasAttendant", "BreadVendor", "RiceSeller", "RiceCustomer" };
 
     public static void Import()
     {
@@ -125,6 +126,11 @@ public static class CharacterSetup
         tree.AddChild(Clip("Jog_Fwd_Loop"), 3.0f);
         tree.AddChild(Clip("Sprint_Loop"), 5.5f);
         sm.defaultState = state;
+        AssetDatabase.DeleteAsset(SittingController);
+        var sit = AnimatorController.CreateAnimatorControllerAtPath(SittingController);
+        var seated = sit.layers[0].stateMachine.AddState("Sitting");
+        seated.motion = Clip("Sitting_Idle_Loop");
+        sit.layers[0].stateMachine.defaultState = seated;
     }
 
     static string KeyFor(NightObserver o, ref int neighbour)
@@ -138,11 +144,11 @@ public static class CharacterSetup
         return neighbour++ % 2 == 0 ? "Neighbor" : "Woman";
     }
 
-    public static GameObject PlaceIdlePerson(string key, string name, Transform parent, Vector3 position, float yaw)
+    public static GameObject PlaceIdlePerson(string key, string name, Transform parent, Vector3 position, float yaw, bool sitting = false)
     {
-        var ctrl = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(Controller);
+        var ctrl = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(sitting ? SittingController : Controller);
         var asset = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath(key));
-        if (ctrl == null || asset == null) { Debug.LogError("CHAR_SETUP missing " + (ctrl == null ? Controller : ModelPath(key))); return null; }
+        if (ctrl == null || asset == null) { Debug.LogError("CHAR_SETUP missing " + (ctrl == null ? (sitting ? SittingController : Controller) : ModelPath(key))); return null; }
         var go = (GameObject)PrefabUtility.InstantiatePrefab(asset, parent);
         PrefabUtility.UnpackPrefabInstance(go, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
         go.name = name;
@@ -154,7 +160,7 @@ public static class CharacterSetup
         anim.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
         foreach (var r in go.GetComponentsInChildren<SkinnedMeshRenderer>()) r.updateWhenOffscreen = false;
         var body = go.AddComponent<CapsuleCollider>();
-        body.center = new Vector3(0, .85f, 0); body.height = 1.7f; body.radius = .25f;
+        body.center = new Vector3(0, sitting ? .6f : .85f, 0); body.height = sitting ? 1.2f : 1.7f; body.radius = .25f;
         return go;
     }
 

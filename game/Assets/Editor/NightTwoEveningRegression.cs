@@ -74,7 +74,7 @@ public static class NightTwoEveningRegression
                 Check(Visible(dish.name) && all.First(t => t.name == dish.name).GetComponentsInChildren<MeshFilter>(true).Any(m =>
                     AssetDatabase.GetAssetPath(m.sharedMesh) == $"Assets/Art/Models/Props/{dish.prop}.fbx"),
                     "rice counter tray missing: " + dish.name);
-            foreach (var (body, model) in new[] { ("NPC_N2_BreadSeller", "char_person_breadvendor"), ("NPC_N3_GasAttendantBody", "char_person_gasattendant") })
+            foreach (var (body, model) in new[] { ("NPC_N2_BreadSeller", "char_person_breadvendor"), ("NPC_N3_GasAttendantBody", "char_person_gasattendant"), ("NPC_N2_RiceSellerBody", "char_person_riceseller"), ("NPC_N2_RiceCustomer", "char_person_ricecustomer") })
                 Check(all.Any(t => t.name == body && t.GetComponentsInChildren<SkinnedMeshRenderer>(true).Any(r =>
                     AssetDatabase.GetAssetPath(r.sharedMesh) == $"Assets/Art/Characters/{model}.fbx")),
                     "scanned NPC missing: " + body);
