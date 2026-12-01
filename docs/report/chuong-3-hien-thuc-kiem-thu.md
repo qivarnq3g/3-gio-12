@@ -95,7 +95,37 @@ Phạm vi bản nộp chỉ gồm ba đêm đầu, trong khi đường truyện 
 
 <!-- Người viết: Tiên. Gồm: quy trình Blender sang Unity, phong cách hình ảnh, danh sách model và đồ vật đã dựng, ảnh Solid cạnh ảnh thật. Thắng bổ sung phần môi trường (hẻm, nhà trọ, phòng 7, quán cơm, công an phường). Nguồn: game/Assets/Art/_Source/NGUON.md, CONTRIBUTING.md. -->
 
-Phần này đang được soạn.
+### Phong cách hình ảnh và nguồn mô hình
+
+Trò chơi chọn phong cách tả thực để hẻm, nhà trọ và các đồ vật sinh hoạt có tỷ lệ và chất liệu quen thuộc khi nhìn từ góc nhìn thứ nhất. Nhóm dựng hình theo kích thước thực, dùng ảnh vân quét cho các bề mặt như bê tông, tường sơn và kim loại, rồi dùng vật liệu URP Lit để xử lý độ nhám và phản xạ trong cảnh. Các vật như điện thoại, xe máy và đồ dùng trong phòng được giữ những chi tiết cần thiết khi người chơi đến gần hoặc tương tác.
+
+Nhóm tự dựng các mô hình cần khớp với bố cục và tương tác, đồng thời dùng tài sản quét CC0 của Poly Haven và một số mô hình Sketchfab có giấy phép CC BY. Với xe Cub, nhóm bỏ logo và chữ của hãng, chỉnh chiều dài về 1,80 m, tách các bộ phận và dựng lại hai bánh khi lưới giảm bị méo. Mô hình tạo bằng AI được dùng cho một số đồ tĩnh trong tủ kính, chẳng hạn khay sườn nướng. Nhóm hàn đỉnh trùng, giảm lưới của khay còn 2.999 tam giác và chỉnh lại kích thước, gốc tọa độ và ảnh vân trong Blender.
+
+### Quy trình từ Blender sang Unity
+
+1. **Dựng và chuẩn hóa trong Blender 5.2.** Nhóm dùng đơn vị mét, đặt gốc đồ vật tại điểm tiếp xúc sàn và dựng bối cảnh theo tọa độ của khối thô. Cửa và các bộ phận cần chuyển động được tách riêng, với gốc đặt tại trục quay tương ứng. Trước khi xuất, nhóm áp phép xoay và tỷ lệ, trải UV và gán vật liệu theo tên `M_...`.
+2. **Xuất FBX.** Nhóm chỉ xuất các đối tượng cần dùng, chọn hướng trước `-Z` và trục lên `Y`, áp bộ hiệu chỉnh và giữ ảnh vân ngoài FBX. Tệp Blender gốc được lưu trên Drive của nhóm, còn mô hình đã xuất được đặt trong các thư mục đồ vật, bối cảnh hoặc nhân vật của Unity.
+3. **Nhập và kiểm tra trong Unity.** `ModelImportRules` đặt tỷ lệ nhập bằng 1, bỏ camera và đèn, tắt hoạt ảnh cho đồ vật và bối cảnh, rồi ghép vật liệu theo tên. `ArtPipelineCheck` kiểm tra phép biến đổi ở gốc, vị trí đáy, UV và vật liệu. Khi dựng cảnh tả thực, các bề mặt được ánh xạ sang vật liệu URP Lit với ảnh vân tương ứng.
+
+### Mô hình và đồ vật tiêu biểu
+
+| Nhóm | Mô hình và đồ vật đã thực hiện | Cách sử dụng |
+|---|---|---|
+| Vật dụng phòng 7 | Chậu lưỡi hổ, nệm và gối, ba lô đóng và mở, kệ nhựa bốn tầng, đèn bàn kẹp | Kệ tách từng tầng để hiển thị theo tiến độ lắp. Bóng đèn là bộ phận riêng để điều khiển lúc bật đèn. |
+| Xe và đồ trước nhà | Xe Cub và xe Cub có người lái mặc áo mưa, các mẫu xe đỗ, cột điện, cửa xếp, dốc bê tông và cao su | Xe Cub giữ dáng và chi tiết bánh khi nhìn gần. Cửa xếp có khung và cánh trượt riêng. |
+| Đồ dùng mua bán | Xe bánh mì, hộp kiện kệ, bàn nhựa thấp, ly trà sữa, bếp ga, nồi cơm điện và các khay món | Nhóm bổ sung tủ kính, ổ bánh và thẻ quét mã cho xe bánh mì. Khay món được đặt trong tủ kính quán cơm. |
+
+: Mô hình và đồ vật tiêu biểu đã thực hiện
+
+### Đối chiếu mô hình với ảnh chụp
+
+Ảnh Solid cho thấy hình dáng của đèn kẹp khi bỏ qua màu và ảnh vân. Ảnh chụp đặt cạnh mô hình giúp đối chiếu các đặc điểm của đèn tay cân bằng, gồm chao đèn, các thanh tay đòn và lò xo. Nhóm dùng ngàm chữ C cho phiên bản đặt tại phòng 7.
+
+![Mô hình đèn kẹp ở chế độ Solid (trái) và ảnh chụp đèn tay cân bằng (phải)](figures/den-kep-solid-doi-chieu.png)
+
+Ảnh chụp “Two balanced-arm lamps” của TonyTheTiger trên Wikimedia Commons được thu nhỏ và xoay theo hướng hiển thị gốc. Phần ảnh chụp trong hình được chia sẻ theo giấy phép CC BY-SA 3.0. [Ảnh gốc](https://commons.wikimedia.org/wiki/File:Two_balanced-arm_lamps.jpg) · [Giấy phép](https://creativecommons.org/licenses/by-sa/3.0/)
+
+Quy ước xuất và nhập mô hình được ghi trong [hướng dẫn đóng góp](https://github.com/qivarnq3g/3-gio-12/blob/main/CONTRIBUTING.md#model-3d). Thông tin tác giả, nguồn và giấy phép của từng tài sản được ghi trong [danh mục nguồn tài sản](https://github.com/qivarnq3g/3-gio-12/blob/main/game/Assets/Art/_Source/NGUON.md).
 
 ## 4. Hiện thực máy chủ, trang quản trị và website câu đố
 
