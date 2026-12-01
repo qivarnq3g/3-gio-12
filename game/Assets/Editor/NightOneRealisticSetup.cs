@@ -498,18 +498,18 @@ public static class NightOneRealisticSetup
             (RiceCounterGlass.Contains(c) ? counter : keep).AddRange(new[] { tris[i], tris[i + 1], tris[i + 2] });
         }
         if (counter.Count == 0) { missing.Add("env_rice_shop counter glass triangles"); return; }
-        int meat = System.Array.FindIndex(mats, m => m != null && m.name == "M_FoodBrown");
-        if (meat >= 0 && meat < mesh.subMeshCount)
+        foreach (var (food, area) in RiceCounterPlaceholders)
         {
-            var meatTris = mesh.GetTriangles(meat); var meatKeep = new List<int>();
-            for (int i = 0; i < meatTris.Length; i += 3)
+            int slot = System.Array.FindIndex(mats, m => m != null && m.name == food);
+            if (slot < 0 || slot >= mesh.subMeshCount) { missing.Add("env_rice_shop " + food + " slot"); continue; }
+            var foodTris = mesh.GetTriangles(slot); var foodKeep = new List<int>();
+            for (int i = 0; i < foodTris.Length; i += 3)
             {
-                var c = toWorld.MultiplyPoint3x4((v[meatTris[i]] + v[meatTris[i + 1]] + v[meatTris[i + 2]]) / 3f);
-                if (!RiceCounterMeat.Contains(c)) meatKeep.AddRange(new[] { meatTris[i], meatTris[i + 1], meatTris[i + 2] });
+                var c = toWorld.MultiplyPoint3x4((v[foodTris[i]] + v[foodTris[i + 1]] + v[foodTris[i + 2]]) / 3f);
+                if (!area.Contains(c)) foodKeep.AddRange(new[] { foodTris[i], foodTris[i + 1], foodTris[i + 2] });
             }
-            mesh.SetTriangles(meatKeep, meat);
+            mesh.SetTriangles(foodKeep, slot);
         }
-        else missing.Add("env_rice_shop M_FoodBrown slot");
         mesh.subMeshCount += 1;
         mesh.SetTriangles(keep, glass);
         mesh.SetTriangles(counter, mesh.subMeshCount - 1);
@@ -522,31 +522,42 @@ public static class NightOneRealisticSetup
         renderer.sharedMaterials = mats.Concat(new[] { ClearGlass() }).ToArray();
     }
 
-    static readonly Bounds RiceCounterMeat = new Bounds(new Vector3(60.9f, .97f, -.9f), new Vector3(.9f, .1f, .76f));
-    const string SuonTex = "Assets/Art/TexturesPBR/night2_suon_nuong/night2_suon_nuong";
+    static readonly (string food, Bounds area)[] RiceCounterPlaceholders =
+    {
+        ("M_FoodBrown", new Bounds(new Vector3(60.9f, .97f, -.9f), new Vector3(.9f, .1f, .76f))),
+        ("M_FoodGreen", new Bounds(new Vector3(59.43f, .97f, -.9f), new Vector3(1.95f, .1f, .76f))),
+        ("M_FoodYellow", new Bounds(new Vector3(59.43f, .97f, -.9f), new Vector3(1.95f, .1f, .76f))),
+    };
+    public static readonly (string prop, string tex, string mat, string name, float x, float yaw)[] RiceCounterDishes =
+    {
+        ("prop_suon_nuong_tray", "night2_suon_nuong", "M_Night2_SuonNuong", "Night2_SuonNuongTray1", 60.69f, 0f),
+        ("prop_suon_nuong_tray", "night2_suon_nuong", "M_Night2_SuonNuong", "Night2_SuonNuongTray2", 61.11f, 180f),
+        ("prop_ca_kho_thit_kho_trays", "night2_kho_trays", "M_Night2_KhoTrays", "Night2_KhoTrays", 59.88f, 90f),
+        ("prop_ga_xoi_mo_rau_muong_trays", "night2_ga_rau_trays", "M_Night2_GaRauTrays", "Night2_GaRauTrays", 58.98f, 90f),
+    };
     static void PlaceRiceCounterDishes(Transform n2Root)
     {
-        SuonNuongMaterial();
         Physics.SyncTransforms();
-        var trays = new[] { (x: 60.69f, yaw: 0f), (x: 61.11f, yaw: 180f) };
-        for (int i = 0; i < trays.Length; i++)
+        foreach (var dish in RiceCounterDishes)
         {
-            var from = new Vector3(trays[i].x, 1.3f, RiceCounterMeat.center.z);
+            DishMaterial(dish.mat, dish.tex);
+            var from = new Vector3(dish.x, 1.3f, -.9f);
             float y = Physics.Raycast(from, Vector3.down, out var hit, .6f) && hit.point.y > .9f && hit.point.y < 1f ? hit.point.y : .96f;
-            var tray = PlaceProp("prop_suon_nuong_tray", n2Root, new Vector3(from.x, y + .002f, from.z), Quaternion.Euler(0, trays[i].yaw, 0));
-            if (tray == null) { missing.Add("prop_suon_nuong_tray.fbx"); return; }
-            tray.name = $"Night2_SuonNuongTray{i + 1}";
+            var tray = PlaceProp(dish.prop, n2Root, new Vector3(from.x, y + .002f, from.z), Quaternion.Euler(0, dish.yaw, 0));
+            if (tray == null) { missing.Add(dish.prop + ".fbx"); continue; }
+            tray.name = dish.name;
         }
     }
 
-    static void SuonNuongMaterial()
+    static void DishMaterial(string name, string tex)
     {
-        const string path = PbrRoot + "/M_Night2_SuonNuong.mat";
+        var path = $"{PbrRoot}/{name}.mat";
+        var root = $"Assets/Art/TexturesPBR/{tex}/{tex}";
         var m = AssetDatabase.LoadAssetAtPath<Material>(path);
         if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, path); }
-        m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(SuonTex + "_albedo.jpg"));
-        m.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>(SuonTex + "_normal.jpg")); m.EnableKeyword("_NORMALMAP");
-        m.SetTexture("_MetallicGlossMap", AssetDatabase.LoadAssetAtPath<Texture2D>(SuonTex + "_mask.png")); m.EnableKeyword("_METALLICSPECGLOSSMAP");
+        m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(root + "_albedo.jpg"));
+        m.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>(root + "_normal.jpg")); m.EnableKeyword("_NORMALMAP");
+        m.SetTexture("_MetallicGlossMap", AssetDatabase.LoadAssetAtPath<Texture2D>(root + "_mask.png")); m.EnableKeyword("_METALLICSPECGLOSSMAP");
         m.SetFloat("_Smoothness", 1f); m.SetFloat("_BumpScale", 1f);
         m.SetColor("_BaseColor", Color.white);
         EditorUtility.SetDirty(m);
