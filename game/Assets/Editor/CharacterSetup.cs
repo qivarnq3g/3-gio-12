@@ -11,6 +11,7 @@ public static class CharacterSetup
     const string AnimModel = Root + "Animations/UAL1_Standard.fbx";
     const string Controller = Root + "Person.controller";
     static readonly string[] People = { "Hung", "Lien", "Woman", "Boy", "Girl", "Neighbor" };
+    static readonly string[] ScannedPeople = { "GasAttendant", "BreadVendor" };
 
     public static void Import()
     {
@@ -33,6 +34,20 @@ public static class CharacterSetup
             }
             mi.SaveAndReimport();
         }
+        foreach (var key in ScannedPeople)
+        {
+            var path = ModelPath(key);
+            var mi = (ModelImporter)AssetImporter.GetAtPath(path);
+            if (mi == null) throw new System.Exception("CHAR_SETUP missing " + path);
+            mi.animationType = ModelImporterAnimationType.Human;
+            mi.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+            mi.importAnimation = false;
+            mi.importCameras = false; mi.importLights = false;
+            mi.materialImportMode = ModelImporterMaterialImportMode.ImportStandard;
+            mi.materialLocation = ModelImporterMaterialLocation.External;
+            mi.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), $"M_Person{key}Body"), ScannedMaterial(key));
+            mi.SaveAndReimport();
+        }
         var ai = (ModelImporter)AssetImporter.GetAtPath(AnimModel);
         ai.animationType = ModelImporterAnimationType.Human;
         ai.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
@@ -49,7 +64,7 @@ public static class CharacterSetup
         ai.SaveAndReimport();
         BuildController();
         AssetDatabase.SaveAssets();
-        Debug.Log("CHAR_SETUP imported " + string.Join(",", People) + " clips=" + clips.Length);
+        Debug.Log("CHAR_SETUP imported " + string.Join(",", People.Concat(ScannedPeople)) + " clips=" + clips.Length);
     }
 
     static string ModelPath(string key) => Root + $"char_person_{key.ToLowerInvariant()}.fbx";
@@ -70,6 +85,25 @@ public static class CharacterSetup
         m.SetFloat("_Cull", cut ? 0 : 2);
         m.renderQueue = cut ? (int)UnityEngine.Rendering.RenderQueue.AlphaTest : -1;
         m.SetFloat("_Smoothness", part == "Eyes" ? .8f : part == "Skin" ? .32f : part == "Shoes" ? .35f : .15f);
+        EditorUtility.SetDirty(m);
+        return m;
+    }
+
+    static Material ScannedMaterial(string key)
+    {
+        var stem = $"char_person_{key.ToLowerInvariant()}";
+        var tex = $"Assets/Art/TexturesPBR/{stem}/{stem}";
+        var albedo = AssetDatabase.LoadAssetAtPath<Texture2D>(tex + "_albedo.jpg");
+        if (albedo == null) throw new System.Exception("CHAR_SETUP missing " + tex + "_albedo.jpg");
+        var path = Root + $"Materials/M_Person{key}Body.mat";
+        System.IO.Directory.CreateDirectory(Root + "Materials");
+        var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, path); }
+        m.shader = Shader.Find("Universal Render Pipeline/Lit");
+        m.SetTexture("_BaseMap", albedo); m.SetColor("_BaseColor", Color.white);
+        m.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>(tex + "_normal.jpg")); m.SetFloat("_BumpScale", 1f); m.EnableKeyword("_NORMALMAP");
+        m.SetTexture("_MetallicGlossMap", AssetDatabase.LoadAssetAtPath<Texture2D>(tex + "_mask.png")); m.EnableKeyword("_METALLICSPECGLOSSMAP");
+        m.SetFloat("_Smoothness", 1f); m.SetFloat("_Metallic", 0f);
         EditorUtility.SetDirty(m);
         return m;
     }
