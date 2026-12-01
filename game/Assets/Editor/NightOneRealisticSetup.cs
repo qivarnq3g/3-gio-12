@@ -116,6 +116,28 @@ public static class NightOneRealisticSetup
         return instance;
     }
 
+    // The ground-floor passage under the second flight runs on under the landing; env_boarding_house is unpacked
+    // in the scene, so its import patch (BoardingStairwell) supplies the wall's look and this supplies collision.
+    public const string UnderStairWallName = "Under-stair wall collider";
+    static void UnderStairWall(Transform parent)
+    {
+        foreach (var old in parent.GetComponentsInChildren<Transform>(true).Where(t => t.name == UnderStairWallName).ToList()) Object.DestroyImmediate(old.gameObject);
+        var wall = new GameObject(UnderStairWallName); wall.transform.SetParent(parent, false);
+        var box = wall.AddComponent<BoxCollider>();
+        box.center = new Vector3(-5.7f, .76f, -39.725f); box.size = new Vector3(.1f, 1.62f, .93f);
+    }
+
+    [MenuItem("3 Gio 12/Add under-stair wall in Night One Realistic")]
+    public static void UpdateUnderStairWall()
+    {
+        var scene = EditorSceneManager.OpenScene(ScenePath);
+        var root = scene.GetRootGameObjects().FirstOrDefault(r => r.name == "Night1 gameplay");
+        if (root == null) throw new System.Exception("Night1 gameplay missing from " + ScenePath);
+        UnderStairWall(root.transform);
+        if (!EditorSceneManager.SaveScene(scene)) throw new System.IO.IOException("Could not save " + ScenePath);
+        Debug.Log("UNDER_STAIR_WALL_UPDATED");
+    }
+
     [MenuItem("3 Gio 12/Update Police Station in Night One Realistic")]
     public static void UpdatePoliceStation()
     {
@@ -945,6 +967,7 @@ public static class NightOneRealisticSetup
         // Đáy chìm 10 cm dưới room.min.y vì mặt sàn hành lang thấp hơn khoảng 3 cm.
         filler.transform.position = new Vector3(-5.94f, (room.min.y - .1f + 13.57f) / 2, -41.66f);
         filler.transform.localScale = new Vector3(.31f, 13.57f - room.min.y + .1f, .15f);
+        UnderStairWall(gameplay);
         var corridorPaint = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/MaterialsPBR/M_WallPaintYellow.mat");
         if (corridorPaint != null) filler.GetComponent<Renderer>().sharedMaterial = corridorPaint; else missing.Add("M_WallPaintYellow.mat");
         var roomPoint = Point("CHECKPOINT_N1_Room7", new Vector3(-3.5f, 10.2f, -44));
