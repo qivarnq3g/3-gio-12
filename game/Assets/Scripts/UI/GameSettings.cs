@@ -21,6 +21,14 @@ namespace BaGio12.Gameplay
         public float brightness;
         public int antialiasing = (int)AntialiasingMode.SubpixelMorphologicalAntiAliasing;
         public static readonly string[] AntialiasingNames = { "Tắt", "FXAA", "SMAA", "TAA" };
+        public float effectsVolume = 1;
+        public float interfaceVolume = 1;
+        public int subtitleSize = 1;
+        public int subtitleBackdrop = 1;
+        public static readonly string[] SubtitleSizeNames = { "Nhỏ", "Vừa", "Lớn", "Rất lớn" };
+        public static readonly float[] SubtitleScales = { .85f, 1, 1.2f, 1.4f };
+        public static readonly string[] SubtitleBackdropNames = { "Tắt", "Mờ", "Đậm" };
+        public static readonly float[] SubtitleBackdrops = { 0, .72f, 1 };
 
         public static int[] QualityOrder(int[] levels) => levels.OrderBy(i => QualityRank(QualitySettings.names[i])).ToArray();
 
@@ -51,6 +59,10 @@ namespace BaGio12.Gameplay
             loaded.volume = Mathf.Clamp01(loaded.volume);
             loaded.brightness = Mathf.Clamp(loaded.brightness, -1.5f, 1.5f);
             loaded.antialiasing = Mathf.Clamp(loaded.antialiasing, 0, AntialiasingNames.Length - 1);
+            loaded.effectsVolume = Mathf.Clamp01(loaded.effectsVolume);
+            loaded.interfaceVolume = Mathf.Clamp01(loaded.interfaceVolume);
+            loaded.subtitleSize = Mathf.Clamp(loaded.subtitleSize, 0, SubtitleScales.Length - 1);
+            loaded.subtitleBackdrop = Mathf.Clamp(loaded.subtitleBackdrop, 0, SubtitleBackdrops.Length - 1);
             return loaded;
         }
 
@@ -74,6 +86,10 @@ namespace BaGio12.Gameplay
                 data.antialiasing = (AntialiasingMode)Mathf.Clamp(antialiasing, 0, AntialiasingNames.Length - 1);
                 data.antialiasingQuality = AntialiasingQuality.High;
             }
+            AudioChannels.Set(AudioChannel.Effects, effectsVolume);
+            AudioChannels.Set(AudioChannel.Interface, interfaceVolume);
+            HudKit.SubtitleScale = SubtitleScales[Mathf.Clamp(subtitleSize, 0, SubtitleScales.Length - 1)];
+            HudKit.SubtitleBackdrop = SubtitleBackdrops[Mathf.Clamp(subtitleBackdrop, 0, SubtitleBackdrops.Length - 1)];
         }
 
         static void ApplyBrightness(float offset)

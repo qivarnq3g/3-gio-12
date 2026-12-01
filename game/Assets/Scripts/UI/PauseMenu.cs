@@ -148,6 +148,7 @@ namespace BaGio12.Gameplay
             var source = gameObject.AddComponent<AudioSource>();
             source.playOnAwake = false; source.spatialBlend = 0; source.ignoreListenerPause = true; source.loop = loop;
             if (loop) { source.clip = MenuSounds.Hum; source.volume = 0; }
+            else AudioChannels.Bind(source, AudioChannel.Interface);
             return source;
         }
 
@@ -218,8 +219,12 @@ namespace BaGio12.Gameplay
                     () => settings.headBob, v => settings.headBob = v, Percent),
                 Slider("Độ sáng", "Tăng tới khi vừa thấy đồ vật trong chỗ tối, đừng để màu đen bị bạc. Nền tối mờ đi để thấy cảnh phía sau.", -1.25f, 1.25f, .25f,
                     () => settings.brightness, v => settings.brightness = v, Signed, true),
-                Slider("Âm lượng", "Âm lượng chung của game.", 0, 1, .05f,
+                Slider("Âm lượng tổng", "Chỉnh độ to của mọi âm thanh trong game cùng lúc. Hai hàng bên dưới chỉnh riêng từng nhóm tiếng so với mức này.", 0, 1, .05f,
                     () => settings.volume, v => settings.volume = v, Percent),
+                Slider("Hiệu ứng và môi trường", "Chỉnh tiếng bước chân, tiếng xô xát, chuông báo thức và tiếng thở trong cảnh. Giảm xuống nếu các tiếng động bất ngờ làm bạn khó chịu.", 0, 1, .05f,
+                    () => settings.effectsVolume, v => settings.effectsVolume = v, Percent),
+                Slider("Âm thanh giao diện", "Chỉnh tiếng bấm menu, tiếng báo tin nhắn và tiếng báo mục tiêu mới. Giảm xuống nếu bạn chỉ muốn nghe âm thanh trong cảnh.", 0, 1, .05f,
+                    () => settings.interfaceVolume, v => settings.interfaceVolume = v, Percent),
                 Choice("Khử răng cưa", "Làm mịn mép răng cưa của đồ vật. SMAA nét và ổn định nên được chọn sẵn, FXAA nhẹ hơn nhưng hình hơi mờ, còn TAA mịn nhất nhưng song sắt và dây điện có thể lấp lóa.", GameSettings.AntialiasingNames,
                     () => settings.antialiasing, v => settings.antialiasing = v),
             };
@@ -232,6 +237,10 @@ namespace BaGio12.Gameplay
                     v => { if (Session != null) Session.Quality = order[v]; else QualitySettings.SetQualityLevel(order[v], true); }));
                 rows.Add(Toggle("Cảnh báo nội dung", "Hiện cảnh báo nội dung ở màn hình đầu khi mở game.",
                     () => Session == null || Session.ShowWarning ? 1 : 0, v => { if (Session != null) Session.ShowWarning = v > .5f; }));
+                rows.Add(Choice("Cỡ chữ phụ đề", "Chỉnh cỡ chữ của lời thoại hiện ở cuối màn hình. Chọn Lớn hoặc Rất lớn nếu bạn ngồi xa màn hình hoặc khó đọc chữ nhỏ.", GameSettings.SubtitleSizeNames,
+                    () => settings.subtitleSize, v => settings.subtitleSize = v));
+                rows.Add(Choice("Nền phụ đề", "Chỉnh độ tối của dải nền sau lời thoại. Chọn Đậm nếu chữ khó đọc trên cảnh sáng, hoặc Tắt nếu bạn muốn thấy rõ cảnh phía sau.", GameSettings.SubtitleBackdropNames,
+                    () => settings.subtitleBackdrop, v => settings.subtitleBackdrop = v));
                 if (BaGio12.Online.OnlineServices.TelemetrySupported)
                     rows.Add(Toggle("Gửi thống kê ẩn danh", "Gửi số liệu chơi không kèm tên. Khi tắt, game xóa số liệu chưa gửi và nhờ máy chủ xóa số liệu đã gửi.",
                         () => Session != null && Session.TelemetryConsent ? 1 : 0, v => { if (Session != null) Session.TelemetryConsent = v > .5f; }));
@@ -356,7 +365,7 @@ namespace BaGio12.Gameplay
         {
             float y = 230 - index * RowStep;
             s.stripe = StripeImage(settingsPage.transform, "Light " + s.name, new Vector2(880, y), new Vector2(900, 92));
-            s.rect = GameUi.Place(GameUi.Box(settingsPage.transform, "Row " + s.name, Color.clear), new Vector2(0, .5f), new Vector2(0, .5f), new Vector2(920, y), new Vector2(840, 56));
+            s.rect = GameUi.Place(GameUi.Box(settingsPage.transform, "Row " + s.name, Color.clear), new Vector2(0, .5f), new Vector2(0, .5f), new Vector2(920, y), new Vector2(840, Mathf.Min(56, RowStep)));
             s.text = Words(s.rect, "Label", s.name, 26, Paper);
             GameUi.Place(s.text.rectTransform, new Vector2(0, .5f), new Vector2(0, .5f), new Vector2(20, 0), new Vector2(400, 56));
             if (s.kind == Kind.Action) return;
@@ -428,7 +437,7 @@ namespace BaGio12.Gameplay
                 Add("Tiếp tục", player.ResumeControl, null, "Bạn trở lại con hẻm, đúng chỗ vừa dừng.");
                 if (session != null) Add("Chơi lại Đêm 1", () => session.StartNewGame(), "Nhấn lần nữa để chơi lại từ đầu", "Bạn bỏ tiến độ đêm nay và bắt đầu lại Đêm 1 từ 20:56.");
             }
-            settingsIndex = items.Count; Add("Cài đặt", null, null, "Bạn chỉnh chuột, góc nhìn, độ sáng, âm lượng và đồ họa ở đây.");
+            settingsIndex = items.Count; Add("Cài đặt", null, null, "Bạn chỉnh chuột, góc nhìn, độ sáng, âm lượng, phụ đề và đồ họa ở đây.");
             controlsIndex = items.Count; Add("Điều khiển", null, null, "Bạn xem các phím để đi lại, tương tác, mở điện thoại và sổ tay.");
             if (AtStart && session.HasSave) Add("Xóa tiến độ", () => session.DeleteProgress(), "Nhấn lần nữa để xóa tiến độ", "Bản lưu của game sẽ bị xóa và không lấy lại được.");
             if (session != null && !AtStart) Add("Lưu và thoát", QuitGame, "Nhấn lần nữa để thoát", "Game lưu tiến độ hiện tại rồi đóng lại.");
@@ -781,7 +790,7 @@ namespace BaGio12.Gameplay
             dim.color = new Color(Night.r, Night.g, Night.b, Damp(dim.color.a, dimTarget, lightsOn ? 6 : 1.2f, dt));
             bool haveBackdrop = backdrop.texture != null && !backdropStale;
             backdrop.color = new Color(1, 1, 1, Damp(backdrop.color.a, haveBackdrop ? 1 : 0, 5, dt));
-            hum.volume = Mathf.MoveTowards(hum.volume, AtStart && lightsOn && shown ? .08f : 0, dt * .5f);
+            hum.volume = Mathf.MoveTowards(hum.volume, AtStart && lightsOn && shown ? .08f * AudioChannels.Level(AudioChannel.Interface) : 0, dt * .5f);
             if (!lightsOn && hum.volume <= 0 && hum.isPlaying) hum.Stop();
 
             float mark = OutCubic(since / .7f);
