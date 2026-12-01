@@ -99,11 +99,11 @@
 
 # Một máy ảo, ba container
 ~ TRIỂN KHAI
-- Caddy: cấp HTTPS, phục vụ trang quản trị và website
+- 3gio12.qivarn.id.vn, HTTPS do Caddy cấp
+- Máy ảo Azure Standard_B2als_v2 ở koreacentral, khoảng 40,21 USD mỗi tháng
 - Máy chủ API và PostgreSQL không mở cổng ra ngoài
-- Docker Compose, chạy trên máy ảo Azure
 ![Sơ đồ triển khai](docs/thiet-ke/architecture/deployment.png)
-> CẬP NHẬT trước khi trình bày: tên miền thật và kết quả kiểm sau triển khai (7 bước ở docs/deploy-azure.md).
+> Kiểm ngày 01/12/2026 (mục 3.6 báo cáo): ba container đang chạy, chứng chỉ Let's Encrypt hợp lệ, website và /admin/ trả 200, /api/admin/auth/me trả 401 khi chưa đăng nhập, lô thống kê thử được nhận và xóa dữ liệu thử trả 204. Còn chờ kiểm bảng điều khiển sau đăng nhập, giới hạn tần suất từ hai mạng, luồng từ game tới máy chủ thật và khởi động lại máy ảo. Chi phí theo bảng 4.3, chưa gồm phí thao tác ổ đĩa.
 
 ---
 
@@ -128,9 +128,9 @@
 # Làm việc có kiểm soát
 ~ QUY TRÌNH
 ::: stats
-- 73 | issue | 45 đã đóng, mỗi việc có người nhận
-- 53 | pull request đã gộp | mỗi pull request có người duyệt
-- 266 | commit trên nhánh chính | 
+- 93 | issue | 69 đã đóng, mỗi việc có người nhận
+- 85 | pull request đã gộp | số liệu ngày 01/12
+- 461 | commit trên nhánh chính | 
 - 4 | mốc M1 đến M4 | hạn nội bộ sớm hơn hạn nộp
 :::
 > Số liệu ngày 26/11; CẬP NHẬT ngay trước khi trình bày (lệnh đếm ở docs/slide/README.md). Quy định nhóm: không dùng model thô, người duyệt phải chạy thử thay đổi.
