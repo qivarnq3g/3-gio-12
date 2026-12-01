@@ -71,7 +71,8 @@ public static class NightThreeRegression
         story.player.Teleport(NightTwoMorning.Parking);Check(night.ThreeMount() && !night.ThreeDismount(),"mount/premature exit");
         night.ThreeRideTick(true,false,.1f);var mid=story.CaptureSave();float metres=night.Third.routeMetres;
         Check(NightSaveData.Valid(mid) && story.ApplySave(mid) && night.Third.riding && story.player.ExternalUI && night.Third.routeMetres==metres,"mid-ride reload");
-        Drive();Check(!night.ThreeMount(),"left without fuel");Check(night.RefuelThree() && night.ThreeMount(),"refuel/return");Drive();
+        Drive();Check(!night.ThreeMount(),"left without fuel");Check(night.PromptFor("store",0)==null,"gas pump offers a ride before refuelling");Check(night.RefuelThree() && night.ThreeMount(),"refuel/return");Drive();
+        Check(night.PromptFor("bike",0)==null,"bike still offers a ride after the gas trip");
         Check(!night.ThreeNap(),"remote/no alarm nap accepted");
         story.player.Teleport(NightTwoMorning.Room);Check(!night.ThreeNap(),"nap without 13:00 alarm");
         story.player.SetPhone(1);Check(!night.OpenThreePhoneTab("profile"),"profile revealed before evening");

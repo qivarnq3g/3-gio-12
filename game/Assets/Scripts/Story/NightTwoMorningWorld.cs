@@ -188,8 +188,9 @@ namespace BaGio12.Story
             if (State.stage >= MorningStage.Evening)
                 switch(action)
                 {
-                    case "bike": return State.stage == MorningStage.RiceShop ? "Bật máy, về nhà trọ" : "Bật máy xe, đi mua cơm";
-                    case "store": return "Bật máy, về nhà trọ";
+                    // Only offer the bike on the legs Mount accepts; null hides the prompt.
+                    case "bike": return State.stage == MorningStage.Evening ? "Bật máy xe, đi mua cơm" : State.stage == MorningStage.RiceShop && State.hasRice ? "Bật máy, về nhà trọ" : null;
+                    case "store": return null;
                     case "rice": return "Mua cơm";
                     case "lien": return "Hỏi cô Liên có ai gửi gì không";
                     case "tea": return "Lấy ly trà sữa";
@@ -198,8 +199,8 @@ namespace BaGio12.Story
             switch(action)
             {
                 case "breakfast": return "Ăn bánh mì";
-                case "bike": return State.stage == MorningStage.ReturnHome ? "Bật máy — chở đồ về" : "Bật máy xe — đi mua kệ và đèn";
-                case "store": return State.stage == MorningStage.Store ? "Mua kệ và đèn kẹp bàn" : "Bật máy — chở đồ về";
+                case "bike": return State.stage == MorningStage.ToStore ? "Bật máy xe — đi mua kệ và đèn" : State.stage == MorningStage.ReturnHome ? "Bật máy — chở đồ về" : null;
+                case "store": return State.stage == MorningStage.Store ? "Mua kệ và đèn kẹp bàn" : State.stage == MorningStage.ReturnHome ? "Bật máy — chở đồ về" : null;
                 case "shelf": return "Ráp tầng kệ " + (index<0 ? Mathf.Min(4,State.assemblySteps+1) : index+1);
                 case "lamp": return "Kẹp đèn và bật thử";
                 default: return "Nằm nghỉ một chút";

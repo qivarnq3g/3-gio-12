@@ -105,8 +105,8 @@ namespace BaGio12.Story
         {
             switch(action)
             {
-                case "bike":return Third.stage==NightThreeStage.GasReturn?"Bật máy — về nhà trọ":"Bật máy — tới cây xăng";
-                case "store":return "Bật máy — về nhà trọ";
+                case "bike":return Third.stage==NightThreeStage.ToGas?"Bật máy — tới cây xăng":Third.stage==NightThreeStage.GasReturn?"Bật máy — về nhà trọ":null;
+                case "store":return Third.stage==NightThreeStage.GasReturn?"Bật máy — về nhà trọ":null;
                 case "gas":return "Đổ xăng qua nắp phía trước";
                 case "police3":return "Nộp máy Ngân cho cán bộ trực";
                 case "bag3":return "Giật ngăn nhỏ ba lô, tìm cáp";

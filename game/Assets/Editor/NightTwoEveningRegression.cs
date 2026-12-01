@@ -138,6 +138,7 @@ public static class NightTwoEveningRegression
         Check(Vector3.Distance(bikeVolume.position, NightTwoMorning.RiceShop) < 3, "bike not parked at the rice shop after dismount");
         story.player.Teleport(NightTwoMorning.RiceShop); Check(night.Mount(), "rice return mount");
         Drive(); Check(night.State.stage == MorningStage.Home, "home arrival");
+        Check(night.PromptFor("bike", 0) == null && night.PromptFor("store", 0) == null, "bike still offers a ride after the evening trip");
     }
 
     static void Tick()
