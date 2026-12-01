@@ -153,8 +153,8 @@
 ~ KINH DOANH
 - Đề xuất bán trọn gói trên Steam, phát hành theo chương
 ::: stats
-- 9,9 triệu | chi phí đã biết trong 12 tháng | máy chủ Azure và phí Steam
-- 315 | bản để hòa vốn | giá giả định 45.000 đồng, Steam giữ 30%
+- 15,1 triệu | chi phí đã biết trong 12 tháng | máy chủ Azure và phí Steam
+- 481 | bản để hòa vốn | giá giả định 45.000 đồng, Steam giữ 30%
 - 18+ | nhãn tuổi dự kiến | bán cho người chơi ở Việt Nam cần có doanh nghiệp
 :::
 > Nói rõ đây là giả định, không phải dự báo. Chỉ đi tiếp nếu chơi thử đạt tiêu chí và có ý kiến luật sư. Chương 4 của báo cáo có bảng chi phí, doanh thu theo kịch bản và danh sách điều chưa biết.

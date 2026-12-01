@@ -1,6 +1,6 @@
 # Triển khai máy chủ, trang quản trị và website câu đố lên Azure
 
-Dành cho task #32. Tài liệu này chưa được chạy thật trên Azure: các lệnh `az` và bước trên máy ảo viết theo tài liệu và kết quả kiểm tra ngày 26/11/2026, chưa chạy trọn vẹn một lần. Mục 6 ghi cách kiểm.
+Dành cho task #32. Máy ảo đang chạy là `vm-3gio12` trong nhóm tài nguyên `rg-3gio12`, ở khu vực `koreacentral`. Các lệnh dưới đây dùng để dựng lại cấu hình triển khai. Mục 6 ghi cách kiểm.
 
 ## 1. Kiến trúc
 
@@ -20,14 +20,14 @@ Biến `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` của `api` là bắt buộc. 
 
 Quyết định ngày 27/11/2026: Tiên tạo máy ảo bằng gói Azure for Students của Tiên (gói của Quang đang chứa tài nguyên của môn Điện toán đám mây nên không dùng). Quang đăng nhập vào máy ảo bằng SSH để làm mục 4 và 5.
 
-Gói Azure for Students của Quang có chính sách chỉ cho tạo tài nguyên ở năm khu vực: `centralindia`, `japanwest`, `indonesiacentral`, `malaysiawest`, `koreacentral`; Singapore không dùng được (kiểm bằng `az policy assignment list` ngày 26/11/2026). Gói của Tiên có thể khác. Kiểm trước khi tạo:
+Gói Azure for Students của Quang chỉ cho tạo tài nguyên ở năm khu vực và không có Singapore (kiểm bằng `az policy assignment list` ngày 26/11/2026). Gói của Tiên có thể khác. Kiểm trước khi tạo:
 
 ```powershell
 az account show --query "{name:name,id:id}" -o table
 az policy assignment list --query "[].{ten:displayName,khuVuc:parameters.listOfAllowedLocations.value}" -o json
 ```
 
-Nếu `malaysiawest` nằm trong danh sách (hoặc gói không giới hạn khu vực) thì dùng `malaysiawest`: gần Việt Nam, có máy `Standard_B1ms` (1 vCPU, 2 GB RAM, kiểm bằng `az vm list-sizes`), giá 0,0238 USD mỗi giờ. `indonesiacentral` cùng giá và cùng có máy này, dùng làm phương án dự phòng. Nếu cả hai đều không có, chọn khu vực gần nhất trong danh sách và báo Quang để sửa bảng chi phí trong báo cáo.
+Dùng `koreacentral` với máy Linux `Standard_B2als_v2` (2 vCPU, 4 GB RAM). Gói Azure for Students dùng để triển khai bị chặn mọi máy dòng B ở `malaysiawest` (Malaysia West) và `indonesiacentral` (Indonesia Central). Lệnh `az vm list-skus` trả về `restrictions` ở hai khu vực này.
 
 Tín dụng sinh viên là 100 USD, dùng trong 12 tháng, một gói cho mỗi người. Tạo tài nguyên của nhóm trong một resource group riêng (`rg-3gio12`) để xóa gọn bằng một lệnh.
 
@@ -41,15 +41,15 @@ $TIEN_KEY  = (Get-Content "$env:USERPROFILE\.ssh\id_ed25519.pub" -Raw).Trim()
 $QUANG_KEY = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPtO1TKxah/49QIHhdjTpsmshC3nVmfbxAnv0UFyzRL1 quang-3gio12-deploy"
 
 $RG   = "rg-3gio12"
-$LOC  = "malaysiawest"                   # đổi theo kết quả kiểm ở mục 2
+$LOC  = "koreacentral"                   # khu vực triển khai ở mục 2
 $VM   = "vm-3gio12"
-$DNS  = "<tên-duy-nhất-không-dấu>"      # DOMAIN sẽ là $DNS.$LOC.cloudapp.azure.com
+$DNS  = "<tên-duy-nhất-không-dấu>"      # tên DNS Azure là $DNS.$LOC.cloudapp.azure.com
 
 az group create -n $RG -l $LOC
 
 az vm create -g $RG -n $VM -l $LOC `
   --image Canonical:ubuntu-24_04-lts:server:latest `
-  --size Standard_B1ms `
+  --size Standard_B2als_v2 `
   --storage-sku StandardSSD_LRS --os-disk-size-gb 32 `
   --public-ip-sku Standard --public-ip-address-dns-name $DNS `
   --admin-username azureuser --authentication-type ssh `
@@ -62,7 +62,7 @@ az vm open-port -g $RG -n $VM --port 443 --priority 1020
 
 Cổng 22 mở cho mọi địa chỉ nhưng chỉ nhận khóa SSH (mật khẩu bị tắt khi dùng `--authentication-type ssh`). Không giới hạn theo địa chỉ IP vì địa chỉ của người quản trị đổi theo mạng.
 
-`deploy/cloud-init.yaml` cài Docker, tạo 2 GB swap (máy B1ms chỉ có 2 GB RAM, dựng ảnh .NET cần thêm bộ nhớ) và Git. Cloud-init chạy vài phút sau khi máy lên.
+`deploy/cloud-init.yaml` cài Docker, tạo 2 GB swap và cài Git. Máy có 4 GB RAM, dùng swap để dự phòng khi dựng ảnh .NET và Node cần thêm bộ nhớ. Cloud-init chạy vài phút sau khi máy lên.
 
 Xong thì Tiên báo vào issue triển khai: tên miền đầy đủ (`$DNS.$LOC.cloudapp.azure.com`), khu vực đã dùng, và kết quả `az vm show -g rg-3gio12 -n vm-3gio12 --query "{size:hardwareProfile.vmSize,state:provisioningState}" -o json`. Đừng đăng khóa riêng hay mật khẩu nào lên issue.
 
@@ -92,7 +92,7 @@ docker compose -f docker-compose.prod.yml --env-file .env.production up -d --bui
 docker compose -f docker-compose.prod.yml ps
 ```
 
-Lần dựng đầu mất vài phút. Caddy xin chứng chỉ HTTPS khi có yêu cầu đầu tiên vào `DOMAIN`; cổng 80 phải mở và DOMAIN phải trỏ đúng về máy ảo.
+Lần dựng đầu mất vài phút. Máy đang chạy HTTPS tại `https://3gio12.qivarn.id.vn` với `DOMAIN=3gio12.qivarn.id.vn`. Bản ghi A trên Cloudflare trỏ tới IP công khai `20.194.96.33` ở chế độ chỉ DNS. Máy mở cổng 80 và 443. Caddy xin chứng chỉ HTTPS khi có yêu cầu đầu tiên vào `DOMAIN`, với cổng 80 mở và tên miền trỏ đúng về máy ảo.
 
 Sao lưu hằng đêm (cron của `azureuser`):
 
@@ -115,14 +115,12 @@ Làm theo thứ tự và ghi kết quả vào PR hoặc issue của #32.
 
 ## 7. Chi phí và tắt máy
 
-- Máy ảo B1ms tính theo giờ khi đang chạy. Dừng và giải phóng (`az vm deallocate -g rg-3gio12 -n vm-3gio12`) thì ngừng tính tiền máy, nhưng ổ đĩa và địa chỉ IP tĩnh vẫn tính.
+- Máy ảo `Standard_B2als_v2` tính theo giờ khi đang chạy. Dừng và giải phóng (`az vm deallocate -g rg-3gio12 -n vm-3gio12`) thì ngừng tính tiền máy, nhưng ổ đĩa và địa chỉ IP tĩnh vẫn tính.
 - Xóa hết sau khi chấm điểm: `az group delete -n rg-3gio12`. Lệnh này xóa cả dữ liệu; sao lưu `pg_dump` về máy trước.
 - Giá và tín dụng: xem mục 4 của `docs/report/ke-hoach-khoi-nghiep.md`.
 
 ## 8. Điều chưa kiểm
 
-- Chưa chạy các lệnh ở mục 3 đến 5 trên Azure.
 - Chưa dựng ảnh Docker của `caddy` và `api` (máy soạn không chạy Docker). Đã kiểm: `docker compose config` hợp lệ, `npm run build` của trang quản trị chạy được và đường dẫn tài nguyên bắt đầu bằng `/admin/`.
 - Chưa kiểm Caddyfile bằng `caddy validate`.
-- Máy B1ms có trong danh sách của Malaysia West và Indonesia Central, nhưng chưa kiểm được gói sinh viên của nhóm có bị hạn chế riêng máy này không (lệnh `az vm list-skus` quá chậm khi thử). Nếu `az vm create` bị từ chối, thử `Standard_B2als_v2` (4 GB RAM, 0,0428 USD mỗi giờ) hoặc khu vực khác trong danh sách ở mục 2. VM cũ của gói này ở Hàn Quốc dùng `Standard_B2ls_v2`.
 - Website câu đố có thể cần chỉnh nếu đang giả định đường dẫn gốc khác.
