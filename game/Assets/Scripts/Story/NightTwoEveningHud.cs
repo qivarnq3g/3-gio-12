@@ -66,7 +66,7 @@ namespace BaGio12.Story
         {
             if (NganTab == "messages" && !State.readEveningBatch) OpenNganTab("messages");
             PhoneLayout(out float left, out float listWidth, out float choiceX, out float choiceWidth);
-            HudKit.Heading(left, 70, story.State.clock, "Máy Ngân", listWidth);
+            HudKit.Heading(left, PhoneHeaderTop, story.State.clock, "Máy Ngân", listWidth);
             CloseAction("Cất máy");
             float top = DrawTabStrip(NganTabs, NganTabLabels, NganTab, tab => OpenNganTab(tab));
             var body = new Rect(left, top, listWidth, PhoneScreen.yMax - top - 30);
@@ -132,8 +132,11 @@ namespace BaGio12.Story
 
         void DrawCalculatorPad(Rect area, string display, Action<string> press)
         {
-            HudKit.Fill(new Rect(area.x, area.y, 410, 84), HudKit.Fade(HudKit.Paper, .08f));
-            HudKit.Label(new Rect(area.x + 20, area.y + 10, 370, 64), display, 44, HudKit.Paper, false, TextAnchor.MiddleRight, false);
+            float width = Mathf.Min(area.width, 410);
+            float scale = Mathf.Min(1, width / 410, area.height / 430);
+            float column = (width + 10 * scale) / 3;
+            HudKit.Fill(new Rect(area.x, area.y, width, 84 * scale), HudKit.Fade(HudKit.Paper, .08f));
+            HudKit.Label(new Rect(area.x + 20 * scale, area.y + 10 * scale, width - 40 * scale, 64 * scale), display, 44 * scale, HudKit.Paper, false, TextAnchor.MiddleRight, false);
             if (Event.current.type == EventType.Repaint && Keyboard.current != null)
             {
                 var keys = Keyboard.current;
@@ -144,10 +147,10 @@ namespace BaGio12.Story
             }
             for (int i = 0; i < CalculatorKeys.Length; i++)
             {
-                var cell = new Rect(area.x + (i % 3) * 140, area.y + 104 + (i / 3) * 84, 130, 74);
+                var cell = new Rect(area.x + (i % 3) * column, area.y + (104 + (i / 3) * 84) * scale, column - 10 * scale, 74 * scale);
                 HudKit.Fill(cell, HudKit.Fade(HudKit.Paper, .07f));
                 HudKit.Fill(new Rect(cell.x, cell.yMax - 2, cell.width, 2), HudKit.Fade(HudKit.Paper, .2f));
-                HudKit.Label(cell, CalculatorKeys[i], 30, HudKit.Paper, false, TextAnchor.MiddleCenter, false);
+                HudKit.Label(cell, CalculatorKeys[i], 30 * scale, HudKit.Paper, false, TextAnchor.MiddleCenter, false);
                 if (TabClicked(cell)) { press(CalculatorKeys[i]); HudKit.Tick(); }
             }
             HudKit.Footer("A D", "Đổi mục", "Bàn phím số", "Nhập", "Enter", "Bằng", "Backspace", "Xóa", "Esc", "Cất máy");
@@ -166,8 +169,7 @@ namespace BaGio12.Story
                     open(tabs[(at + step + tabs.Length) % tabs.Length]); HudKit.Tick();
                 }
             }
-            // Thẻ xuống dòng trong màn hình máy (#166); trả về chỗ thân nội dung bắt đầu, dưới hàng thẻ cuối.
-            float start = PhoneScreen.x + PhonePad, end = PhoneScreen.xMax - PhonePad, x = start, y = 186;
+            float start = PhoneScreen.x + PhonePad, end = PhoneScreen.xMax - PhonePad, x = start, y = PhoneHeaderTop + 116;
             for (int i = 0; i < tabs.Length; i++)
             {
                 bool active = current == tabs[i];
@@ -178,7 +180,7 @@ namespace BaGio12.Story
                 if (TabClicked(new Rect(x - 8, y - 6, w + 16, 44))) { open(tabs[i]); HudKit.Tick(); }
                 x += w + 28;
             }
-            return Mathf.Max(TabBodyTop, y + 64);
+            return Mathf.Max(PhoneScreen.y + 240, y + 64);
         }
 
         void DrawVlog(Rect area, float choiceX, float choiceWidth)

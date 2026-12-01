@@ -23,6 +23,7 @@ namespace BaGio12.Story
         int shownMessageCount = -1;
         bool hintDismissed;
         static float Now => Time.unscaledTime;
+        internal bool ShowPhoneAlarm => page == "alarm2" && !Transitioning && bikeFade < 0;
 
         public string Objective
         {
@@ -88,8 +89,11 @@ namespace BaGio12.Story
             if (id == "ended") { DrawEnded(); return; }
             if (id == "") { DrawPlay(); return; }
             float age = Now - screenAt, rise = HudKit.Reveal(age, .04f, .26f);
-            ScreenBackdrop(HudKit.OutCubic(Mathf.Clamp01(age / .2f)));
-            HudKit.Push(rise, 0, 14 * (1 - rise));
+            bool phone = page == "" || ShowPhoneAlarm;
+            ScreenBackdrop(HudKit.Reveal(age, 0, .2f), phone);
+            bool projected = phone && HeldPhoneView.Available;
+            if (projected && !HeldPhoneView.Ready) return;
+            HudKit.Push(rise, 0, projected ? 0 : 14 * (1 - rise));
             if (page != "") DrawPage();
             else if (story.player.ActivePhone == 1 && State.stage >= MorningStage.Evening) DrawNganEvening();
             else if (story.player.ActivePhone == 1) DrawNganMorning();
@@ -135,7 +139,8 @@ namespace BaGio12.Story
 
         void CloseAction(string label)
         {
-            if (HudKit.Action(HudKit.Width - HudKit.Margin - 170, 110, "Esc", label))
+            float x = page == "" && HeldPhoneView.Ready ? PhoneChoiceX : HudKit.Width - HudKit.Margin - 170;
+            if (HudKit.Action(x, 110, "Esc", label))
             {
                 if (page == "") story.player.SetPhone(0);
                 else if (story.InNightThree) CloseThreePage();
@@ -157,9 +162,19 @@ namespace BaGio12.Story
                     HudKit.Footer("W S", "Chọn", "Enter", "Xác nhận");
                     return;
                 case "alarm2":
-                    HudKit.Heading(left, 70, "03:12", "Báo thức máy Ngân reo");
-                    HudKit.Label(new Rect(left, 220, 1400, 60), "DẬY. KIỂM TRA CỬA. ĐỪNG NGỦ LẠI.", 40, HudKit.Fade(HudKit.Alarm, pulse), true);
-                    Pick(screenChoices, left, 320, new List<(string, Action, bool)> { ("Tắt báo thức", () => StopNightTwoAlarm(), true) });
+                    if (HeldPhoneView.Ready)
+                    {
+                        PhoneLayout(out float phoneLeft, out float width, out float choiceX, out float choiceWidth);
+                        HudKit.Heading(phoneLeft, PhoneHeaderTop, "03:12", "Báo thức máy Ngân reo", width);
+                        HudKit.Label(new Rect(phoneLeft, PhoneHeaderTop + 168, width, 150), "DẬY. KIỂM TRA CỬA. ĐỪNG NGỦ LẠI.", 34, HudKit.Fade(HudKit.Alarm, pulse), true);
+                        Pick(screenChoices, choiceX, 320, new List<(string, Action, bool)> { ("Tắt báo thức", () => StopNightTwoAlarm(), true) }, 30, 66, choiceWidth);
+                    }
+                    else
+                    {
+                        HudKit.Heading(left, 70, "03:12", "Báo thức máy Ngân reo");
+                        HudKit.Label(new Rect(left, 220, 1400, 60), "DẬY. KIỂM TRA CỬA. ĐỪNG NGỦ LẠI.", 40, HudKit.Fade(HudKit.Alarm, pulse), true);
+                        Pick(screenChoices, left, 320, new List<(string, Action, bool)> { ("Tắt báo thức", () => StopNightTwoAlarm(), true) });
+                    }
                     HudKit.Footer("W S", "Chọn", "Enter", "Xác nhận");
                     return;
                 case "notebook":
@@ -195,15 +210,18 @@ namespace BaGio12.Story
             HudKit.Footer("N", "Đóng sổ tay", "Esc", "Đóng");
         }
 
-        // #166: máy ở Đêm 2-3 nằm trong khung điện thoại trên nền cảnh làm mờ, như máy Ngân ở Đêm 1,
-        // thay cho chữ trên nền đen toàn màn hình. Nội dung nằm trong màn hình máy, lựa chọn trả lời ở bên phải khung.
-        // Máy gần giữa màn hình như Đêm 1, nhưng chừa chỗ bên phải cho lựa chọn trả lời.
-        public static Rect PhoneScreen => new Rect(Mathf.Max(HudKit.Margin, HudKit.Width * .5f - 470), 50, 470, 890);
-        const float PhonePad = 28, Bezel = 18, TabBodyTop = 290;
+        public static Rect PhoneScreen => HeldPhoneView.Ready
+            ? HeldPhoneView.HudScreen
+            : new Rect(Mathf.Max(HudKit.Margin, HudKit.Width * .5f - 470), 50, 470, 890);
+        const float Bezel = 18;
+        static float PhonePad => HeldPhoneView.Ready ? Mathf.Min(28, PhoneScreen.width * .07f) : 28;
+        static float PhoneHeaderTop => PhoneScreen.y + 20;
+        static float PhoneChoiceX => PhoneScreen.xMax + (HeldPhoneView.Ready ? Mathf.Min(56, HudKit.Width * .04f) : Bezel + 80);
 
-        void ScreenBackdrop(float shown)
+        void ScreenBackdrop(float shown, bool phone)
         {
-            if (page != "" || story.player.ActivePhone == 0) { HudKit.Backdrop(.97f * shown); return; }
+            if (!phone) { HudKit.Backdrop(.97f * shown); return; }
+            if (HeldPhoneView.Available) { HudKit.Backdrop(.1f * shown); return; }
             HudKit.Backdrop(.62f * shown);
             var s = PhoneScreen;
             var body = new Rect(s.x - Bezel, s.y - Bezel, s.width + 2 * Bezel, s.height + 2 * Bezel);
@@ -214,20 +232,25 @@ namespace BaGio12.Story
             HudKit.Round(new Rect(s.center.x - 70, s.yMax - 18, 140, 5), HudKit.Fade(HudKit.Paper, .45f * shown), 2.5f);
         }
 
-        static void PhoneLayout(out float left, out float listWidth, out float choiceX, out float choiceWidth)
+        internal static void PhoneLayout(out float left, out float listWidth, out float choiceX, out float choiceWidth)
         {
-            left = PhoneScreen.x + PhonePad; listWidth = PhoneScreen.width - 2 * PhonePad;
-            choiceX = PhoneScreen.xMax + Bezel + 80; choiceWidth = Mathf.Min(900, HudKit.Width - HudKit.Margin - choiceX);
+            var screen = PhoneScreen;
+            float pad = PhonePad;
+            left = screen.x + pad; listWidth = screen.width - 2 * pad;
+            choiceX = PhoneChoiceX;
+            float right = HeldPhoneView.Ready ? Mathf.Min(80, HudKit.Width * .05f) : HudKit.Margin;
+            choiceWidth = Mathf.Min(900, HudKit.Width - right - choiceX);
         }
 
         void DrawOwnPhone()
         {
             PhoneLayout(out float left, out float listWidth, out _, out _);
-            HudKit.Heading(left, 70, story.State.clock, "Máy của bạn", listWidth);
+            HudKit.Heading(left, PhoneHeaderTop, story.State.clock, "Máy của bạn", listWidth);
             CloseAction("Cất máy");
             const string health = "Sức khỏe   ·   Bước chân theo từng quãng hai phút, ngày 25/11";
-            float healthHeight = HudKit.TextHeight(health, 20, listWidth), listTop = 214 + healthHeight + 16;
-            HudKit.Label(new Rect(left, 214, listWidth, healthHeight + 4), health, 20, HudKit.Fade(HudKit.Warm, .7f));
+            float healthTop = PhoneHeaderTop + 144;
+            float healthHeight = HudKit.TextHeight(health, 20, listWidth), listTop = healthTop + healthHeight + 16;
+            HudKit.Label(new Rect(left, healthTop, listWidth, healthHeight + 4), health, 20, HudKit.Fade(HudKit.Warm, .7f));
             string steps = story.State.night1_slept
                 ? "02:40   38 bước\n02:42   42\n02:44   33\n02:46   37\n02:48   28\n02:50   35\n02:52 đến 03:04   0 đến 2 bước mỗi quãng\n03:06   41\n03:08   39\n03:10   33\n03:12   32\n03:14   27\n03:16 đến 03:28   0 đến 2 bước mỗi quãng\n03:30   32\n03:32   34\n03:34   25"
                 : "02:40   3 bước\n02:46   5\n02:52   2\n03:06   4\n03:14   3\n03:24   5\n03:32   2";
@@ -242,10 +265,11 @@ namespace BaGio12.Story
         void DrawNganMorning()
         {
             PhoneLayout(out float left, out float listWidth, out float choiceX, out float choiceWidth);
-            HudKit.Heading(left, 70, story.State.clock, "Máy Ngân", listWidth);
+            HudKit.Heading(left, PhoneHeaderTop, story.State.clock, "Máy Ngân", listWidth);
             CloseAction("Cất máy");
-            HudKit.Label(new Rect(left, 180, listWidth, 30), story.State.night1_slept ? "Báo thức 03:12   ·   Đã tắt lúc 03:41" : "Báo thức 03:12", 20, HudKit.Fade(HudKit.Warm, .7f));
-            DrawMessageList(new Rect(left, 228, listWidth, HudKit.Height - 228 - 180));
+            HudKit.Label(new Rect(left, PhoneHeaderTop + 110, listWidth, 44), story.State.night1_slept ? "Báo thức 03:12   ·   Đã tắt lúc 03:41" : "Báo thức 03:12", 20, HudKit.Fade(HudKit.Warm, .7f));
+            float top = PhoneHeaderTop + 158, bottom = HeldPhoneView.Ready ? PhoneScreen.yMax - 30 : HudKit.Height - 180;
+            DrawMessageList(new Rect(left, top, listWidth, bottom - top));
             var items = new List<(string label, Action run, bool enabled)>();
             if (CanReplyRoom)
             {

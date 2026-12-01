@@ -94,6 +94,7 @@ namespace BaGio12.Gameplay
         public static float Reveal(float age, float delay, float duration) => OutCubic((age - delay) / duration);
 
         public static Color Fade(Color color, float alpha) => new Color(color.r, color.g, color.b, color.a * alpha);
+        public static Rect FromScreenPixels(Rect r) => new Rect(r.position / Scale, r.size / Scale);
         public static Rect S(Rect r) { float k = Scale; return new Rect((r.x + layerOffset.x) * k, (r.y + layerOffset.y) * k, r.width * k, r.height * k); }
         public static Rect S(float x, float y, float w, float h) => S(new Rect(x, y, w, h));
 
