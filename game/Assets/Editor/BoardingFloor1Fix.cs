@@ -42,20 +42,64 @@ public class BoardingFloor1Fix : AssetPostprocessor
         foreach (var f in root.GetComponentsInChildren<MeshFilter>())
         {
             if (f.name != "BH_Dress" || f.sharedMesh == null) continue;
-            var renderer = f.GetComponent<MeshRenderer>();
-            if (renderer == null) continue;
-            var materials = renderer.sharedMaterials;
-            for (int s = 0; s < f.sharedMesh.subMeshCount && s < materials.Length; s++)
-            {
-                if (materials[s] == null) continue;
-                if (materials[s].name == "M_MetalHandle")
-                    handles += RemoveInside(f.sharedMesh, s, f.transform.localToWorldMatrix, StrayHandle);
-                else if (materials[s].name == "M_DoorWoodDark")
-                    wood += RemoveInside(f.sharedMesh, s, f.transform.localToWorldMatrix, StrayWood);
-            }
+            var removed = RemoveRoomOneDoor(f);
+            handles += removed.handles;
+            wood += removed.wood;
         }
         // MeshCollider dùng chung mesh này (nếu có) cũng không còn các tam giác đã bỏ.
         Debug.Log($"BOARDING_DRESS_ROOM1_DOOR handle_triangles_removed={handles} wood_triangles_removed={wood}");
+    }
+
+    static (int handles, int wood) RemoveRoomOneDoor(MeshFilter filter)
+    {
+        var renderer = filter.GetComponent<MeshRenderer>();
+        if (renderer == null) return (0, 0);
+
+        var mesh = filter.sharedMesh;
+        var materials = renderer.sharedMaterials;
+        var toWorld = filter.transform.localToWorldMatrix;
+        int handles = 0, wood = 0;
+        for (int s = 0; s < mesh.subMeshCount && s < materials.Length; s++)
+        {
+            switch (materials[s]?.name)
+            {
+                case "M_MetalHandle":
+                    handles += RemoveInside(mesh, s, toWorld, StrayHandle);
+                    break;
+                case "M_DoorWoodDark":
+                    wood += RemoveInside(mesh, s, toWorld, StrayWood);
+                    break;
+            }
+        }
+        return (handles, wood);
+    }
+
+    static void PatchNightDress()
+    {
+        var filter = GameObject.Find("BH_Dress")?.GetComponent<MeshFilter>();
+        if (filter == null || filter.sharedMesh == null)
+            throw new System.Exception("Không tìm thấy mesh BH_Dress trong cảnh Đêm 1");
+
+        var mesh = filter.sharedMesh;
+        var path = AssetDatabase.GetAssetPath(mesh);
+        if (path == DressModel) return;
+        if (path != NightOneRealisticSetup.DressNoBedMesh)
+            throw new System.Exception("BH_Dress dùng asset chưa được hỗ trợ: " + path);
+
+        // The generated scene uses a saved copy, so reimporting the FBX cannot update it.
+        var removed = RemoveRoomOneDoor(filter);
+        if (removed.handles + removed.wood > 0)
+        {
+            EditorUtility.SetDirty(mesh);
+            AssetDatabase.SaveAssetIfDirty(mesh);
+            var collider = filter.GetComponent<MeshCollider>();
+            if (collider != null && collider.sharedMesh == mesh)
+            {
+                collider.sharedMesh = null;
+                collider.sharedMesh = mesh;
+            }
+        }
+        Debug.Log($"BOARDING_NIGHT_DRESS_ROOM1_DOOR handle_triangles_removed={removed.handles} wood_triangles_removed={removed.wood}");
     }
 
     static int RemoveInside(Mesh mesh, int submesh, Matrix4x4 toWorld, Bounds box)
@@ -243,6 +287,7 @@ public class BoardingFloor1Fix : AssetPostprocessor
         {
             AssetDatabase.ImportAsset(DressModel, ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
             EditorSceneManager.OpenScene(NightScene);
+            PatchNightDress();
             var glass = AlignGlass(true);
             int facade = RestoreFacade(true);
             Debug.Log($"BOARDING_FLOOR1_FIX_APPLIED glass_vertices_restored={glass.render} glass_collider_vertices_aligned={glass.collider} facade_vertices_restored={facade} mesh={GlassAsset} dress_model_reimported={DressModel}");

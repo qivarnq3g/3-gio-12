@@ -601,7 +601,7 @@ public static class NightOneRealisticSetup
         return b;
     }
 
-    const string DressNoBedMesh = "Assets/Art/MeshesPBR/BH_Dress_without_room7_bed.asset";
+    internal const string DressNoBedMesh = "Assets/Art/MeshesPBR/BH_Dress_without_room7_bed.asset";
 
     static void PlaceRoomMattress(Bounds bed)
     {
