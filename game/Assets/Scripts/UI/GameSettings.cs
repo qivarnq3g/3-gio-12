@@ -21,6 +21,12 @@ namespace BaGio12.Gameplay
         public float brightness;
         public int antialiasing = (int)AntialiasingMode.SubpixelMorphologicalAntiAliasing;
         public static readonly string[] AntialiasingNames = { "Tắt", "FXAA", "SMAA", "TAA" };
+        public FullScreenMode displayMode = FullScreenMode.FullScreenWindow;
+        public int displayWidth;
+        public int displayHeight;
+        public bool vSync = true;
+        public int frameRateLimit = 60;
+        public bool showFrameRate;
 
         public static int[] QualityOrder(int[] levels) => levels.OrderBy(i => QualityRank(QualitySettings.names[i])).ToArray();
 
@@ -62,6 +68,7 @@ namespace BaGio12.Gameplay
 
         public void Apply(FirstPersonPlayer player)
         {
+            DisplaySettings.Apply(this);
             player.sensitivity = sensitivity;
             player.InvertY = invertY;
             var motion = player.GetComponent<PlayerCameraMotion>();
