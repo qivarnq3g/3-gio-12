@@ -12,6 +12,8 @@ namespace BaGio12.Story
     public sealed partial class NightOneDirector : MonoBehaviour
     {
         public FirstPersonPlayer player;
+        [SerializeField] Animator lienAnimator;
+        static readonly int LienSpeaking = Animator.StringToHash("Speaking");
         public GameObject nganPhone, bag, greyGlove;
         public Light parkingAlertLight;
         public NightPassingBike[] passingBikes;
@@ -129,8 +131,6 @@ namespace BaGio12.Story
         }
         void Start()
         {
-            var arms = player.GetComponentInChildren<FpsArmsAnimator>(true);
-            if (arms != null) arms.Story = this;
             player.showTestHud = false;
             player.CanOpenPhone = phone => !Busy && State.stage != NightStage.Prologue && State.stage != NightStage.Ended && (phone == 2 || State.hasNganPhone);
             player.PhoneChanged += PhoneChanged;
@@ -156,6 +156,8 @@ namespace BaGio12.Story
         void Update()
         {
             if (Time.time > subtitleUntil) Subtitle = "";
+            if (lienAnimator != null)
+                lienAnimator.SetBool(LienSpeaking, !InNightTwo && Subtitle?.StartsWith("Cô Liên", StringComparison.Ordinal) == true && Subtitle.IndexOf(':') >= 0);
             if (InNightTwo) return;
             if(player.IsPaused)return;
             if (HoldProgress > 0) HoldProgress = Mathf.Max(0, HoldProgress - Time.deltaTime * .1f);
