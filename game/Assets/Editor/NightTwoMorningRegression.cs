@@ -38,6 +38,28 @@ public static class NightTwoMorningRegression
     }
     static GameObject Find(string name) => UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include,FindObjectsSortMode.None).First(t=>t.name==name).gameObject;
     static void Check(bool value,string text) { if(!value) throw new Exception("NIGHT_TWO: "+text); }
+    static void CheckFurnitureTargets(int nextTier = 0, bool testLamp = false)
+    {
+        var shelf = Find("Ráp kệ").GetComponent<MorningInteraction>();
+        var lamp = Find("Đèn kẹp bàn").GetComponent<MorningInteraction>();
+        Check(shelf.Prompt == (nextTier > 0 ? "Ráp tầng kệ " + nextTier : ""), "wrong shelf prompt");
+        Check(lamp.Prompt == (testLamp ? "Kẹp đèn và bật thử" : ""), "wrong lamp prompt");
+        Physics.SyncTransforms();
+        foreach (var target in new[] { shelf, lamp })
+        {
+            var box = target.GetComponent<BoxCollider>();
+            var solids = Physics.OverlapBox(box.transform.TransformPoint(box.center), box.size * .5f,
+                box.transform.rotation, ~0, QueryTriggerInteraction.Ignore);
+            Check(solids.Contains(box) == (target.Prompt != ""), "unexpected solid interaction volume: " + target.name);
+        }
+    }
+    static void PressFurniture(string action, Vector3 aim)
+    {
+        var near = aim + Vector3.left * 1.2f;
+        near.y = NightTwoMorning.Room.y;
+        story.player.Teleport(near);
+        NightTwoSceneFixtures.PressAt(story.player, aim, action);
+    }
     static void StartMorning(bool slept)
     {
         Check(persistence.StartNewGame(),"new game failed");
@@ -54,6 +76,16 @@ public static class NightTwoMorningRegression
         morning.SendMessage("RefreshWorld");
         Check(!Find("Night2_Shelf").activeSelf && !Find("Night2_ClampLamp").activeSelf && Find("Night2_BreadCart").activeInHierarchy,"premature shelf/lamp or hidden breakfast");
         Check(morning.StopAlarm(),"wake");
+        CheckFurnitureTargets();
+        var shelfBox = Find("Ráp kệ").GetComponent<BoxCollider>();
+        var body = story.player.GetComponent<CharacterController>();
+        // Cross the front edge of the future rack without stepping into the wall behind it.
+        var edge = shelfBox.transform.position - Vector3.right * (shelfBox.size.x * .5f + body.radius * .5f);
+        edge.y = NightTwoMorning.Room.y;
+        story.player.Teleport(edge - Vector3.forward * .65f);
+        Physics.SyncTransforms();
+        body.Move(Vector3.forward * 1.3f);
+        Check(story.player.transform.position.z > edge.z + .55f, "hidden shelf blocks walking before purchase");
         story.player.Teleport(NightTwoMorning.Room); Check(!morning.EatBreakfast(),"remote breakfast accepted");
         story.player.Teleport(NightTwoMorning.Breakfast); Check(morning.EatBreakfast(),"breakfast");
         Check(!morning.Mount(),"remote bike mount accepted");
@@ -92,8 +124,48 @@ public static class NightTwoMorningRegression
         story.player.Teleport(NightTwoMorning.Room);
         Check(!morning.Assemble(2),"shelf skips a tier");
         morning.SendMessage("Update");
-        var kit = Find("HomewareShop_ShelfKit_Box").transform; var shelfSpot = Find("Night2_Shelf").transform.position;
-        Check(kit.gameObject.activeInHierarchy && Vector2.Distance(new Vector2(kit.position.x,kit.position.z),new Vector2(shelfSpot.x,shelfSpot.z))<.05f,"kit box does not mark the shelf spot");
+        var kit = Find("Night2_ShelfKit");
+        var carton = kit.GetComponentInChildren<MeshRenderer>();
+        Check(kit.activeInHierarchy && carton != null && carton.enabled, "missing visible kit box in room 7");
+        var shelfSpot = Find("Night2_Shelf").transform.position;
+        var bottom = carton.bounds.center;
+        bottom.y = carton.bounds.min.y;
+        Check(Vector2.Distance(new Vector2(bottom.x, bottom.z), new Vector2(shelfSpot.x, shelfSpot.z)) < .05f,
+            "kit box mesh does not mark the shelf spot");
+        if (Environment.GetEnvironmentVariable("THREEGIO12_REQUIRE_MORNING_MODELS") == "1")
+        {
+            Check(AssetDatabase.GetAssetPath(carton.GetComponent<MeshFilter>().sharedMesh) == "Assets/Art/Models/Props/HomewareShop_ShelfKit_Box.fbx",
+                "wrong room kit box model");
+            var floorRay = new Ray(bottom + Vector3.up * .5f, Vector3.down);
+            Check(RoomMesh().Raycast(floorRay, out var floor, 1f) && Mathf.Abs(bottom.y - floor.point.y) < .02f, "kit box is not resting on the room floor");
+        }
+    }
+    static MeshCollider RoomMesh() => UnityEngine.Object.FindObjectsByType<MeshCollider>(FindObjectsSortMode.None)
+        .Single(c => c.name == "env_room7" && c.enabled);
+    static void CheckShelfClearance()
+    {
+        var room = RoomMesh();
+        var shelf = Find("Night2_Shelf").transform;
+        Physics.SyncTransforms();
+        for (int i = 1; i <= 4; i++)
+        {
+            var tier = shelf.Find("Tier_" + i);
+            var renderer = tier == null ? null : tier.GetComponent<MeshRenderer>();
+            Check(renderer != null && renderer.enabled && tier.gameObject.activeInHierarchy, "missing shelf tier " + i);
+            var bounds = renderer.bounds;
+            if (i == 1)
+            {
+                var foot = new Vector3(bounds.center.x, bounds.min.y, bounds.center.z);
+                Check(room.Raycast(new Ray(foot + Vector3.up * .1f, Vector3.down), out var floor, .3f)
+                    && Mathf.Abs(foot.y - floor.point.y) < .01f, "shelf feet are not resting on the floor");
+                // The bottom touches the tile. Only the part above it must clear the wall.
+                bounds.SetMinMax(bounds.min + Vector3.up * .005f, bounds.max);
+            }
+            bool HitsRoom(Vector3 offset) => Physics.OverlapBox(bounds.center + offset, bounds.extents,
+                Quaternion.identity, ~0, QueryTriggerInteraction.Ignore).Contains(room);
+            Check(!HitsRoom(Vector3.zero), "tier " + i + " intersects the room 7 wall or window sill");
+            Check(HitsRoom(Vector3.right * .08f), "tier " + i + " is more than 8 cm from the room 7 wall");
+        }
     }
     static void Tick()
     {
@@ -111,18 +183,42 @@ public static class NightTwoMorningRegression
                     Check(persistence.ContinueSaved(),"fresh process cannot continue");
                     Check(story.InNightTwo && morning.State.stage==MorningStage.Assembly && morning.State.assemblySteps==2
                         && morning.State.roomReply=="given" && morning.State.lienSawMorning && morning.State.odometer==12414,"cross-process data lost");
+                    CheckFurnitureTargets(3);
                     Check(!morning.Assemble(0) && morning.Assemble(2) && morning.Assemble(3),"continue assembly");
                     morning.SendMessage("RefreshWorld");
                     Check(Find("Night2_ClampLamp").activeInHierarchy && Find("Tier_4").activeInHierarchy,"completed shelf/lamp visual state");
+                    if (Environment.GetEnvironmentVariable("THREEGIO12_REQUIRE_MORNING_MODELS") == "1") CheckShelfClearance();
                     Check(morning.TestLamp(),"lamp");
                     morning.SendMessage("Update");
                     var deskLight = Find("Night2_ClampLamp").GetComponentInChildren<Light>(true);
-                    Check(deskLight.enabled && Vector3.Distance(deskLight.transform.position,Find("Night2_ClampLamp_Bulb").GetComponent<Renderer>().bounds.center)<.05f,"desk lamp light is not at the bulb");Check(persistence.Flush(),"pre-nap flush");
+                    Check(deskLight.enabled && Vector3.Distance(deskLight.transform.position,Find("Night2_ClampLamp_Bulb").GetComponent<Renderer>().bounds.center)<.05f,"desk lamp light is not at the bulb");
+                    if (Environment.GetEnvironmentVariable("THREEGIO12_REQUIRE_MORNING_MODELS") == "1")
+                    {
+                        var topTray = Find("Tier_4").GetComponent<Renderer>().bounds;
+                        var beam = new Ray(deskLight.transform.position, deskLight.transform.forward);
+                        Check(deskLight.type == LightType.Spot && topTray.IntersectRay(beam, out var distance) && distance < deskLight.range,
+                            "the beam from the desk lamp does not reach the top tray");
+                    }
+                    Check(persistence.Flush(),"pre-nap flush");
                     Check(morning.Rest() && story.CaptureSave()==null,"transition emitted half-built save");step=1;return;
                 }
                 StartMorning(false); Check(!morning.ReplyRoom(true),"D6 shown on staying-up branch");PassGate(false);
-                for(int i=0;i<4;i++)Check(morning.Assemble(i),"assembly branch");
-                Check(morning.TestLamp(),"stay-up branch lamp");
+                for(int i=0;i<4;i++)
+                {
+                    CheckFurnitureTargets(i + 1);
+                    var shelf = Find("Night2_Shelf").transform;
+                    var aim = i == 0 ? shelf.position + Vector3.up * .12f
+                        : shelf.GetComponentInChildren<Renderer>().bounds.center;
+                    PressFurniture("shelf", aim);
+                    Check(morning.State.assemblySteps == i + 1, "tier input");
+                }
+                CheckFurnitureTargets(testLamp: true);
+                PressFurniture("lamp", Find("Night2_ClampLamp_Bulb").GetComponent<Renderer>().bounds.center);
+                Check(morning.State.lampTested && morning.State.stage == MorningStage.Rest, "lamp input");
+                CheckFurnitureTargets();
+                Check(persistence.Flush() && persistence.ContinueSaved() && morning.State.stage == MorningStage.Rest
+                    && Find("Night2_ClampLamp").GetComponentInChildren<Light>().enabled, "rest reload");
+                CheckFurnitureTargets();
                 morning.State.restSeconds=60;morning.SendMessage("Update");
                 Check(morning.Transitioning,"forced nap did not start");step=2;return;
             }
@@ -138,6 +234,7 @@ public static class NightTwoMorningRegression
                 Check(morning.ReplyRoom(true) && !morning.ReplyRoom(false) && story.State.messages.Count==before+1,"reply generated daytime mom response or duplicate");
                 Check(morning.Assemble(0) && morning.Assemble(1),"partial assembly");
                 morning.SendMessage("RefreshWorld");
+                Check(!Find("Night2_ShelfKit").activeSelf, "kit box still visible after assembling tiers");
                 Check(Find("Tier_2").activeInHierarchy && !Find("Tier_3").activeInHierarchy && !Find("Night2_ClampLamp").activeSelf,"partial shelf visual state");
                 var invalid=story.CaptureSave(); invalid.state.nightTwo.odometer=float.NaN;
                 Check(!NightSaveData.Valid(invalid) && !story.ApplySave(invalid),"invalid campaign data accepted");

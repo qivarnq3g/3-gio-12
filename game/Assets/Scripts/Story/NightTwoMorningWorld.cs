@@ -9,6 +9,7 @@ namespace BaGio12.Story
         GameObject world;
         Color originalSky;
         Transform rack, clampLamp, breadCart, milkTea, eveningBikeSpot;
+        Transform shelfVolume, lampVolume;
         MeshFilter riceCounterMesh;
         Vector3 bikeHome; Quaternion bikeHomeRotation;
         BoxCollider riceCounter;
@@ -16,7 +17,7 @@ namespace BaGio12.Story
         Light deskLamp;
         Transform propsRoot;
         Renderer bulb;
-        Transform kitBox; Vector3 kitHome; Quaternion kitHomeRotation; float kitLift;
+        Transform roomShelfKit;
         MaterialPropertyBlock bulbProperties;
         public string MissingSceneAssets { get; private set; } = "";
 
@@ -111,6 +112,7 @@ namespace BaGio12.Story
             world = new GameObject("Night 2 — realistic interactions");
             ValidateSceneAssets();
             Bind("Ăn bánh mì", breadCart, "breakfast");
+            breadSeller = SceneObject("NPC_N2_BreadSeller");
             if (story.ownBike != null)
             {
                 var bike = story.ownBike.transform;
@@ -122,12 +124,11 @@ namespace BaGio12.Story
                 bikeVolumeOffset = bikeVolume.position - bikeHome;
             }
             // BUY_N2_ShelfAndLamp is an empty marker: binding it alone gives an unreachable 18 cm box on the floor.
-            kitBox = SceneObject("HomewareShop_ShelfKit_Box");
-            Bind("Mua kệ và đèn", kitBox ?? SceneObject("BUY_N2_ShelfAndLamp"), "store");
-            if (kitBox != null) { kitHome = kitBox.position; kitHomeRotation = kitBox.rotation; kitLift = kitHome.y - ModelBounds(kitBox).min.y; }
+            Bind("Mua kệ và đèn", SceneObject("HomewareShop_ShelfKit_Box") ?? SceneObject("BUY_N2_ShelfAndLamp"), "store");
+            roomShelfKit = SceneObject("Night2_ShelfKit");
             Bind("Nằm nghỉ", story.bed, "bed");
-            Bind("Ráp kệ", rack, "shelf", -1);
-            Bind("Đèn kẹp bàn", clampLamp, "lamp");
+            shelfVolume = Bind("Ráp kệ", rack, "shelf", -1);
+            lampVolume = Bind("Đèn kẹp bàn", clampLamp, "lamp");
             if (clampLamp != null)
             {
                 deskLamp = clampLamp.GetComponentInChildren<Light>(true);
@@ -156,25 +157,35 @@ namespace BaGio12.Story
                 foreach (string name in new[] { "Night2_BreadCart", "Night2_Shelf", "Night2_ClampLamp" })
                 { var target = SceneObject(name); if (target != null) target.gameObject.SetActive(false); }
             if (deskLamp != null) deskLamp.enabled = false;
+            SellerBreakfast(false);
+        }
+        // The vendor's own capsule meets the ray before the cart; she sells the same breakfast, only in Night 2.
+        Transform breadSeller; MorningInteraction sellerBreakfast;
+        void SellerBreakfast(bool on)
+        {
+            if (on && sellerBreakfast == null && breadSeller != null)
+            {
+                sellerBreakfast = breadSeller.gameObject.AddComponent<MorningInteraction>();
+                sellerBreakfast.owner = this; sellerBreakfast.action = "breakfast";
+            }
+            else if (!on && sellerBreakfast != null) { Destroy(sellerBreakfast); sellerBreakfast = null; }
         }
         void RefreshWorld()
         {
             if (world == null || State == null) return;
+            if (shelfVolume != null) shelfVolume.gameObject.SetActive(State.stage == MorningStage.Assembly);
+            if (lampVolume != null) lampVolume.gameObject.SetActive(State.stage == MorningStage.Lamp);
             if (propsRoot != null) propsRoot.gameObject.SetActive(true);
             if (breadCart != null) breadCart.gameObject.SetActive(true);
+            SellerBreakfast(!story.InNightThree);
             if (rack != null)
             {
                 rack.gameObject.SetActive(State.assemblySteps > 0);
                 for (int i = 1; i <= 4; i++)
                 { var tier = rack.Find("Tier_" + i); if (tier != null) tier.gameObject.SetActive(i <= State.assemblySteps); }
             }
-            // The rack is hidden until tier 1, so the bought kit box marks where to assemble it.
-            if (kitBox != null)
-            {
-                bool kitInRoom = rack != null && State.stage == MorningStage.Assembly && State.assemblySteps == 0;
-                kitBox.SetPositionAndRotation(kitInRoom ? new Vector3(rack.position.x, rack.position.y + kitLift, rack.position.z) : kitHome, kitHomeRotation);
-                foreach (var c in kitBox.GetComponentsInChildren<Collider>(true)) c.enabled = !kitInRoom;
-            }
+            if (roomShelfKit != null)
+                roomShelfKit.gameObject.SetActive(State.stage == MorningStage.Assembly && State.assemblySteps == 0);
             if (clampLamp != null) clampLamp.gameObject.SetActive(State.assemblySteps == 4);
             bool lit = State.lampTested && State.stage < MorningStage.Evening;
             if (deskLamp != null) deskLamp.enabled = lit;
@@ -234,19 +245,20 @@ namespace BaGio12.Story
                 }
             }
             if (action == "rice") return State.stage == MorningStage.RiceShop && !State.hasRice ? "Bạn mua cơm tại quầy." : "";
+            if (action == "lien") return AtHome ? "Hỏi cô Liên có ai gửi gì không" : "";
             if (State.stage >= MorningStage.Evening)
                 switch(action)
                 {
-                    case "lien": return "Hỏi cô Liên có ai gửi gì không";
                     case "tea": return "Lấy ly trà sữa";
                     case "bed": return "Đi ngủ hay thức canh";
                 }
             switch(action)
             {
-                case "breakfast": return "Ăn bánh mì";
+                case "breakfast": return State.stage == MorningStage.Breakfast ? "Ăn bánh mì" : "";
                 case "store": return State.stage == MorningStage.Store ? "Bạn mua kệ và đèn kẹp bàn tại cửa hàng." : "";
-                case "shelf": return "Ráp tầng kệ " + (index<0 ? Mathf.Min(4,State.assemblySteps+1) : index+1);
-                case "lamp": return "Kẹp đèn và bật thử";
+                case "shelf": return State.stage == MorningStage.Assembly && (index < 0 || index == State.assemblySteps)
+                    ? "Ráp tầng kệ " + (State.assemblySteps + 1) : "";
+                case "lamp": return State.stage == MorningStage.Lamp ? "Kẹp đèn và bật thử" : "";
                 default: return "Nằm nghỉ một chút";
             }
         }
