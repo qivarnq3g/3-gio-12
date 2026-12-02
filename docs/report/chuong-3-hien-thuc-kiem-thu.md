@@ -127,6 +127,22 @@ Nhóm tự dựng các mô hình cần khớp với bố cục và tương tác,
 
 Quy ước xuất và nhập mô hình được ghi trong [hướng dẫn đóng góp](https://github.com/qivarnq3g/3-gio-12/blob/main/CONTRIBUTING.md#model-3d). Thông tin tác giả, nguồn và giấy phép của từng tài sản được ghi trong [danh mục nguồn tài sản](https://github.com/qivarnq3g/3-gio-12/blob/main/game/Assets/Art/_Source/NGUON.md).
 
+### Môi trường ba đêm
+
+Toàn bộ không gian chơi nằm trong một cảnh tả thực, gồm một con hẻm ở Sài Gòn và đoạn đường lớn đầu hẻm. Ba đêm dùng lại cùng cảnh và chỉ mở thêm khu vực theo diễn biến, để người chơi nhận ra những chỗ quen khi trở lại. Bảng 3.4 liệt kê các khu vực và đêm sử dụng.
+
+| Khu vực | Model chính | Đêm | Ghi chú |
+|---|---|---|---|
+| Hẻm | `env_alley`, `env_street_details` | 1, 2, 3 | Mặt tiền nhà ống, khám thờ Ông Địa, cột điện có công tơ, cửa xếp, kệ dép, quảng cáo sơn tường |
+| Nhà trọ và nhà xe | `env_boarding_house`, `env_garage` | 1, 2, 3 | Sảnh tầng trệt, hành lang ba tầng; nhà xe có tôn, xà gồ, bảng tiêu lệnh chữa cháy |
+| Phòng 7 | `env_room7`, nệm trải sàn, kệ nhựa, đèn kẹp | 1, 2, 3 | Phòng của Linh ở tầng 3, cửa là đối tượng riêng để mở, đóng |
+| Đường lớn | `env_main_road`, `env_street_fronts`, `env_street_tree` | 1, 2, 3 | Vỉa hè gạch terrazzo, dốc dắt xe bê tông và cao su, cây đường phố |
+| Tiệm gia dụng, quán cơm | `env_homeware_shop`, `env_rice_shop` | 2 | Hộp kệ nhựa ở tiệm gia dụng; bếp ga, nồi cơm và chồng đĩa sau quầy quán cơm |
+| Cây xăng | `env_gas_station` | 3 | Một điểm trên đường đi của Đêm 3 |
+| Công an phường | `env_police_station`, quầy tiếp nhận | 3 | Cổng sắt, tường vàng, bảng nền đỏ; tên phường hư cấu |
+
+: Khu vực trong cảnh và đêm sử dụng
+
 ## 4. Hiện thực máy chủ, trang quản trị và website câu đố
 
 <!-- Người viết: Quang và Thắng. Đã viết phần máy chủ; Thắng bổ sung trang quản trị (React) và website câu đố nếu cần chi tiết hơn. -->
@@ -142,6 +158,22 @@ Nhóm áp dụng một số quy tắc thiết kế khi hiện thực:
 
 Phần máy chủ có 10 lớp kiểm thử tích hợp với 66 phương thức kiểm thử chạy trên PostgreSQL thật trong container; trang quản trị có kiểm thử riêng bằng Vitest. Hai bộ này chạy tự động trong GitHub Actions.
 
+### Trang quản trị
+
+Trang quản trị là ứng dụng một trang viết bằng React và TypeScript, dựng bằng Vite, được proxy ngược phục vụ ở đường dẫn `/admin/`. Trang có năm màn hình: đăng nhập, bảng điều khiển, quản lý câu đố (danh sách và chi tiết từng câu đố), quản lý tài khoản và hồ sơ của người đang đăng nhập. Mọi màn hình trừ đăng nhập nằm sau lớp kiểm tra phiên; khi máy chủ trả mã `401` vì phiên hết hạn hoặc tài khoản bị khóa, trang tự quay về màn hình đăng nhập.
+
+Bảng điều khiển tổng hợp thống kê ẩn danh trong khoảng ngày người quản trị chọn: tổng người chơi, tổng phiên, tổng và trung bình thời gian chơi; số người bắt đầu, hoàn thành, rời bỏ từng đêm (không tính chơi lại); các khu vực người chơi hay bị bắt hoặc thoát game theo từng đêm; các lựa chọn và tỷ lệ các kết thúc. Bảng cho tải hai tệp CSV mã UTF-8 có BOM để mở thẳng bằng Excel: số liệu tổng hợp và toàn bộ sự kiện thô. Màn hình câu đố cho sửa cấu hình, thêm hoặc xóa mã băm đáp án và xem các lần gửi bằng chứng kèm kết quả. Màn hình tài khoản cho thêm tài khoản, đổi tên hiển thị, khóa hoặc mở lại, đặt lại mật khẩu và xóa tài khoản; màn hình hồ sơ cho người đang đăng nhập đổi mật khẩu của mình.
+
+Kiểu dữ liệu TypeScript của trang được sinh tự động từ tệp OpenAPI của hợp đồng mỗi lần chạy, kiểm thử hay build. Vì vậy khi hợp đồng API đổi mà trang chưa sửa theo, bước build báo lỗi ngay thay vì để lỗi lọt ra lúc chạy. Bộ kiểm thử Vitest của trang có 25 trường hợp, kiểm luồng đăng nhập và tạm chặn khi sai nhiều lần, cùng các thao tác chính của từng màn hình (đổi mật khẩu, quản lý tài khoản, bảng điều khiển khi lỗi hoặc chưa có dữ liệu, thêm và xóa mã băm đáp án).
+
+### Website câu đố
+
+Website câu đố là trang HTML tĩnh, đóng vai blog cá nhân “Góc nhỏ của Bống” của nhân vật Ngân, gồm trang chủ, trang giới thiệu, bốn bài viết từ 28/9 đến 2/11/2026 và trang lưu trữ tệp `/drop/`. Nội dung bài viết khớp kịch bản: lời hẹn ngày 3/12 với Linh, chuyện bé Na, buổi hoàng hôn bên sông Sài Gòn và những ngày đếm ngược. Ảnh minh họa và ảnh bằng chứng đều do nhóm tạo, không dùng ảnh thật của người khác.
+
+Câu đố nối game với website theo bốn bước. Người chơi mở phần trong của két trên điện thoại Ngân trong game để lấy tệp ghi âm và chìa giải mã. Tệp ghi âm nghe như một lần thử micro, nhưng phổ âm của nó chứa chữ `/drop` ở dải 7 đến 14 kHz, chỉ thấy khi mở bằng phần mềm xem phổ như Audacity. Trang `/drop/` có một ảnh hoàng hôn, thực chất là ảnh ghép với tệp ZIP mã hóa AES-256; giải nén bằng chìa trong két sẽ được ảnh bằng chứng dép chỉ đỏ và tờ tìm trẻ. Trong luồng đầy đủ, game chỉ gửi mã băm SHA-256. Máy chủ đối chiếu với cấu hình và trả mã mở kết thúc khi khớp. Bản nộp ba đêm chưa mở luồng gửi bằng chứng trong game.
+
+Tệp ghi âm được đặt trong `StreamingAssets` để Unity giữ nguyên từng byte, vì khi Unity nén âm thanh, chữ ở tần số cao có thể mất. Gói bằng chứng được dựng lại bằng script từ các tệp nguồn cố định, nên mã băm của ảnh bằng chứng không đổi giữa các lần dựng và khớp với cấu hình trên máy chủ.
+
 ## 5. Kiểm thử
 
 <!-- Người viết: Thắng. Gồm: bộ test case 33 mục ở docs/test-case.md (bản nháp ở pull request của Quang), kết quả chạy từng test case (ngày, phiên bản, người chạy), tổng hợp lỗi tìm được và đã sửa, kết quả chơi thử kín. Chỉ ghi kết quả đã chạy thật. -->
@@ -156,7 +188,7 @@ Nhóm viết 33 test case cho 14 yêu cầu chức năng, lưu ở `docs/test-ca
 
 ### Kết quả kiểm thử tự động
 
-Bảng 3.4 ghi các lần chạy có kết quả lưu lại trên GitHub, gồm bình luận trong các pull request và kết quả GitHub Actions. Các bài trong Unity chạy bằng Unity 6000.3.26f1 trên Windows, do Thắng chạy.
+Bảng 3.5 ghi các lần chạy có kết quả lưu lại trên GitHub, gồm bình luận trong các pull request và kết quả GitHub Actions. Các bài trong Unity chạy bằng Unity 6000.3.26f1 trên Windows, do Thắng chạy.
 
 | Bài kiểm | Test case | Ngày, phiên bản | Kết quả |
 |---|---|---|---|
