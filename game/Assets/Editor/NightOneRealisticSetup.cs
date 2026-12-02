@@ -125,7 +125,7 @@ public static class NightOneRealisticSetup
         foreach (var old in parent.GetComponentsInChildren<Transform>(true).Where(t => t.name == UnderStairWallName).ToList()) Object.DestroyImmediate(old.gameObject);
         var wall = new GameObject(UnderStairWallName); wall.transform.SetParent(parent, false);
         var box = wall.AddComponent<BoxCollider>();
-        box.center = new Vector3(-5.7f, .76f, -39.725f); box.size = new Vector3(.1f, 1.62f, .93f);
+        box.center = new Vector3(-5.71f, .755f, -39.73f); box.size = new Vector3(.1f, 1.61f, 1.02f);
     }
 
     [MenuItem("3 Gio 12/Add under-stair wall in Night One Realistic")]

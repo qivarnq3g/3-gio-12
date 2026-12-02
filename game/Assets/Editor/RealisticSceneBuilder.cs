@@ -1437,6 +1437,7 @@ public static class RealisticSceneBuilder
         int parts = BoardingDress();
         var polish = PolishDetails();
         int receded = RecedeBoardingFacade(BoardingWall("M_BoardingWallStain", Color.white));
+        BoardingFloor1Fix.FitWindows();
         var dressing = GameObject.Find("Alley dressing");
         if (dressing) ClampBoardingDampDecals(dressing.transform);
         int dust = CleanRedDust();

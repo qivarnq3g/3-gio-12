@@ -24,8 +24,9 @@ public static class BoardingStairwellRegression
             Check(divider.Count > 0 && divider.Min(p => p.y) < .05f && divider.Max(p => p.y) > 10.15f, "divider does not reach the corridor opening floor to floor");
             // Ground floor: the passage under the second flight stays open from the corridor but ends at the landing column.
             var under = mesh.GetTriangles(wall).Select(i => M.MultiplyPoint3x4(v[i]))
-                .Where(p => Mathf.Abs(p.x + 5.66f) < .01f && p.z < -39.3f && p.z > -40.2f).ToList();
+                .Where(p => Mathf.Abs(p.x + 5.66f) < .01f && p.z < -39.1f && p.z > -40.3f).ToList();
             Check(under.Count > 0 && under.Min(p => p.y) < .05f && under.Max(p => p.y) > 1.45f, "no wall closes the passage under the ground-floor flight at the landing");
+            Check(under.Min(p => p.z) < -40.21f && under.Max(p => p.z) > -39.24f, "wall does not reach both sides of the under-stair passage");
             Physics.SyncTransforms();
             Check(Physics.Raycast(new Vector3(-2.2f, .9f, -39.7f), Vector3.left, out var hit, 5f) && hit.point.x < -5.5f && hit.point.x > -5.8f,
                 "passage under the ground-floor flight is not open from the corridor and closed at the landing (hit x=" + hit.point.x + ")");

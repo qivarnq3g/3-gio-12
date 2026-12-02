@@ -129,6 +129,28 @@ public static class BoardingFloor1Regression
         float minX = floor1Verts.Min(p => p.x), maxX = floor1Verts.Max(p => p.x);
         log.Add($"glass_verts_floor1={floor1Verts.Count} on_facade_plane={onFacadePlane} x=[{minX:F3},{maxX:F3}]");
 
+        var facade = GameObject.Find("Alley_Facades").GetComponent<MeshFilter>().sharedMesh;
+        var frameVertices = facade.vertices;
+        var frameIndices = facade.GetTriangles(12).Distinct().ToArray();
+        void CheckWindow(float y, float z)
+        {
+            bool Inside(Vector3 p) => p.x > -2f && p.x < -1.69f && Mathf.Abs(p.y - y) < 1.2f && Mathf.Abs(p.z - z) < .75f;
+            var pane = Enumerable.Range(0, renderVertices.Length).Where(i => Inside(renderVertices[i])).ToArray();
+            Require(pane.Length == 48 && pane.All(i => Vector3.Distance(renderVertices[i], colliderVertices[i]) < .0001f),
+                $"pane or collision mismatch at y={y} z={z}");
+            var rim = frameIndices.Select(i => frameVertices[i]).Where(Inside).ToArray();
+            Require(rim.Length > 0 && rim.Min(p => p.x) < -1.84f && rim.Max(p => p.x) > -1.75f,
+                $"frame does not bridge the wall at y={y} z={z}");
+        }
+        CheckWindow(1.6f, -46.5f);
+        CheckWindow(1.6f, -39.5f);
+        for (int floor = 1; floor <= 3; floor++)
+        {
+            CheckWindow(floor * 3.4f + 1.15f, -42.5f);
+            CheckWindow(floor * 3.4f + 1.55f, -44.05f);
+        }
+        log.Add("window frames and matching glass colliders verified at all eight openings");
+
         var probes = new List<GameObject>();
         var map = new Dictionary<Collider, MeshRenderer>();
         foreach (var f in UnityEngine.Object.FindObjectsByType<MeshFilter>(FindObjectsSortMode.None)
@@ -308,6 +330,10 @@ public static class BoardingFloor1Regression
 
             var shots = new[]
             {
+                ("reported_ground.png", new Vector3(-4.62f, .01f + PlayerGeometry.CrouchedEye, -39.88f), 298f, 16f),
+                ("reported_floor1.png", new Vector3(-2.15f, 3.42f + PlayerGeometry.StandingEye, -38.88f), 174f, -2f),
+                ("reported_floor2.png", new Vector3(-2.17f, 6.82f + PlayerGeometry.StandingEye, -39.55f), 173f, 2f),
+                ("equivalent_floor3.png", new Vector3(-2.17f, 10.22f + PlayerGeometry.StandingEye, -39.55f), 173f, 2f),
                 ("photo1_exact.png", new Vector3(-4.31f, 3.39f + PlayerGeometry.StandingEye, -45.74f), 49f, 4f),
                 ("photo1_shiftA.png", new Vector3(-4.21f, 3.39f + PlayerGeometry.StandingEye, -45.64f), 51f, 3f),
                 ("photo1_shiftB.png", new Vector3(-4.41f, 3.39f + PlayerGeometry.StandingEye, -45.84f), 47f, 5f),

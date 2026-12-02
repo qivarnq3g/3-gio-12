@@ -13,7 +13,6 @@ public class BoardingFloor1Fix : AssetPostprocessor
     const string GlassColliderAsset = "Assets/Art/MeshesPBR/60522_1043893792.asset";
     const string FacadeAsset = "Assets/Art/MeshesPBR/61050_460502545.asset";
     const string NightScene = "Assets/Scenes/Night01/NightOneRealistic.unity";
-    const float FacadeX = -1.80f;
     // Mép tường đã dịch so với FBX. Dịch cả cụm 4 cm; vành khung ăn vào
     // tường 1 cm theo Y/Z để kín cả góc bevel 7,5 mm, không chỉ giữa cạnh.
     const float LargeWindowOffsetX = .040f;
@@ -23,8 +22,9 @@ public class BoardingFloor1Fix : AssetPostprocessor
     // BH_Dress còn giữ tay nắm và bốn thanh gỗ của trạng thái cửa đóng cũ.
     static readonly Bounds StrayHandle = Box(-3.143f, 4.349f, -41.601f, -3.034f, 4.491f, -41.543f);
     static readonly Bounds StrayWood = Box(-3.031f, 3.579f, -41.599f, -2.529f, 3.704f, -41.587f);
-    static readonly Bounds Room1WindowFacade = Box(-1.99f, 3.449f, -43.201f, -1.70f, 5.651f, -41.799f);
-    static readonly Bounds Room1FrameTarget = Box(-1.99f, 3.439f, -43.211f, -1.70f, 5.661f, -41.789f);
+    // Two ground-floor windows and two openings per residential floor.
+    static readonly Bounds BoardingWindows = Box(-2.00f, .8f, -48.1f, -1.65f, 12.6f, -38.0f);
+    const float RearFrameX = -1.735f; // Housing wall spans x=-1.80 to -1.75; bury the rim past both faces.
 
     public override uint GetVersion() => 1;
 
@@ -155,8 +155,8 @@ public class BoardingFloor1Fix : AssetPostprocessor
             string material = s == 12 ? "M_AluminumFrame" : "M_SteelPaintedBlue";
             if (sourceMaterials[s].name != material || materials[s].name != material)
                 throw new System.Exception("Slot vật liệu facade đã đổi: " + s);
-            var src = FacadeTriangles(sv, source.GetTriangles(s), Room1WindowFacade);
-            var dst = FacadeTriangles(vertices, mesh.GetTriangles(s), s == 12 ? Room1FrameTarget : Room1WindowFacade);
+            var src = FacadeTriangles(sv, source.GetTriangles(s), BoardingWindows);
+            var dst = FacadeTriangles(vertices, mesh.GetTriangles(s), BoardingWindows);
             if (src.Count == 0 || src.Count != dst.Count)
                 throw new System.Exception("Số tam giác facade nguồn/đích không khớp: " + material);
             int before = positions.Count;
@@ -201,12 +201,21 @@ public class BoardingFloor1Fix : AssetPostprocessor
 
     static Vector3 FacadeTarget(Vector3 source, bool frame)
     {
-        var target = source + Vector3.right * LargeWindowOffsetX;
-        if (frame)
+        bool large = source.y > 3f && source.z > -43.3f && source.z < -41.7f;
+        var target = source;
+        if (large) target.x += LargeWindowOffsetX;
+        if (!frame) return target;
+
+        // Keep the visible face and bevel. Extend the rear part into the wall so
+        // grazing views along the corridor cannot see daylight behind the frame.
+        float rear = large ? -1.83f : -1.85f;
+        float depth = Mathf.InverseLerp(-1.89f, rear, source.x);
+        target.x = Mathf.Lerp(large ? -1.89f + LargeWindowOffsetX : -1.89f, RearFrameX, depth);
+        if (large)
         {
-            // Dời các đỉnh trên cùng một vành thêm cùng lượng, giữ nguyên bevel.
-            if (source.y < 3.46f) target.y -= FrameRimOverlap;
-            else if (source.y > 5.64f) target.y += FrameRimOverlap;
+            float height = source.y - Mathf.FloorToInt(source.y / BoardingStairwell.Storey) * BoardingStairwell.Storey;
+            if (height < .06f) target.y -= FrameRimOverlap;
+            else if (height > 2.24f) target.y += FrameRimOverlap;
             if (source.z < -43.19f) target.z -= FrameRimOverlap;
             else if (source.z > -41.81f) target.z += FrameRimOverlap;
         }
@@ -239,14 +248,14 @@ public class BoardingFloor1Fix : AssetPostprocessor
         if (!mc || AssetDatabase.GetAssetPath(mc.sharedMesh) != GlassColliderAsset)
             throw new System.Exception("Collider kính không dùng asset riêng " + GlassColliderAsset);
         var source = AssetDatabase.LoadAllAssetsAtPath(AlleyModel).OfType<Mesh>().Single(m => m.name == "Alley_Glass");
-        int render = AlignGlassMesh(mesh, source, true, save);
-        int collider = AlignGlassMesh(mc.sharedMesh, source, false, save);
+        int render = AlignGlassMesh(mesh, source, save);
+        int collider = AlignGlassMesh(mc.sharedMesh, source, save);
         // Giữ nguyên tham chiếu collider riêng; không thay bằng toàn bộ mesh render.
         if (save && collider > 0) { var ownMesh = mc.sharedMesh; mc.sharedMesh = null; mc.sharedMesh = ownMesh; }
         return (render, collider);
     }
 
-    static int AlignGlassMesh(Mesh mesh, Mesh source, bool includeSideWindow, bool save)
+    static int AlignGlassMesh(Mesh mesh, Mesh source, bool save)
     {
         if (source.vertexCount != mesh.vertexCount || source.subMeshCount != mesh.subMeshCount)
             throw new System.Exception("Cấu trúc kính nguồn đã đổi; không thể ghép đỉnh an toàn");
@@ -258,9 +267,8 @@ public class BoardingFloor1Fix : AssetPostprocessor
         for (int i = 0; i < v.Length; i++)
         {
             var src = original[i];
-            if (src.x <= -1.98f || src.x >= FacadeX || src.y < 3.3f || src.y > 6.7f || src.z < -48.1f || src.z > -37.9f) continue;
-            bool largeWindow = Room1WindowFacade.Contains(src);
-            if (!largeWindow && !includeSideWindow) continue;
+            if (!BoardingWindows.Contains(src)) continue;
+            bool largeWindow = src.y > 3f && src.z > -43.3f && src.z < -41.7f;
             selected++;
             var p = v[i];
             if (Mathf.Abs(p.y - src.y) > .001f || Mathf.Abs(p.z - src.z) > .001f)
@@ -280,6 +288,13 @@ public class BoardingFloor1Fix : AssetPostprocessor
     }
 
     // Khi tái sinh scene bằng generator dùng chung, chạy lại Patch sau bước sinh.
+    internal static void FitWindows()
+    {
+        var glass = AlignGlass(true);
+        int facade = RestoreFacade(true);
+        Debug.Log($"BOARDING_WINDOWS_FITTED glass={glass.render} collider={glass.collider} frame={facade}");
+    }
+
     public static void Patch()
     {
         int code = 1;
@@ -288,9 +303,7 @@ public class BoardingFloor1Fix : AssetPostprocessor
             AssetDatabase.ImportAsset(DressModel, ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
             EditorSceneManager.OpenScene(NightScene);
             PatchNightDress();
-            var glass = AlignGlass(true);
-            int facade = RestoreFacade(true);
-            Debug.Log($"BOARDING_FLOOR1_FIX_APPLIED glass_vertices_restored={glass.render} glass_collider_vertices_aligned={glass.collider} facade_vertices_restored={facade} mesh={GlassAsset} dress_model_reimported={DressModel}");
+            FitWindows();
             code = 0;
         }
         catch (System.Exception e) { Debug.LogException(e); }

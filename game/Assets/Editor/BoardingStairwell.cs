@@ -13,7 +13,7 @@ public static class BoardingStairwell
     public const float DividerZMin = -39.25f, DividerZMax = -39.15f, Top = 10.2f, Storey = 3.4f;
     // Far end of the ground-floor passage under the second flight (scene x -5.65), set 1 cm back so it is not
     // coplanar with the landing edge (FacadeZFight); the landing slab starts at y 1.5.
-    public const float UnderWallX = -5.16f, UnderZMin = -40.19f, UnderZMax = -39.26f, UnderTop = 1.52f;
+    public const float UnderWallX = -5.16f, UnderZMin = -40.24f, UnderZMax = -39.22f, UnderTop = 1.56f;
     static readonly Rect Well = Rect.MinMaxRect(-6.2f, -40.25f, -2.4f, -38.25f);
     const float Post = .02f, Skirt = .01f;
 
