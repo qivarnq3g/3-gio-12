@@ -112,6 +112,7 @@ namespace BaGio12.Story
             world = new GameObject("Night 2 — realistic interactions");
             ValidateSceneAssets();
             Bind("Ăn bánh mì", breadCart, "breakfast");
+            breadSeller = SceneObject("NPC_N2_BreadSeller");
             if (story.ownBike != null)
             {
                 var bike = story.ownBike.transform;
@@ -156,6 +157,18 @@ namespace BaGio12.Story
                 foreach (string name in new[] { "Night2_BreadCart", "Night2_Shelf", "Night2_ClampLamp" })
                 { var target = SceneObject(name); if (target != null) target.gameObject.SetActive(false); }
             if (deskLamp != null) deskLamp.enabled = false;
+            SellerBreakfast(false);
+        }
+        // The vendor's own capsule meets the ray before the cart; she sells the same breakfast, only in Night 2.
+        Transform breadSeller; MorningInteraction sellerBreakfast;
+        void SellerBreakfast(bool on)
+        {
+            if (on && sellerBreakfast == null && breadSeller != null)
+            {
+                sellerBreakfast = breadSeller.gameObject.AddComponent<MorningInteraction>();
+                sellerBreakfast.owner = this; sellerBreakfast.action = "breakfast";
+            }
+            else if (!on && sellerBreakfast != null) { Destroy(sellerBreakfast); sellerBreakfast = null; }
         }
         void RefreshWorld()
         {
@@ -164,6 +177,7 @@ namespace BaGio12.Story
             if (lampVolume != null) lampVolume.gameObject.SetActive(State.stage == MorningStage.Lamp);
             if (propsRoot != null) propsRoot.gameObject.SetActive(true);
             if (breadCart != null) breadCart.gameObject.SetActive(true);
+            SellerBreakfast(!story.InNightThree);
             if (rack != null)
             {
                 rack.gameObject.SetActive(State.assemblySteps > 0);
@@ -240,7 +254,7 @@ namespace BaGio12.Story
                 }
             switch(action)
             {
-                case "breakfast": return "Ăn bánh mì";
+                case "breakfast": return State.stage == MorningStage.Breakfast ? "Ăn bánh mì" : "";
                 case "store": return State.stage == MorningStage.Store ? "Bạn mua kệ và đèn kẹp bàn tại cửa hàng." : "";
                 case "shelf": return State.stage == MorningStage.Assembly && (index < 0 || index == State.assemblySteps)
                     ? "Ráp tầng kệ " + (State.assemblySteps + 1) : "";
