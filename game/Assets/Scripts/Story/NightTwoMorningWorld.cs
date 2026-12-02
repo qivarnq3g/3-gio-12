@@ -231,10 +231,10 @@ namespace BaGio12.Story
                 }
             }
             if (action == "rice") return State.stage == MorningStage.RiceShop && !State.hasRice ? "Bạn mua cơm tại quầy." : "";
+            if (action == "lien") return AtHome ? "Hỏi cô Liên có ai gửi gì không" : "";
             if (State.stage >= MorningStage.Evening)
                 switch(action)
                 {
-                    case "lien": return "Hỏi cô Liên có ai gửi gì không";
                     case "tea": return "Lấy ly trà sữa";
                     case "bed": return "Đi ngủ hay thức canh";
                 }

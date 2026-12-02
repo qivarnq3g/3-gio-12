@@ -104,12 +104,15 @@ public static class NightTwoEveningRegression
         story.State.hasNganPhone = true; story.State.night1_slept = slept; story.State.number_choice = numberChoice;
         story.FinishNight(); Check(night.Begin(), "night 1 handoff");
         Check(night.StopAlarm(), "alarm");
+        Check(night.PromptFor("lien", 0) == "" && !night.AskLien(), "morning breakfast lien prompt");
         story.player.Teleport(NightTwoMorning.Breakfast); Check(night.EatBreakfast(), "breakfast");
         if (reply != null && replyTime == null) Check(night.ReplyRoom(reply == "given"), "morning room reply");
         NightTwoSceneFixtures.TakeBikeTrip(story, NightTwoMorning.Parking, NightTwoMorning.Store, "08:10", "08:30");
         Check(night.BuyFurniture(), "purchase");
         NightTwoSceneFixtures.TakeBikeTrip(story, NightTwoMorning.Store, NightTwoMorning.Parking, "09:00", "09:20");
-        story.player.Teleport(NightTwoMorning.Gate); night.State.gateElapsed = 0; Check(night.PassGate(), "gate");
+        story.player.Teleport(NightTwoMorning.Gate); night.State.gateElapsed = 0;
+        Check(night.PromptFor("lien", 0) == "" && !night.AskLien(), "morning gate lien prompt");
+        Check(night.PassGate(), "gate");
         story.player.Teleport(NightTwoMorning.Room);
         for (int i = 0; i < 4; i++) Check(night.Assemble(i), "shelf");
         Check(night.TestLamp(), "lamp");
@@ -122,6 +125,7 @@ public static class NightTwoEveningRegression
         story.player.Teleport(NightTwoMorning.Room); Check(!night.Mount(), "remote evening mount");
         NightTwoSceneFixtures.TakeBikeTrip(story, NightTwoMorning.EveningBike, NightTwoMorning.RiceShop, "21:30", "21:36");
         Check(night.State.stage == MorningStage.RiceShop && night.State.sawBikeMoved && !night.Mount(), "rice shop arrival");
+        Check(night.PromptFor("lien", 0) == "", "rice shop lien prompt");
         story.player.Teleport(NightTwoMorning.Room); Check(!night.BuyRice(), "remote rice");
         bool atGlass = story.State.night1_slept;
         var inside = atGlass ? new Vector3(61.1f, .04f, -.05f) : new Vector3(57.8f, .04f, -2.65f);
@@ -178,6 +182,7 @@ public static class NightTwoEveningRegression
                 case 5: DozeBranch(); step = 7; return;
                 case 7:
                     Check(night.State.stage == MorningStage.Vigil && night.State.vigilSeconds < 1 &&!story.player.ExternalUI, "two-night vigil starts in room");
+                    Check(night.PromptFor("lien", 0) == "", "vigil lien prompt");
                     night.VigilTick(5, true); night.VigilTick(9, false);
                     Check(night.State.stage == MorningStage.Vigil, "dozed too early");
                     night.VigilTick(2, false);
@@ -205,6 +210,7 @@ public static class NightTwoEveningRegression
     static void TeaBranch()
     {
         Check(night.State.stage == MorningStage.Evening && story.State.clock == "21:00" && night.State.odometer == 12425, "evening start");
+        Check(night.PromptFor("lien", 0) == "Hỏi cô Liên có ai gửi gì không", "evening lien prompt");
         Check(HasMessage("Mẹ · 12:20: Tối cô gửi cháu ly trà sữa nhé") && HasMessage("Cháu nhớ ăn tối nhé.") && HasMessage("Cô nói thật với cháu"), "daytime batches");
         Check(!night.State.teaArrived && !HasMessage("Cháu còn giữ máy giúp cô chứ?"), "early delivery or unanswered text after reply");
         RiceTrip();
@@ -213,7 +219,9 @@ public static class NightTwoEveningRegression
         Check(night.State.teaArrived && !night.State.teaCallPending && night.State.lienEveningSaid, "tea announced on return");
         Check(night.State.strangerDelivered >= 2 && HasMessage("khong ai biet con di da lat"), "stranger messages");
         story.player.Teleport(NightTwoMorning.Room); Check(!night.TakeTea(), "remote tea");
-        story.player.Teleport(NightTwoMorning.LienDesk); Check(night.TakeTea() && story.player.ExternalUI, "tea page");
+        story.player.Teleport(NightTwoMorning.LienDesk);
+        Check(night.PromptFor("lien", 0) == "Hỏi cô Liên có ai gửi gì không" && night.AskLien(), "home lien prompt or ask");
+        Check(night.TakeTea() && story.player.ExternalUI, "tea page");
         Check(night.DecideTea(true) && night.State.drankMilkTea && !night.DecideTea(false), "tea choice");
         Check(!night.SendEvening("Q5") && !night.SendEvening("room:given"), "locked question sent");
         night.OpenNganTab("photos"); night.OpenNganTab("storage");
