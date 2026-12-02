@@ -18,6 +18,7 @@ namespace BaGio12.Stealth
             elapsed = data.elapsed; modeTime = data.modeTime; lampTime = data.lampTime; nextRandom = data.nextRandom;
             watchUntil = data.watchUntil; focusUntil = Time.time + data.focusRemaining; interval = data.interval;
             watchDuration = data.watchDuration; startDelay = data.startDelay; lastVisible = data.lastVisible;
+            searchPlan = null; dwellStart = -1; walkingHome = false;
         }
     }
 }
