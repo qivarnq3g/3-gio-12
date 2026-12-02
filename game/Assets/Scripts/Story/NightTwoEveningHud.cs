@@ -12,6 +12,7 @@ namespace BaGio12.Story
         static readonly string[] NganTabLabels = { "Tin nhắn", "Ảnh", "Bộ nhớ", "Máy tính", "Video", "Linh", "Khóa màn hình" };
         static readonly string[] CalculatorKeys = { "7", "8", "9", "4", "5", "6", "1", "2", "3", "C", "0", "=" };
         int tabKeyFrame = -1;
+        int tabClickFrame = -1;
 
         string EveningObjective
         {
@@ -56,19 +57,30 @@ namespace BaGio12.Story
         bool TabClicked(Rect virtualRect)
         {
             var e = Event.current;
-            if (e == null || e.type != EventType.MouseDown || e.button != 0 || Cursor.lockState == CursorLockMode.Locked) return false;
-            if (!HudKit.S(virtualRect).Contains(e.mousePosition)) return false;
-            e.Use();
-            return true;
+            if (e == null || Cursor.lockState == CursorLockMode.Locked || tabClickFrame == Time.frameCount) return false;
+            if (e.type == EventType.MouseDown && e.button == 0 && HudKit.S(virtualRect).Contains(e.mousePosition))
+            { tabClickFrame = Time.frameCount; e.Use(); return true; }
+            // Input System mice also work when IMGUI doesn't receive a native event
+            // (e.g. a virtual device used by the Editor regression).
+            if (e.type == EventType.Repaint)
+            {
+                foreach (var device in InputSystem.devices)
+                    if (device is Mouse mouse && mouse.leftButton.wasPressedThisFrame)
+                    {
+                        var point = mouse.position.ReadValue(); point.y = Screen.height - point.y;
+                        if (HudKit.S(virtualRect).Contains(point)) { tabClickFrame = Time.frameCount; return true; }
+                    }
+            }
+            return false;
         }
 
         void DrawNganEvening()
         {
-            if (NganTab == "messages" && !State.readEveningBatch) OpenNganTab("messages");
             PhoneLayout(out float left, out float listWidth, out float choiceX, out float choiceWidth);
             HudKit.Heading(left, 70, story.State.clock, "Máy Ngân", listWidth);
             CloseAction("Cất máy");
-            float top = DrawTabStrip(NganTabs, NganTabLabels, NganTab, tab => OpenNganTab(tab));
+            if (DrawNganHome(NganTabs, NganTabLabels, NganTab, OpenNganTab)) return;
+            float top = 250;
             var body = new Rect(left, top, listWidth, PhoneScreen.yMax - top - 30);
             switch (NganTab)
             {
@@ -84,8 +96,14 @@ namespace BaGio12.Story
 
         void TabFooter(bool choices, string confirm = "Xác nhận")
         {
-            if (choices) HudKit.Footer("A D", "Đổi mục", "W S", "Chọn", "Enter", confirm, "Esc", "Cất máy");
-            else HudKit.Footer("A D", "Đổi mục", "Esc", "Cất máy");
+            if (story.player.ActivePhone != 1)
+            {
+                if (choices) HudKit.Footer("A D", "Đổi mục", "W S", "Chọn", "Enter", confirm, "Esc", "Cất máy");
+                else HudKit.Footer("A D", "Đổi mục", "Esc", "Cất máy");
+                return;
+            }
+            if (choices) HudKit.Footer("W S", "Chọn", "Enter", confirm, "Backspace", "Màn hình chính", "Esc", "Cất máy");
+            else HudKit.Footer("Backspace", "Màn hình chính", "Esc", "Cất máy");
         }
 
         void TextBlock(Rect area, string text)
@@ -104,8 +122,7 @@ namespace BaGio12.Story
                 if (CanSend(id)) { string send = id; items.Add((NightTwoEvening.QuestionText(id), () => SendEvening(send), true)); }
             if (items.Count == 0) { TabFooter(false); return; }
             HudKit.Label(new Rect(choiceX, 246, choiceWidth, 30), "Trả lời", 20, HudKit.Fade(HudKit.Paper, .45f));
-            float row = Mathf.Min(62, (HudKit.Height - 290 - 200) / Mathf.Max(1, items.Count));
-            Pick(screenChoices, choiceX, 284, items, Mathf.Min(26, row * .44f), row, choiceWidth, explicitChoice: CanSend("room:given"));
+            PickPhoneActions(choiceX, 284, choiceWidth, items, explicitChoice: CanSend("room:given"));
             TabFooter(true, "Gửi");
         }
 
@@ -150,7 +167,7 @@ namespace BaGio12.Story
                 HudKit.Label(cell, CalculatorKeys[i], 30, HudKit.Paper, false, TextAnchor.MiddleCenter, false);
                 if (TabClicked(cell)) { press(CalculatorKeys[i]); HudKit.Tick(); }
             }
-            HudKit.Footer("A D", "Đổi mục", "Bàn phím số", "Nhập", "Enter", "Bằng", "Backspace", "Xóa", "Esc", "Cất máy");
+            HudKit.Footer("Bàn phím số", "Nhập", "Enter", "Bằng", "Backspace", "Xóa", "Home", "Màn hình chính", "Esc", "Cất máy");
         }
 
         float DrawTabStrip(string[] tabs, string[] labels, string current, Action<string> open, bool keyboard = true)

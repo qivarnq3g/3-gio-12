@@ -133,6 +133,12 @@ namespace BaGio12.Gameplay
             if (texture != null) GUI.DrawTexture(S(rect), texture, ScaleMode.ScaleToFit);
         }
 
+        public static void RoundedImage(Rect rect, Texture texture, Color tint, float radius)
+        {
+            if (texture == null) return;
+            GUI.DrawTexture(S(rect), texture, ScaleMode.ScaleAndCrop, true, 0, Fade(tint, layerAlpha), 0, radius * Scale);
+        }
+
         public static void Label(Rect r, string text, float size, Color color, bool bold = false, TextAnchor align = TextAnchor.UpperLeft, bool wrap = true)
         {
             if (string.IsNullOrEmpty(text) || layerAlpha * color.a <= .002f) return;
@@ -358,7 +364,7 @@ namespace BaGio12.Gameplay
         }
 
         // Every keyboard, not Keyboard.current: PhysicalKeyboardHook pins a virtual keyboard as current (#175).
-        static bool AnyKeyPressed(params Key[] keys)
+        public static bool AnyKeyPressed(params Key[] keys)
         {
             foreach (var device in InputSystem.devices)
                 if (device is Keyboard board)
@@ -366,7 +372,7 @@ namespace BaGio12.Gameplay
             return false;
         }
 
-        public static int Choices(HudChoices list, float x, float y, IList<string> labels, IList<bool> enabled = null, float size = 32, float rowHeight = 70, float width = 900, bool explicitChoice = false)
+        public static int Choices(HudChoices list, float x, float y, IList<string> labels, IList<bool> enabled = null, float size = 32, float rowHeight = 70, float width = 900, bool explicitChoice = false, bool wrap = false)
         {
             int count = labels.Count;
             if (count == 0) return -1;
@@ -412,7 +418,7 @@ namespace BaGio12.Gameplay
                 Push(shown, -10 * (1 - shown));
                 Glow(new Rect(x - 40, row.y - rowHeight * .2f, width * .85f, rowHeight * 1.4f), g + flash * .6f);
                 float alpha = Usable(i) ? .5f + g * .5f : .2f;
-                Label(new Rect(x + 20 + g * 12, row.y, width - 40, row.height), labels[i], size, Fade(Color.Lerp(Paper, Warm, flash), alpha), false, TextAnchor.MiddleLeft, false);
+                Label(new Rect(x + 20 + g * 12, row.y, width - (wrap ? 56 : 40), row.height), labels[i], size, Fade(Color.Lerp(Paper, Warm, flash), alpha), false, TextAnchor.MiddleLeft, wrap);
                 Pop();
             }
             if (activated >= 0 && !Usable(activated)) { Play(MenuSounds.Deny, .6f); activated = -1; }

@@ -43,7 +43,11 @@ namespace BaGio12.Story
             Checkpoint(); RestoreControl(); return true;
         }
 
-        void Start() => SyncWorld();
+        void Start()
+        {
+            SyncWorld();
+            story.player.PhoneChanged += ResetNganHome;
+        }
 
         public void SyncWorld()
         {
@@ -73,6 +77,7 @@ namespace BaGio12.Story
 
         public void RestoreControl()
         {
+            nganHome = true;
             StopAllCoroutines(); Transitioning = false; bikeFade = -1; page = "";
             if (story.InNightThree ? Third.riding : State.riding) ArriveByBike();
             if (story.InNightThree) { RestoreThreeControl(); return; }
