@@ -13,6 +13,13 @@ public sealed class Room7ZFight : AssetPostprocessor
     // Run after BoardingHouseZFight has closed the existing floor gaps.
     public override int GetPostprocessOrder() => 1;
 
+    public override uint GetVersion() => 1;
+
+    internal static bool HandlesOverlap(FacadeZFight.Overlap overlap) =>
+        MatchPair(overlap, "WallPaintOffWhite", "DoorWoodDark") ||
+        MatchPair(overlap, "WallPaintOffWhite", "WallPlinthGray") ||
+        MatchPair(overlap, "DoorWoodDark", "DoorWoodDark");
+
     void OnPostprocessModel(GameObject root)
     {
         if (assetPath != ModelPath) return;

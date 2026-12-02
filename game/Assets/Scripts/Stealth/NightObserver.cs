@@ -53,7 +53,7 @@ namespace BaGio12.Stealth
                 torch=lamp.AddComponent<Light>();torch.type=LightType.Spot;torch.range=5;torch.spotAngle=24;torch.intensity=3;torch.enabled=false;
             }
             if (agent != null) { agent.speed = searchSpeed; agent.angularSpeed = 360; agent.stoppingDistance = .65f; }
-            if (agent != null && agent.isActiveAndEnabled && !agent.isOnNavMesh) { agent.enabled = false; agent.enabled = true; }
+            if (agent != null && !agent.isOnNavMesh) { agent.enabled = false; agent.enabled = true; }
             if (agent != null && agent.isActiveAndEnabled && !agent.isOnNavMesh) Debug.LogWarning("Observer off NavMesh: " + name);
         }
         void Update()

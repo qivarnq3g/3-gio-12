@@ -267,7 +267,9 @@ public static class NightOneRealisticSetup
         var o = new GameObject(name); o.transform.SetParent(gameplay, false);
         o.transform.SetPositionAndRotation(position, Quaternion.Euler(0, yaw, 0));
         float height = child ? 1.2f : 1.65f;
-        var agent = o.AddComponent<NavMeshAgent>(); agent.radius = .25f; agent.height = height; agent.baseOffset = 0;
+        var agent = o.AddComponent<NavMeshAgent>();
+        agent.enabled = false; // NightObserver.Start runs after the scene registers its NavMesh.
+        agent.radius = .25f; agent.height = height; agent.baseOffset = 0;
         var body = GameObject.CreatePrimitive(PrimitiveType.Capsule); body.name = "Body placeholder";
         Object.DestroyImmediate(body.GetComponent<Collider>());
         body.transform.SetParent(o.transform, false);
