@@ -2,9 +2,13 @@
 
 Cập nhật kết quả #8 ngày 02/12/2026 bởi Phúc. Yêu cầu chức năng (YC) đánh số theo mục 1.4 của docs/thiet-ke/thuyet-minh.md. Kết quả dưới đây phân biệt kiểm tự động trên mã nguồn, kiểm tay ZIP và kiểm máy chủ triển khai; không ghi Đạt cho mục chưa thực hiện.
 
-**Nguồn kiểm tự động:** 523d7a1644fb7af694301f57c01ad77a4d94e2f6, cùng commit Git tag của [ZIP tham chiếu windows-tong-hop-2026-12-02](https://github.com/qivarnq3g/3-gio-12/releases/tag/windows-tong-hop-2026-12-02). Đây chưa phải xác nhận ZIP chốt theo yêu cầu mới 08586ec ở #140. Chưa tải/chơi ZIP trong lượt này.
+**Nguồn kiểm tự động:** 523d7a1644fb7af694301f57c01ad77a4d94e2f6, cùng commit Git tag của [ZIP tham chiếu windows-tong-hop-2026-12-02](https://github.com/qivarnq3g/3-gio-12/releases/tag/windows-tong-hop-2026-12-02). Đây chưa phải xác nhận ZIP chốt theo yêu cầu mới 08586ec ở #140.
 
-**Máy chạy:** Apple M2/macOS, .NET 10.0.201 + PostgreSQL Docker, Node 24.15.0. [E1/E2/E3 và giới hạn](qa/2026-12-02-test-results/README.md). Kết quả Windows và máy chủ thật của #33 còn chờ người kiểm.
+**Máy chạy:** Apple M2/macOS, .NET 10.0.201 + PostgreSQL Docker, Node 24.15.0. [E1/E2/E3 và giới hạn](qa/2026-12-02-test-results/README.md).
+
+**Lượt mở ZIP trên Windows, 02/12/2026 (Tiên):** `3gio12-windows-tong-hop.zip`, commit `523d7a1644fb7af694301f57c01ad77a4d94e2f6`. SHA-256 của tệp tải về khớp Release (`994bf8a9e3a699874fda15d6b9448c28e8991c0a709586a6412b591ecc5bf746`). Đã giải nén và mở `3gio12.exe` với thư mục dữ liệu thử riêng. Game hiện cảnh báo nội dung rồi tới màn hỏi gửi thống kê; lượt kiểm dừng tại màn này, trước khi vào Đêm 1. Log khởi động ghi 9 cảnh báo NavMesh, chưa xác nhận lỗi kẹt tiến độ.
+
+**Chưa kiểm trong lượt #33:** Chơi xuyên Đêm 1–3, tắt báo thức, mở/cất điện thoại, ráp kệ, bật đèn, mua cơm, Thoát/Tiếp tục và bộ gõ tiếng Việt. Chưa kiểm ZIP chốt `08586ec` theo #140 và chưa xác minh sự kiện trên máy chủ triển khai.
 
 ## 1. Cách chạy
 
@@ -35,7 +39,7 @@ Cặp bài `SaveProgressRegression.Write` và `.Read` chạy hai lần, mỗi l�
 | TC-12 | 5 | Tay | Chọn "Chơi lại từ checkpoint"; chọn "Chơi mới" và xác nhận; chọn "Xóa tiến độ" và xác nhận rồi mở lại | Chơi lại về snapshot của checkpoint; chơi mới bắt đầu lại Đêm 1; sau khi xóa không còn mục "Tiếp tục" nhưng cài đặt vẫn còn | Chưa kiểm — cần lượt Windows/máy chủ thật của #33. |
 | TC-13 | 5 | Tự động | `SaveProgressRegression.Write` rồi `SaveProgressRegression.Read` | Log có `SAVE_STORAGE_CASES_PASSED`, `SAVE_WRITE_PROCESS_PASSED`, `SAVE_READ_PROCESS_PASSED` | Chưa kiểm — chưa chạy đủ các bài Unity đã nêu trên nguồn 523d7a1. |
 | TC-14 | 5 | Tay, trên dữ liệu thử | Làm hỏng tệp lưu chính, mở game; làm hỏng cả tệp dự phòng, mở lại | Hỏng tệp chính thì dùng bản dự phòng; hỏng cả hai thì báo lỗi và cho chọn chơi mới. Không thử trên dữ liệu lưu thật | Chưa kiểm — cần lượt Windows/máy chủ thật của #33. |
-| TC-15 | 6 | Tay | Chạy game lần đầu trên máy chưa có dữ liệu; chọn từ chối gửi thống kê; chơi một lúc; xem máy chủ | Game hỏi đồng ý ở lần chạy đầu; từ chối thì máy chủ không nhận sự kiện nào của máy đó | Chưa kiểm — cần lượt Windows/máy chủ thật của #33. |
+| TC-15 | 6 | Tay | Chạy game lần đầu trên máy chưa có dữ liệu; chọn từ chối gửi thống kê; chơi một lúc; xem máy chủ | Game hỏi đồng ý ở lần chạy đầu; từ chối thì máy chủ không nhận sự kiện nào của máy đó | Chưa kiểm đủ — Windows 523d7a1 hiện câu hỏi gửi thống kê ở lần mở đầu; chưa chọn từ chối và chưa đối chiếu máy chủ. |
 | TC-16 | 6 | Tay, cần máy chủ chạy bằng Docker | Đồng ý gửi, chơi qua một checkpoint, xem sự kiện trên trang quản trị; rút đồng ý trong Cài đặt | Sau khi rút, hàng đợi trên máy bị xóa và máy chủ xóa mọi sự kiện của mã cài đặt đó | Chưa kiểm — cần lượt Windows/máy chủ thật của #33. |
 | TC-17 | 6 | Tự động | `TelemetryDeleteTests` (máy chủ); `OnlineServicesRegression.Run` (game, đã có trên main) | Thoát mã 0 | Chưa kiểm đủ — TelemetryDeleteTests đạt (E1); OnlineServicesRegression chưa chạy trong lượt này. |
 | TC-18 | 7 | Tay, cần máy chủ chạy bằng Docker | Đạt kết thúc "Về nhà", mở mục "Gửi bằng chứng", chọn tệp đúng; lặp lại với tệp sai | Tệp đúng thì nhận mã mở khóa và mở kết thúc thật; tệp sai báo số lượt còn lại; tệp không rời khỏi máy (chỉ gửi mã băm) | Ngoài phạm vi game N1–3 (#156); phần API xem TC-32. |
