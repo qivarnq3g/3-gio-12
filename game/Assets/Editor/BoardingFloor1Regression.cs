@@ -220,6 +220,13 @@ public static class BoardingFloor1Regression
         Require(strayWoodLower == 0, $"BH_Dress still has {strayWoodLower} dark wood triangles in lower doorway");
         Require(strayFloorAny == 0, $"BH_Dress still has {strayFloorAny} triangles near floor threshold");
 
+        var upperHandle = Room1DoorAndInterior;
+        var upperThreshold = DoorThresholdLower;
+        upperHandle.center += Vector3.up * 3.4f;
+        upperThreshold.center += Vector3.up * 3.4f;
+        Require(CountTrisInBox(dressGo, upperHandle, "M_MetalHandle") == 0, "Floating handle at room 4");
+        Require(CountTrisInBox(dressGo, upperThreshold, "M_DoorWoodDark") == 0, "Stray trim at room 4");
+
         var houseGo = GameObject.Find("env_boarding_house");
         Require(houseGo != null, "env_boarding_house missing");
         int realDoorWood = CountTrisInBox(houseGo, RealDoorRegion, "M_DoorWoodBrown") + CountTrisInBox(houseGo, RealDoorRegion, "M_DoorWoodDark");
@@ -307,6 +314,7 @@ public static class BoardingFloor1Regression
                 ("window_inside.png", new Vector3(-3.8f, 4.55f, -42.5f), 90f, 0f),
                 ("window_outside.png", new Vector3(0.35f, 4.55f, -42.5f), 270f, 0f),
                 ("photo2_exact.png", new Vector3(-2.39f, 3.41f + PlayerGeometry.StandingEye, -40.26f), 200f, 20f),
+                ("room4_threshold.png", new Vector3(-2.39f, 6.81f + PlayerGeometry.StandingEye, -40.26f), 200f, 20f),
                 ("photo2_shift.png", new Vector3(-2.45f, 3.41f + PlayerGeometry.StandingEye, -40.36f), 198f, 22f),
             };
 
