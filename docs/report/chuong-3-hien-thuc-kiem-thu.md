@@ -146,7 +146,59 @@ Phần máy chủ có 10 lớp kiểm thử tích hợp với 66 phương thức
 
 <!-- Người viết: Thắng. Gồm: bộ test case 33 mục ở docs/test-case.md (bản nháp ở pull request của Quang), kết quả chạy từng test case (ngày, phiên bản, người chạy), tổng hợp lỗi tìm được và đã sửa, kết quả chơi thử kín. Chỉ ghi kết quả đã chạy thật. -->
 
-Phần này đang được soạn.
+### Bộ test case
+
+Nhóm viết 33 test case cho 14 yêu cầu chức năng, lưu ở `docs/test-case.md`. Mỗi yêu cầu có ít nhất một test case. Test case TC-01 đến TC-20 dành cho game, TC-21 đến TC-33 dành cho máy chủ và trang quản trị. Mỗi test case thuộc một trong ba cách kiểm:
+
+- **Tự động trong Unity:** gọi một hàm kiểm tra của Editor ở chế độ `-batchmode`. Hàm thoát mã 0 và ghi một dòng đánh dấu như `NIGHT_ONE_RUNTIME_VALIDATION_PASSED` khi đạt. Các bài đọc hoặc ghi dữ liệu lưu chạy với biến môi trường `THREEGIO12_DATA_ROOT` trỏ vào thư mục tạm, để không đè dữ liệu lưu thật.
+- **Tự động cho máy chủ và trang quản trị:** `dotnet test` chạy các lớp kiểm thử tích hợp trên PostgreSQL trong container, còn `npm test` chạy kiểm thử Vitest của trang quản trị. GitHub Actions chạy hai bộ này ở mỗi pull request và mỗi lần gộp vào nhánh chính.
+- **Kiểm tay:** chơi bản dựng Windows theo các bước ghi trong test case.
+
+### Kết quả kiểm thử tự động
+
+Bảng 3.4 ghi các lần chạy có kết quả lưu lại trên GitHub, gồm bình luận trong các pull request và kết quả GitHub Actions. Các bài trong Unity chạy bằng Unity 6000.3.26f1 trên Windows, do Thắng chạy.
+
+| Bài kiểm | Test case | Ngày, phiên bản | Kết quả |
+|---|---|---|---|
+| Máy chủ: `dotnet test`, 89 lượt kiểm đạt | TC-17, 21, 23, 25, 27, 29, 32 | 25/11, `3157b0f` (GitHub Actions) | Đạt |
+| Trang quản trị: `npm test` | TC-21 | 26/11, `e382152` (GitHub Actions) | Đạt |
+| `NightOneSmoke.Run` | TC-05 | 01/12, `c9447e8` | Đạt |
+| `NightOneReviewRegression.Run` | Đêm 1 | 01/12, `c9447e8` | Đạt |
+| `NightTwoMorningRegression.Write`, `.Read` | Đêm 2 | 01/12, `c9447e8` | Đạt |
+| `BoardingStairwellRegression.Run` | Cầu thang nhà trọ | 01/12, `47c5193` | Đạt |
+| `NightTwoEveningRegression.Run` (bắt buộc model thật) | Đêm 2 | 01/12, `6dda66a` | Đạt |
+| `NightPhoneUiRegression.Run` | TC-06 | 01/12, `6dda66a` | Đạt, chụp đủ 11 ảnh màn hình điện thoại |
+| `AntialiasingSettingRegression.Run` | TC-20 | 01/12, `6dda66a` | Đạt |
+| `AudioSubtitleSettingRegression.Run` | TC-19 | 01/12, `6dda66a` | Đạt |
+| `PauseMenuSessionRegression.Run` | Menu tạm dừng | 01/12, `6dda66a` | Đạt |
+| `SaveProgressRegression.Write`, `.Read` | TC-13, TC-20 | 01/12, `6dda66a` rồi `5432f4c` | Lần đầu `.Read` không đạt; sau khi sửa bài kiểm thì đạt |
+
+: Kết quả các bài kiểm thử tự động đã chạy
+
+Lần chạy đầu của `SaveProgressRegression.Read` báo lỗi `AI timers/lights lost`. Nhóm tìm ra nguyên nhân nằm ở bài kiểm, không phải ở game. Một bản sửa lỗi lái xe ở Đêm 2 đã thêm luật cho người theo dõi trở về chỗ cũ khi người chơi đã qua phần mở đầu, nhưng bản lưu mẫu của bài kiểm vẫn đặt người chơi trong phòng với người theo dõi đang tìm kiếm. Nhóm sửa bài kiểm theo luật mới bằng một pull request riêng, sau đó cả hai bước ghi và đọc đều đạt.
+
+Các bài `NightOneWalkSmoke.Run`, `CameraMotionRegression.Run`, `VietnameseKeysRegression.Run`, `BatchBReplyRegression.Run`, `StealthRegression.Run` và `OnlineServicesRegression.Run` có trong repo nhưng chưa có kết quả chạy được lưu lại trong đợt này, nên chưa ghi vào bảng.
+
+### Kết quả kiểm tay
+
+Bản dựng nộp cuối kỳ dựng từ commit `1de9bed` ngày 01/12, phát hành ở `windows-nop-2026-12-01`. Sau khi tải ZIP về, nhóm đối chiếu mã SHA-256 thấy khớp, giải nén ra rồi mở game và vào được Đêm 1 trên một máy Windows. Trên bản dựng kiểm tổng `kiem-tong-2026-12-02`, game chạy 60 giây không phát sinh exception nào. Với chức năng gửi thống kê, bản dựng trỏ tới máy chủ triển khai gửi sự kiện `n1.parking` lên máy chủ và nhận HTTP 200, sau đó rút đồng ý và nhận HTTP 204 khi máy chủ xóa dữ liệu của hồ sơ thử. Đây mới là một phần của TC-16, chưa kiểm phần xem sự kiện trên trang quản trị.
+
+Các test case kiểm tay còn lại chưa chạy đủ theo các bước trong `docs/test-case.md`. Lượt chơi liền từ Đêm 1 tới hết Đêm 3 trên bản dựng kiểm tổng vẫn đang làm.
+
+### Lỗi tìm được và đã sửa
+
+Nhóm theo dõi lỗi bằng issue trên GitHub. Mỗi lỗi một issue, kèm tọa độ trên bảng F3 và ảnh chụp. Tính đến 01/12 có 43 issue lỗi, đã đóng 36. Bảy issue còn mở:
+
+- Ráp kệ ở Đêm 2, dây sạc trong phòng 7, màn hình chính của máy Ngân và quán cơm ở Đêm 2: đã có bản sửa trên nhánh chính hoặc trong pull request, đang chờ kiểm trên bản dựng.
+- Bộ gõ tiếng Việt làm kẹt phím di chuyển, FPS thấp trong cảnh tả thực và lỗi model trên Linux: chưa có kết quả kiểm lại.
+
+### Chơi thử kín
+
+Buổi chơi thử kín với người ngoài nhóm chưa tổ chức được, nên chưa có biên bản. Các bản chơi thử `preview-2026-11-25` và `preview-2026-11-28` đã phát hành để chuẩn bị cho buổi này.
+
+### Giới hạn
+
+Bản dựng nộp mới được mở thử trên một máy Windows. Chưa đo FPS trên máy cấu hình thấp, chưa kiểm luồng gửi bằng chứng câu đố từ game tới máy chủ thật (TC-18), và chưa thử với bộ gõ tiếng Việt đang bật (TC-03).
 
 ## 6. Triển khai
 
