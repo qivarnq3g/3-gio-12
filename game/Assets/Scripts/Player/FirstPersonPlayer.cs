@@ -50,6 +50,9 @@ namespace BaGio12.Gameplay
         float previousTimeScale = 1;
         bool previousAudioPause;
         GUIStyle text, title;
+        string testHudText, testPrompt, testPromptLabel;
+        int testItems;
+        bool testCrouched;
 
         void Awake()
         {
@@ -188,7 +191,6 @@ namespace BaGio12.Gameplay
         public void Notify(string message) { notice = message; noticeUntil = Time.time + 3; }
         void OnGUI()
         {
-            if (text == null) { text = new GUIStyle(GUI.skin.label) { fontSize = 18, wordWrap = true }; title = new GUIStyle(text) { fontSize = 28, alignment = TextAnchor.MiddleCenter }; }
             if (paused && HasPauseMenu) return;
             if (paused) return;
             if (!showTestHud)
@@ -197,8 +199,14 @@ namespace BaGio12.Gameplay
                 HudKit.Prompt("E", free && target != null ? target.Prompt : null, !free);
                 return;
             }
+            if (text == null) { text = new GUIStyle(GUI.skin.label) { fontSize = 18, wordWrap = true }; title = new GUIStyle(text) { fontSize = 28, alignment = TextAnchor.MiddleCenter }; }
+            if (testHudText == null || testItems != ItemsCollected || testCrouched != IsCrouched)
+            {
+                testItems = ItemsCollected; testCrouched = IsCrouched;
+                testHudText = "PHÒNG THỬ #6 - WASD: đi | Shift: chạy | C: cúi\nE: tương tác | 1/2: điện thoại | Esc: đóng / thả chuột\nVật đã nhặt: " + ItemsCollected + (IsCrouched ? "  •  Đang cúi" : "");
+            }
             GUI.Box(new Rect(12, 12, 580, 95), "");
-            GUI.Label(new Rect(24, 20, 555, 85), "PHÒNG THỬ #6 - WASD: đi | Shift: chạy | C: cúi\nE: tương tác | 1/2: điện thoại | Esc: đóng / thả chuột\nVật đã nhặt: " + ItemsCollected + (IsCrouched ? "  •  Đang cúi" : ""), text);
+            GUI.Label(new Rect(24, 20, 555, 85), testHudText, text);
             if (ActivePhone != 0)
             {
                 GUI.Box(new Rect(0, 0, Screen.width, Screen.height), "");
@@ -209,7 +217,12 @@ namespace BaGio12.Gameplay
             else
             {
                 GUI.Label(new Rect(Screen.width / 2 - 5, Screen.height / 2 - 12, 20, 30), "+", text);
-                if (target != null && !string.IsNullOrEmpty(target.Prompt)) GUI.Label(new Rect(Screen.width / 2 - 180, Screen.height * 0.7f, 360, 60), "E - " + target.Prompt, title);
+                string prompt = target != null ? target.Prompt : null;
+                if (!string.IsNullOrEmpty(prompt))
+                {
+                    if (testPrompt != prompt) { testPrompt = prompt; testPromptLabel = "E - " + prompt; }
+                    GUI.Label(new Rect(Screen.width / 2 - 180, Screen.height * 0.7f, 360, 60), testPromptLabel, title);
+                }
             }
             if (Time.time < noticeUntil && ActivePhone == 0) GUI.Label(new Rect(24, 115, 550, 50), notice, text);
         }

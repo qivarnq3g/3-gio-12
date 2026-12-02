@@ -60,6 +60,7 @@ namespace BaGio12.Gameplay
         RawImage grain, backdrop;
         Image dim;
         RectTransform marker, wordRule;
+        Image markerImage;
         RenderTexture blurred;
         CanvasGroup settingsShade;
         TextMeshProUGUI hint, darkHint, paused, warning, status, wordmark, about;
@@ -193,6 +194,7 @@ namespace BaGio12.Gameplay
             for (int i = 0; i < EntryCount; i++) entries[i] = MakeEntry(lightRect, i);
 
             marker = GameUi.Place(GameUi.Box(lightRect, "Marker", Warm), new Vector2(0, .5f), new Vector2(.5f, .5f), new Vector2(150, 190), new Vector2(3, 46));
+            markerImage = marker.GetComponent<Image>();
             markerY = 190;
             about = Words(lightRect, "About", "", 22, new Color(Paper.r, Paper.g, Paper.b, .62f));
             GameUi.Place(about.rectTransform, Vector2.zero, Vector2.zero, new Vector2(162, 150), new Vector2(1500, 32));
@@ -908,7 +910,7 @@ namespace BaGio12.Gameplay
             markerY = Damp(markerY, entries[selected].y, 18, dt);
             marker.anchoredPosition = new Vector2(150, markerY);
             float markerShow = OutCubic((since - .35f) / .3f) * (inPage ? .4f : 1);
-            marker.GetComponent<Image>().color = new Color(Warm.r, Warm.g, Warm.b, .9f * markerShow);
+            markerImage.color = new Color(Warm.r, Warm.g, Warm.b, .9f * markerShow);
             marker.sizeDelta = new Vector2(3, 46 * (.4f + .6f * entries[selected].glow));
 
             int wantAbout = inPage ? -1 : selected;

@@ -73,8 +73,11 @@ namespace BaGio12.Story
         public bool Dark => !IsIlluminated(player.eyes.transform.position);
         public bool IsIlluminated(Vector3 point)
         {
-            return alertLights.Any(light => LightReaches(light, point)) || LightReaches(parkingAlertLight, point)
-                || (passingBikes != null && passingBikes.Any(bike => LightReaches(bike.headlight, point)));
+            foreach (var light in alertLights) if (LightReaches(light, point)) return true;
+            if (LightReaches(parkingAlertLight, point)) return true;
+            if (passingBikes != null)
+                foreach (var bike in passingBikes) if (LightReaches(bike.headlight, point)) return true;
+            return false;
         }
         static bool LightReaches(Light light, Vector3 point)
         {
@@ -84,7 +87,16 @@ namespace BaGio12.Story
             if(light.type==LightType.Spot && Vector3.Angle(light.transform.forward,delta)>light.spotAngle*.5f)return false;
             return !Physics.Raycast(light.transform.position,delta.normalized,delta.magnitude,PlayerGeometry.WorldMask,QueryTriggerInteraction.Ignore);
         }
-        public bool Hidden => hidingPoints.Any(x => Vector3.Distance(x.position, player.transform.position) < 1.3f) && !player.IsRunning;
+        public bool Hidden
+        {
+            get
+            {
+                if (player.IsRunning) return false;
+                var point = player.transform.position;
+                foreach (var hidingPoint in hidingPoints) if (Vector3.Distance(hidingPoint.position, point) < 1.3f) return true;
+                return false;
+            }
+        }
         public bool CarryingProloguePhone => State.stage == NightStage.Prologue && !State.phonePlaced;
         public bool CanPlace => CarryingProloguePhone && !Busy && !observers.Any(x => x.ActiveThreat);
         public bool NotebookOpen { get; private set; }
@@ -165,11 +177,19 @@ namespace BaGio12.Story
                 if (hidingSeconds >= 8) foreach (var o in observers) o.LoseTrail();
                 if (player.IsRunning)
                 {
-                    var listener = observers.Where(o => o.CanHear && Vector3.Distance(o.transform.position, player.transform.position) <= 5)
-                        .OrderBy(o => Vector3.Distance(o.transform.position, player.transform.position)).FirstOrDefault();
+                    var point = player.transform.position;
+                    NightObserver listener = null;
+                    float nearestDistance = 5;
+                    foreach (var observer in observers)
+                    {
+                        if (!observer.CanHear) continue;
+                        float distance = Vector3.Distance(observer.transform.position, point);
+                        if (distance <= nearestDistance && (listener == null || distance < nearestDistance))
+                        { listener = observer; nearestDistance = distance; }
+                    }
                     if (listener != null)
                     {
-                        listener.Hear(player.transform.position, false);
+                        listener.Hear(point, false);
                         if (!runHintShown) { runHintShown = true; Say(RunHint, 9); }
                     }
                 }
@@ -180,8 +200,9 @@ namespace BaGio12.Story
                 }
                 if (!attentionHintShown && observers.Any(o => o.Mode == ObserverMode.Normal && o.Attention > .15f)) { attentionHintShown = true; Say(AttentionHint, 10); }
                 if ((State.prologue_beaten >= 2 || player.Winded) && Hidden)
-                    foreach (var observer in observers.Where(o => o.CanHearBreathing && Vector3.Distance(o.transform.position, player.transform.position) <= 3))
-                        observer.HearBreathing(player.transform.position);
+                    foreach (var observer in observers)
+                        if (observer.CanHearBreathing && Vector3.Distance(observer.transform.position, player.transform.position) <= 3)
+                            observer.HearBreathing(player.transform.position);
                 if (leftStart && State.phonePlaced && AlleyProgress < 2.4f && !observers.Any(o => o.Mode == ObserverMode.Chasing)) StartCoroutine(CompletePrologue());
                 else if (leftStart && AlleyProgress < -.4f && !State.phonePlaced) ResetPrologue();
             }
@@ -775,17 +796,14 @@ namespace BaGio12.Story
             if (bag != null) bag.SetActive(State.stage >= NightStage.Room);
             if(greyGlove!=null)greyGlove.SetActive(State.helpedLien && State.prologue_beaten>=2);
             if (prologueGate != null) prologueGate.SetActive(State.stage == NightStage.Prologue);
-            if (fallenPot != null)
+            bool down = !State.helpedLien;
+            if (fallenPot != null && (!potCached || !potApplied || down != potShownDown))
             {
                 var potRenderer = fallenPot.GetComponent<Renderer>();
                 if (!potCached) { potCached = true; potUpright = fallenPot.rotation; potHome = fallenPot.position; potGround = potRenderer != null ? potRenderer.bounds.min.y : potHome.y; }
-                bool down = !State.helpedLien;
-                if (!potApplied || down != potShownDown)
-                {
-                    potApplied = true; potShownDown = down;
-                    fallenPot.SetPositionAndRotation(potHome, down ? Quaternion.Euler(0, 0, -90) * potUpright : potUpright);
-                    if (down && potRenderer != null) fallenPot.position += Vector3.up * (potGround - potRenderer.bounds.min.y);
-                }
+                potApplied = true; potShownDown = down;
+                fallenPot.SetPositionAndRotation(potHome, down ? Quaternion.Euler(0, 0, -90) * potUpright : potUpright);
+                if (down && potRenderer != null) fallenPot.position += Vector3.up * (potGround - potRenderer.bounds.min.y);
             }
             if(State.alarm && State.stage!=NightStage.Ended && State.hasNganPhone && !State.phone_powered_off) {if(!sound.isPlaying)sound.Play();}
             else if(sound.isPlaying)sound.Stop();
