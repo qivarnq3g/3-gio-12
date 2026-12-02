@@ -1,5 +1,7 @@
 # Bản chơi thử macOS (#127)
 
+**Trạng thái cập nhật 02/12:** #131 đã gộp; đã phát hành và tải lại [Pre-release 53d25cc](https://github.com/qivarnq3g/3-gio-12/releases/tag/mac-preview-53d25cc), kiểm ngắn trên M2 ngày 01/12. Chưa đủ tiêu chí đóng #127. Đây là binary cũ đúng commit 53d25cc, không phải bản nộp Windows hoặc main mới. Các mục ngày 26–28/11 bên dưới là nhật ký lịch sử; xem kết quả tải lại ở cuối tài liệu.
+
 Dựng Đêm 1 từ `NightOneRealisticSetup.ScenePath`, Unity `6000.3.26f1`, Mono và Universal (Intel x86_64 + Apple Silicon arm64). Hàm mới: `PlaytestBuild.NightOneRealMac`. Module `Mac Build Support (Mono)` phải được cài trong Unity Hub.
 
 ## Dựng và đóng gói
@@ -100,3 +102,36 @@ Sửa tiếp `27a10e9` cho công cụ chụp menu: trên Windows mượn thiết
 #85/#90 đã gộp. Quang đã chuyển phần chơi xuyên N1→N2→N3 và quay video sang Thắng/#140 trên Windows; #22 còn mở. Việc đó không tự xác nhận tiêu chí app Mac đã chơi hết mở đầu, bản Intel, hay tải zip từ release. #131 vẫn cần duyệt/gộp; binary Mac nội bộ đã dựng trước đó không được coi là binary của mã đồng bộ mới hoặc đính vào release khác commit.
 
 Lượt Menu cuối trên `27a10e9` đạt `SAVE_MENU_REVIEW_INPUT_DEVICE SaveMenuReviewKeyboard owned=True`, `SAVE_MENU_CAPTURE_PASSED`, exit 0. Đã xem ảnh menu và cài đặt trên cảnh tả thực: không dính chữ cảnh báo ở nền. Ba ảnh warning/menu/settings trong thư mục QA đã thay bằng lượt này. Chưa chạy bản sửa nhập phím này trên Windows.
+
+## Pre-release và kiểm tệp tải lại — 01/12/2026
+
+PR #131/#162 đã gộp. Dựng từ `main@53d25cc863ee2575bd78eea5bfb3a93fced92c84` bằng PlaytestBuild.NightOneRealMac, Unity 6000.3.26f1/Mono: `PLAYTEST_PREVIEW_RESULT StandaloneOSX Succeeded 0`, exit 0. Đóng zip bằng tools/package_macos_playtest.sh trên Mac.
+
+- [Pre-release đúng commit](https://github.com/qivarnq3g/3-gio-12/releases/tag/mac-preview-53d25cc).
+- Tệp: `3gio12-macos-dem-1-3-53d25cc.zip`, 366508262 byte.
+- SHA-256: `1f488eaab27de7bdcf9fc34a7d6f1b3c176557e07873eb116d23497c4f912dd0`.
+- [Thông tin artifact](qa/macos-release-2026-12-01/artifact.json), [log native đã thay đường dẫn máy bằng ký hiệu](qa/macos-release-2026-12-01/native.log.txt).
+
+Do kết nối timeout, tệp được tải tiếp/chia đoạn từ asset GitHub; ghép đủ rồi xác nhận checksum khớp, không thay dữ liệu thiếu bằng zip gốc tại máy dựng. Giải nén bằng ditto sang thư mục mới: executable giữ quyền chạy, có x86_64/arm64, không cần chmod.
+
+App tải lại đã mở qua executable trên Apple M2 / 8 GB / macOS 15.7.4 / Metal, THREEGIO12_DATA_ROOT riêng: qua cảnh báo, menu, vào hẻm N1, đổi Cao → Thấp bằng UI, di chuyển ngắn, thoát bình thường exit 0. Chưa xác nhận mở bằng Finder/Gatekeeper.
+
+| Menu của app tải lại | Chất lượng Thấp qua UI | Cảnh N1 sau di chuyển ngắn |
+|---|---|---|
+| ![Menu](qa/macos-release-2026-12-01/downloaded-menu.png) | ![Thấp](qa/macos-release-2026-12-01/downloaded-quality-low.png) | ![Hẻm](qa/macos-release-2026-12-01/downloaded-game-low.png) |
+
+Không thấy vật liệu hồng hoặc managed exception trong vùng đã quan sát. Log vẫn có cảnh báo NavMesh/PanelSettings và thread bị finalize sớm khi thoát; exit 0 không xác nhận chúng vô hại trên toàn tuyến.
+
+Ở 1280×720 PC Low, năm cửa sổ 10 giây: 79,8 / 80,9 / 77,3 / 70,7 / 64,0 FPS, trung vị 77,3. [CSV gốc](qa/macos-release-2026-12-01/downloaded-fps.csv) giữ cả mẫu khởi động 0,1 FPS (1 frame/15,24 giây); không tính mẫu đó vào FPS khi chơi. Đây chỉ là đoạn đầu hẻm, không phải benchmark toàn game.
+
+### Phạm vi đã xác nhận và còn thiếu
+
+| Tiêu chí #127 | Bằng chứng / trạng thái |
+|---|---|
+| Mã build Mac gộp main; Universal build đạt | #131, nguồn 53d25cc, exit 0 |
+| Zip trên release đúng nguồn; tải lại, giải nén giữ quyền và mở | Checksum khớp; mở executable trên M2, ảnh ở trên |
+| Chơi hết đoạn đầu Đêm 1 | Chưa đạt: chưa hoàn tất đặt máy/quay ra đầu hẻm trên binary này |
+| Hướng dẫn mở trên macOS | Có trong release; thao tác Finder/Gatekeeper chưa kiểm |
+| Máy Intel thật | Chưa thử; lipo chỉ xác nhận kiến trúc |
+
+#127 vẫn mở. Kết quả này không áp dụng tự động cho binary dựng từ main mới, không xác nhận máy chủ thật và không thay lượt chơi/video N1–3 Windows đã bàn giao Thắng/#140. [Báo kết quả vào issue](https://github.com/qivarnq3g/3-gio-12/issues/127#issuecomment-7301191661).

@@ -1,0 +1,15 @@
+{
+  "release": "https://github.com/qivarnq3g/3-gio-12/releases/tag/mac-preview-53d25cc",
+  "source_commit": "53d25cc863ee2575bd78eea5bfb3a93fced92c84",
+  "filename": "3gio12-macos-dem-1-3-53d25cc.zip",
+  "bytes": 366508262,
+  "sha256": "1f488eaab27de7bdcf9fc34a7d6f1b3c176557e07873eb116d23497c4f912dd0",
+  "architectures": [
+    "x86_64",
+    "arm64"
+  ],
+  "executable_permission_preserved": true,
+  "native_check_date": "2026-12-01",
+  "machine": "Apple M2 / 8 GB / macOS 15.7.4 / Metal",
+  "scope": "download, extract, launch executable, menu, PC Low, short movement, normal exit 0; not complete prologue or three-night playthrough"
+}
