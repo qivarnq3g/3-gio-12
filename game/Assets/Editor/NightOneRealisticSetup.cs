@@ -644,7 +644,7 @@ public static class NightOneRealisticSetup
         return b;
     }
 
-    const string DressNoBedMesh = "Assets/Art/MeshesPBR/BH_Dress_without_room7_bed.asset";
+    internal const string DressNoBedMesh = "Assets/Art/MeshesPBR/BH_Dress_without_room7_bed.asset";
 
     // Rooms 1 and 4 have open leaves in env_boarding_house. BH_Dress still
     // contains the handles and threshold trim from their former closed poses.
