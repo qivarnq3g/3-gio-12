@@ -646,6 +646,50 @@ public static class NightOneRealisticSetup
 
     const string DressNoBedMesh = "Assets/Art/MeshesPBR/BH_Dress_without_room7_bed.asset";
 
+    // Rooms 1 and 4 have open leaves in env_boarding_house. BH_Dress still
+    // contains the handles and threshold trim from their former closed poses.
+    static int RemoveClosedDoorDetails(Mesh mesh, Material[] materials, Matrix4x4 toWorld)
+    {
+        var vertices = mesh.vertices;
+        int removed = 0;
+        for (int sub = 0; sub < mesh.subMeshCount && sub < materials.Length; sub++)
+        {
+            string material = materials[sub]?.name;
+            bool handle = material == "M_MetalHandle";
+            if (!handle && material != "M_DoorWoodDark") continue;
+            var box = new Bounds();
+            box.SetMinMax(handle ? new Vector3(-3.143f, 4.349f, -41.601f) : new Vector3(-3.031f, 3.579f, -41.599f),
+                          handle ? new Vector3(-3.034f, 4.491f, -41.543f) : new Vector3(-2.529f, 3.704f, -41.587f));
+            var room4 = box;
+            room4.center += Vector3.up * 3.4f;
+            var triangles = mesh.GetTriangles(sub);
+            var keep = new List<int>(triangles.Length);
+            for (int i = 0; i < triangles.Length; i += 3)
+            {
+                var a = toWorld.MultiplyPoint3x4(vertices[triangles[i]]);
+                var b = toWorld.MultiplyPoint3x4(vertices[triangles[i + 1]]);
+                var c = toWorld.MultiplyPoint3x4(vertices[triangles[i + 2]]);
+                if ((box.Contains(a) && box.Contains(b) && box.Contains(c)) ||
+                    (room4.Contains(a) && room4.Contains(b) && room4.Contains(c))) { removed++; continue; }
+                keep.Add(triangles[i]); keep.Add(triangles[i + 1]); keep.Add(triangles[i + 2]);
+            }
+            if (keep.Count != triangles.Length) mesh.SetTriangles(keep, sub);
+        }
+        return removed;
+    }
+
+    public static void RepairSavedDoorDetails()
+    {
+        EditorSceneManager.OpenScene(ScenePath);
+        var dress = GameObject.Find("BH_Dress").GetComponent<MeshFilter>();
+        var mesh = dress.sharedMesh;
+        if (AssetDatabase.GetAssetPath(mesh) != DressNoBedMesh) throw new System.Exception("Unexpected boarding dress mesh");
+        int removed = RemoveClosedDoorDetails(mesh, dress.GetComponent<MeshRenderer>().sharedMaterials, dress.transform.localToWorldMatrix);
+        if (removed > 0) { EditorUtility.SetDirty(mesh); AssetDatabase.SaveAssets(); }
+        Debug.Log("OPEN_DOOR_DETAIL_TRIANGLES_REMOVED " + removed);
+        EditorApplication.Exit(0);
+    }
+
     static void PlaceRoomMattress(Bounds bed)
     {
         var filter = Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault(f => f.name == "BH_Dress");
@@ -663,6 +707,7 @@ public static class NightOneRealisticSetup
             var materials = filter.GetComponent<MeshRenderer>().sharedMaterials;
             var wire = AssetDatabase.LoadAssetAtPath<Material>(PbrRoot + "/M_WireBlack.mat");
             int removed = 0;
+            RemoveClosedDoorDetails(mesh, materials, toWorld);
             for (int s = 0; s < mesh.subMeshCount; s++)
             {
                 bool isWire = wire != null && s < materials.Length && materials[s] == wire;
