@@ -191,6 +191,8 @@ namespace BaGio12.Story
         public void OpenNganTab(string tab)
         {
             if (State.stage < MorningStage.Evening) return;
+            if (System.Array.IndexOf(NganTabs, tab) < 0) return;
+            EnterNganApp();
             NganTab = tab; scroll = tab == "messages" ? new Vector2(0, 100000) : Vector2.zero;
             switch (tab)
             {

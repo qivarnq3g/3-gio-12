@@ -10,6 +10,7 @@ namespace BaGio12.Story
         Color originalSky;
         Transform rack, clampLamp, breadCart, milkTea, eveningBikeSpot;
         Transform shelfVolume, lampVolume;
+        readonly Transform[] rackTiers = new Transform[4];
         MeshFilter riceCounterMesh;
         Vector3 bikeHome; Quaternion bikeHomeRotation;
         BoxCollider riceCounter;
@@ -41,6 +42,7 @@ namespace BaGio12.Story
             propsRoot = SceneObject("Night2 props");
             breadCart = VisibleModel("Night2_BreadCart");
             rack = VisibleModel("Night2_Shelf");
+            for (int i = 0; i < rackTiers.Length; i++) rackTiers[i] = rack != null ? rack.Find("Tier_" + (i + 1)) : null;
             clampLamp = VisibleModel("Night2_ClampLamp");
             var missing = new System.Collections.Generic.List<string>();
             if (breadCart == null) missing.Add("xe bánh mì đầu hẻm");
@@ -110,6 +112,8 @@ namespace BaGio12.Story
             if (world != null) return;
             originalSky = story.player.eyes.backgroundColor;
             world = new GameObject("Night 2 — realistic interactions");
+            gateRoomPoint = SceneObject(RoomMarker);
+            gateLienPoint = SceneObject(LienMarker);
             ValidateSceneAssets();
             Bind("Ăn bánh mì", breadCart, "breakfast");
             breadSeller = SceneObject("NPC_N2_BreadSeller");
@@ -181,8 +185,8 @@ namespace BaGio12.Story
             if (rack != null)
             {
                 rack.gameObject.SetActive(State.assemblySteps > 0);
-                for (int i = 1; i <= 4; i++)
-                { var tier = rack.Find("Tier_" + i); if (tier != null) tier.gameObject.SetActive(i <= State.assemblySteps); }
+                for (int i = 0; i < rackTiers.Length; i++)
+                { var tier = rackTiers[i]; if (tier != null) tier.gameObject.SetActive(i < State.assemblySteps); }
             }
             if (roomShelfKit != null)
                 roomShelfKit.gameObject.SetActive(State.stage == MorningStage.Assembly && State.assemblySteps == 0);
@@ -284,6 +288,7 @@ namespace BaGio12.Story
         }
         void OnDestroy()
         {
+            if (story != null && story.player != null) story.player.PhoneChanged -= ResetNganHome;
             ReleaseThreeCamera();
             if (world != null) Destroy(world);
         }

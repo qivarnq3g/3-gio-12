@@ -36,8 +36,14 @@ namespace BaGio12.Gameplay
     public sealed class HudSwap
     {
         public string Current = "", Previous = "";
+        string glueSource, glued;
         float changedAt = -10;
         public float Age => Time.unscaledTime - changedAt;
+        internal bool SetGlued(string text, bool animate = true)
+        {
+            if (text != glueSource) { glueSource = text; glued = HudKit.Glue(text); }
+            return Set(glued, animate);
+        }
         public bool Set(string text, bool animate = true)
         {
             text ??= "";
@@ -62,8 +68,13 @@ namespace BaGio12.Gameplay
         static Texture2D stripe, shadeLeft, shadeBand, grain;
         static AudioSource sound;
         static readonly Dictionary<long, GUIStyle> styles = new Dictionary<long, GUIStyle>();
-        static readonly Dictionary<string, float> hover = new Dictionary<string, float>();
-        static readonly Dictionary<string, int> hoverFrame = new Dictionary<string, int>();
+        static readonly GUIContent measureContent = new GUIContent();
+        static readonly Dictionary<(string key, string label), float> hover = new Dictionary<(string, string), float>();
+        static readonly Dictionary<(string key, string label), int> hoverFrame = new Dictionary<(string, string), int>();
+        static readonly List<string> choiceLabels = new List<string>();
+        static readonly List<bool> choiceEnabled = new List<bool>();
+        static readonly Key[] choiceUp = { Key.W, Key.UpArrow }, choiceDown = { Key.S, Key.DownArrow };
+        static readonly Key[] choiceConfirm = { Key.Enter, Key.NumpadEnter }, choiceConfirmWithSpace = { Key.Enter, Key.NumpadEnter, Key.Space };
         static readonly Stack<(float alpha, Vector2 offset, bool locked)> layers = new Stack<(float, Vector2, bool)>();
         static float layerAlpha = 1;
         static Vector2 layerOffset;
@@ -73,6 +84,9 @@ namespace BaGio12.Gameplay
         static int promptFrame = -1;
         static readonly HudSwap subtitle = new HudSwap();
         static readonly HudFade subtitleFade = new HudFade();
+        static string subtitleSpeaker = "", subtitleLine = "";
+        public static float SubtitleScale { get; set; } = 1;
+        public static float SubtitleBackdrop { get; set; } = .72f;
 
         static Font Regular { get { if (regular == null) regular = Resources.Load<Font>("Fonts/BeVietnamPro-Regular"); return regular; } }
         static Font Medium { get { if (medium == null) medium = Resources.Load<Font>("Fonts/BeVietnamPro-Medium"); return medium; } }
@@ -82,6 +96,7 @@ namespace BaGio12.Gameplay
         public static float Reveal(float age, float delay, float duration) => OutCubic((age - delay) / duration);
 
         public static Color Fade(Color color, float alpha) => new Color(color.r, color.g, color.b, color.a * alpha);
+        public static Rect FromScreenPixels(Rect r) => new Rect(r.position / Scale, r.size / Scale);
         public static Rect S(Rect r) { float k = Scale; return new Rect((r.x + layerOffset.x) * k, (r.y + layerOffset.y) * k, r.width * k, r.height * k); }
         public static Rect S(float x, float y, float w, float h) => S(new Rect(x, y, w, h));
 
@@ -131,6 +146,12 @@ namespace BaGio12.Gameplay
             if (texture != null) GUI.DrawTexture(S(rect), texture, ScaleMode.ScaleToFit);
         }
 
+        public static void RoundedImage(Rect rect, Texture texture, Color tint, float radius)
+        {
+            if (texture == null) return;
+            GUI.DrawTexture(S(rect), texture, ScaleMode.ScaleAndCrop, true, 0, Fade(tint, layerAlpha), 0, radius * Scale);
+        }
+
         public static void Label(Rect r, string text, float size, Color color, bool bold = false, TextAnchor align = TextAnchor.UpperLeft, bool wrap = true)
         {
             if (string.IsNullOrEmpty(text) || layerAlpha * color.a <= .002f) return;
@@ -146,11 +167,17 @@ namespace BaGio12.Gameplay
             return i > 0 && text.Length - i - 1 <= 3 ? text.Substring(0, i) + ' ' + text.Substring(i + 1) : text;
         }
 
-        public static float TextHeight(string text, float size, float width, bool bold = false) =>
-            Style(size, bold).CalcHeight(new GUIContent(text), width * Scale) / Scale;
+        public static float TextHeight(string text, float size, float width, bool bold = false)
+        {
+            measureContent.text = text;
+            return Style(size, bold).CalcHeight(measureContent, width * Scale) / Scale;
+        }
 
-        public static float TextWidth(string text, float size, bool bold = false) =>
-            Style(size, bold, TextAnchor.UpperLeft, false).CalcSize(new GUIContent(text)).x / Scale;
+        public static float TextWidth(string text, float size, bool bold = false)
+        {
+            measureContent.text = text;
+            return Style(size, bold, TextAnchor.UpperLeft, false).CalcSize(measureContent).x / Scale;
+        }
 
         public static void Fill(Rect r, Color color)
         {
@@ -280,22 +307,26 @@ namespace BaGio12.Gameplay
         public static void Subtitle(string text, float bottom = 150)
         {
             bool on = !string.IsNullOrEmpty(text);
-            if (on) subtitle.Set(Glue(text));
+            if (on && subtitle.SetGlued(text))
+            {
+                string current = subtitle.Current;
+                int split = current.IndexOf(": ");
+                subtitleSpeaker = split > 0 && split <= 24 ? current.Substring(0, split) : "";
+                subtitleLine = subtitleSpeaker != "" ? current.Substring(split + 2) : current;
+            }
             float shown = subtitleFade.Step(on, .18f, .3f);
             if (shown <= .001f || string.IsNullOrEmpty(subtitle.Current)) return;
             float lineIn = Reveal(subtitle.Age, 0, .22f);
-            string current = subtitle.Current;
             float width = Mathf.Min(1180, Width - 2 * Margin);
-            int split = current.IndexOf(": ");
-            string speaker = split > 0 && split <= 24 ? current.Substring(0, split) : "";
-            string line = speaker != "" ? current.Substring(split + 2) : current;
-            float height = TextHeight(line, 30, width);
-            float top = Height - bottom - height - (speaker != "" ? 38 : 0);
+            string speaker = subtitleSpeaker, line = subtitleLine;
+            float k = SubtitleScale;
+            float height = TextHeight(line, 30 * k, width);
+            float top = Height - bottom - height - (speaker != "" ? 38 * k : 0);
             Push(OutCubic(shown));
-            ShadeBand(new Rect((Width - width) / 2 - 220, top - 30, width + 440, Height - bottom - top + 60), .72f);
+            ShadeBand(new Rect((Width - width) / 2 - 220, top - 30, width + 440, Height - bottom - top + 60), SubtitleBackdrop);
             Push(lineIn, 0, 8 * (1 - lineIn));
-            if (speaker != "") Label(new Rect((Width - width) / 2, top, width, 34), speaker, 22, Fade(Warm, .9f), true, TextAnchor.UpperCenter);
-            Label(new Rect((Width - width) / 2, top + (speaker != "" ? 38 : 0), width, height + 4), line, 30, Paper, false, TextAnchor.UpperCenter);
+            if (speaker != "") Label(new Rect((Width - width) / 2, top, width, 34 * k), speaker, 22 * k, Fade(Warm, .9f), true, TextAnchor.UpperCenter);
+            Label(new Rect((Width - width) / 2, top + (speaker != "" ? 38 * k : 0), width, height + 4), line, 30 * k, Paper, false, TextAnchor.UpperCenter);
             Pop(); Pop();
         }
 
@@ -323,6 +354,7 @@ namespace BaGio12.Gameplay
             {
                 var go = new GameObject("Hud sound") { hideFlags = HideFlags.HideAndDontSave };
                 sound = go.AddComponent<AudioSource>(); sound.playOnAwake = false; sound.spatialBlend = 0; sound.ignoreListenerPause = true;
+                AudioChannels.Bind(sound, AudioChannel.Interface);
             }
             sound.PlayOneShot(clip, volume);
         }
@@ -334,7 +366,7 @@ namespace BaGio12.Gameplay
             float width = TextWidth(label, 22) + 60;
             var area = new Rect(x - 12, y - 6, width + 24, 46);
             bool over = MouseIn(area, out bool clicked);
-            string id = key + label;
+            var id = (key, label);
             hover.TryGetValue(id, out float h);
             if (Event.current.type == EventType.Repaint)
             {
@@ -354,7 +386,7 @@ namespace BaGio12.Gameplay
         }
 
         // Every keyboard, not Keyboard.current: PhysicalKeyboardHook pins a virtual keyboard as current (#175).
-        static bool AnyKeyPressed(params Key[] keys)
+        public static bool AnyKeyPressed(params Key[] keys)
         {
             foreach (var device in InputSystem.devices)
                 if (device is Keyboard board)
@@ -362,7 +394,17 @@ namespace BaGio12.Gameplay
             return false;
         }
 
-        public static int Choices(HudChoices list, float x, float y, IList<string> labels, IList<bool> enabled = null, float size = 32, float rowHeight = 70, float width = 900, bool explicitChoice = false)
+        internal static int Pick(HudChoices list, float x, float y, List<(string label, System.Action run, bool enabled)> items,
+            float size, float row, float width, bool explicitChoice = false)
+        {
+            choiceLabels.Clear(); choiceEnabled.Clear();
+            foreach (var item in items) { choiceLabels.Add(item.label); choiceEnabled.Add(item.enabled); }
+            int index = Choices(list, x, y, choiceLabels, choiceEnabled, size, row, width, explicitChoice);
+            if (index >= 0) items[index].run();
+            return index;
+        }
+
+                public static int Choices(HudChoices list, float x, float y, IList<string> labels, IList<bool> enabled = null, float size = 32, float rowHeight = 70, float width = 900, bool explicitChoice = false, bool wrap = false)
         {
             int count = labels.Count;
             if (count == 0) return -1;
@@ -387,13 +429,13 @@ namespace BaGio12.Gameplay
                 list.handledFrame = Time.frameCount;
                 if (!layerLocked && canChoose)
                 {
-                    int step = AnyKeyPressed(Key.W, Key.UpArrow) ? -1 : AnyKeyPressed(Key.S, Key.DownArrow) ? 1 : 0;
+                    int step = AnyKeyPressed(choiceUp) ? -1 : AnyKeyPressed(choiceDown) ? 1 : 0;
                     if (step != 0)
                     {
                         int start = list.selected < 0 && step < 0 ? 0 : list.selected;
                         for (int n = 1; n <= count; n++) { int i = (start + step * n + count * 4) % count; if (Usable(i)) { list.selected = i; Tick(); break; } }
                     }
-                    if (explicitChoice ? AnyKeyPressed(Key.Enter, Key.NumpadEnter) : AnyKeyPressed(Key.Enter, Key.NumpadEnter, Key.Space))
+                    if (AnyKeyPressed(explicitChoice ? choiceConfirm : choiceConfirmWithSpace))
                         activated = list.selected;
                 }
                 for (int i = 0; i < count; i++) list.glow[i] = Mathf.MoveTowards(list.glow[i], i == list.selected ? 1 : 0, Time.unscaledDeltaTime * 6);
@@ -408,7 +450,7 @@ namespace BaGio12.Gameplay
                 Push(shown, -10 * (1 - shown));
                 Glow(new Rect(x - 40, row.y - rowHeight * .2f, width * .85f, rowHeight * 1.4f), g + flash * .6f);
                 float alpha = Usable(i) ? .5f + g * .5f : .2f;
-                Label(new Rect(x + 20 + g * 12, row.y, width - 40, row.height), labels[i], size, Fade(Color.Lerp(Paper, Warm, flash), alpha), false, TextAnchor.MiddleLeft, false);
+                Label(new Rect(x + 20 + g * 12, row.y, width - (wrap ? 56 : 40), row.height), labels[i], size, Fade(Color.Lerp(Paper, Warm, flash), alpha), false, TextAnchor.MiddleLeft, wrap);
                 Pop();
             }
             if (activated >= 0 && !Usable(activated)) { Play(MenuSounds.Deny, .6f); activated = -1; }

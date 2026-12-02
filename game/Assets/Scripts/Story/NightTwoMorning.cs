@@ -11,17 +11,20 @@ namespace BaGio12.Story
         public NightOneDirector story;
         public NightTwoMorningState State => story.InNightTwo ? story.State.nightTwo : null;
         public bool Transitioning { get; private set; }
-        public static Vector3 Room => ScenePoint("CHECKPOINT_N1_Room7", new Vector3(-3.8f,10.28f,-44));
+        const string RoomMarker = "CHECKPOINT_N1_Room7", LienMarker = "OBSERVER_Lien_Gate";
+        static readonly Vector3 RoomFallback = new Vector3(-3.8f,10.28f,-44), LienFallback = new Vector3(-1.8f,0,-42);
+        public static Vector3 Room => ScenePoint(RoomMarker, RoomFallback);
         public static Vector3 Parking => ScenePoint("PARK_N1_PlayerBike", new Vector3(-3.15f,0,-52.15f));
         public static Vector3 Store => ScenePoint("PARK_N2_HomewareShop", new Vector3(-154,.08f,14));
         public static Vector3 BuyPoint => ScenePoint("BUY_N2_ShelfAndLamp", new Vector3(-152.8f,0,18.6f));
-        public static Vector3 Lien =>ScenePoint("OBSERVER_Lien_Gate", new Vector3(-1.8f,0,-42));
+        public static Vector3 Lien => ScenePoint(LienMarker, LienFallback);
         public static Vector3 Breakfast => ScenePoint("NPC_N2_BanhMiSeller", new Vector3(-2.3f,0,1.4f));
         public static Vector3 Gate => new Vector3(0,.08f,-41.6f);
         string page = "";
         bool wasActive;
         float fatiguePulse;
         float bikeFade = -1;
+        Transform gateRoomPoint, gateLienPoint;
 
         public bool Begin()
         {
@@ -43,7 +46,11 @@ namespace BaGio12.Story
             Checkpoint(); RestoreControl(); return true;
         }
 
-        void Start() => SyncWorld();
+        void Start()
+        {
+            SyncWorld();
+            story.player.PhoneChanged += ResetNganHome;
+        }
 
         public void SyncWorld()
         {
@@ -73,6 +80,7 @@ namespace BaGio12.Story
 
         public void RestoreControl()
         {
+            nganHome = true;
             StopAllCoroutines(); Transitioning = false; bikeFade = -1; page = "";
             if (story.InNightThree ? Third.riding : State.riding) ArriveByBike();
             if (story.InNightThree) { RestoreThreeControl(); return; }
@@ -220,7 +228,8 @@ namespace BaGio12.Story
         public bool LienCanSee(Vector3 eye)
         {
             if (State.stage != MorningStage.Gate || State.gateElapsed < 8) return false;
-            Vector3 origin = Lien + Vector3.up * 1.5f;
+            Vector3 lien = world == null ? Lien : gateLienPoint != null ? gateLienPoint.position : LienFallback;
+            Vector3 origin = lien + Vector3.up * 1.5f;
             Vector3 delta = eye - origin;
             if (delta.magnitude > 8 || Vector3.Angle(Vector3.back, delta) > 45) return false;
             return !Physics.Raycast(origin, delta.normalized, delta.magnitude, PlayerGeometry.WorldMask, QueryTriggerInteraction.Ignore);
@@ -228,7 +237,12 @@ namespace BaGio12.Story
         public bool PassGate()
         {
             // Room fallback: a player who walks around the gate point still reaches the assembly step.
-            if (State.stage != MorningStage.Gate || !(Nearby(Gate) || Nearby(Room, 4))) return false;
+            if (State.stage != MorningStage.Gate) return false;
+            if (!Nearby(Gate))
+            {
+                Vector3 room = world == null ? Room : gateRoomPoint != null ? gateRoomPoint.position : RoomFallback;
+                if (!Nearby(room, 4)) return false;
+            }
             State.lienSawMorning |= LienCanSee(story.player.eyes.transform.position);
             State.stage = MorningStage.Assembly;
             story.Say(State.lienSawMorning ? "Cô Liên: Căn cước nghen con, phường người ta xuống kiểm đó. Thôi lên đi." : "Bạn lách qua lúc cô Liên đang cúi lặt rau.", 8);

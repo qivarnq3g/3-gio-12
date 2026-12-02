@@ -18,6 +18,7 @@ namespace BaGio12.Gameplay
             clips = Resources.LoadAll<AudioClip>(clipFolder);
             source = gameObject.AddComponent<AudioSource>();
             source.playOnAwake = false; source.spatialBlend = 0; source.priority = 64;
+            AudioChannels.Bind(source, AudioChannel.Effects);
             motion = GetComponent<PlayerCameraMotion>();
         }
 

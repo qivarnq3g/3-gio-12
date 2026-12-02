@@ -32,6 +32,7 @@ public static class AntialiasingSettingRegression
             }
             new GameSettings { antialiasing = 9 }.Apply(player);
             Check((int)data.antialiasing == GameSettings.AntialiasingNames.Length - 1, "out-of-range choice not clamped");
+            CheckDisplaySettings();
             var windows = GameSettings.QualityOrder(QualitySettings.GetActiveQualityLevelsForPlatform("Standalone"));
             Check(windows.Length == 2 && GameSettings.QualityLabel(windows[0]) == "Thấp" && GameSettings.QualityLabel(windows[1]) == "Cao", "Windows quality levels are not Thấp then Cao");
             var low = QualitySettings.GetRenderPipelineAssetAt(windows[0]) as UniversalRenderPipelineAsset;
@@ -50,6 +51,26 @@ public static class AntialiasingSettingRegression
         catch (Exception error) { Debug.LogException(error); code = 1; }
         finally { QualitySettings.SetQualityLevel(original, true); }
         EditorApplication.Exit(code);
+    }
+
+    static void CheckDisplaySettings()
+    {
+        var legacy = new GameSettings();
+        JsonUtility.FromJsonOverwrite("{\"antialiasing\":1}", legacy);
+        Check(legacy.displayMode == FullScreenMode.FullScreenWindow && legacy.displayWidth == 0 && legacy.displayHeight == 0
+            && legacy.vSync && legacy.frameRateLimit == 60 && !legacy.showFrameRate, "legacy settings lost display defaults");
+
+        var saved = new GameSettings
+        {
+            displayMode = FullScreenMode.Windowed, displayWidth = 1280, displayHeight = 720,
+            vSync = false, frameRateLimit = 144, showFrameRate = true,
+        };
+        var restored = new GameSettings();
+        JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(saved), restored);
+        Check(restored.displayMode == saved.displayMode && restored.displayWidth == saved.displayWidth
+            && restored.displayHeight == saved.displayHeight && restored.vSync == saved.vSync
+            && restored.frameRateLimit == saved.frameRateLimit && restored.showFrameRate == saved.showFrameRate,
+            "saved display settings did not round trip");
     }
 
     static void Check(bool pass, string message)

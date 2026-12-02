@@ -21,7 +21,7 @@ namespace BaGio12.Gameplay
 
         FirstPersonPlayer player;
         CharacterController body;
-        float phase, weight, roll, eye, dip, dipVelocity, baseFov, fov, airSpeed;
+        float phase, weight, roll, eye, dip, dipVelocity, baseFov, fov, airSpeed, bob;
         bool wasGrounded = true;
 
         public const float SpringStep = 1f / 60;
@@ -41,6 +41,7 @@ namespace BaGio12.Gameplay
             player = GetComponent<FirstPersonPlayer>();
             body = GetComponent<CharacterController>();
             eye = PlayerGeometry.StandingEye;
+            bob = walkBob;
         }
 
         void Start()
@@ -66,6 +67,7 @@ namespace BaGio12.Gameplay
             weight = Mathf.MoveTowards(weight, moving ? 1 : 0, dt * (moving ? 4 : 2.5f));
             float stride = player.IsCrouched ? crouchStride : player.IsRunning ? runStride : walkStride;
             float amplitude = player.IsCrouched ? crouchBob : player.IsRunning ? runBob : walkBob;
+            bob = Mathf.Lerp(bob, amplitude, dt * 6);
             if (moving)
             {
                 float before = phase;
@@ -75,8 +77,8 @@ namespace BaGio12.Gameplay
             }
             else phase = Mathf.Lerp(phase, Mathf.Round(phase / Mathf.PI) * Mathf.PI, dt * 3);
 
-            float vertical = -Mathf.Abs(Mathf.Sin(phase)) * amplitude * weight * intensity;
-            float lateral = Mathf.Cos(phase) * amplitude * sway * weight * intensity;
+            float vertical = -Mathf.Abs(Mathf.Sin(phase)) * bob * weight * intensity;
+            float lateral = Mathf.Cos(phase) * bob * sway * weight * intensity;
             float targetRoll = (-local.x / Mathf.Max(player.runSpeed, .1f) * strafeRoll + Mathf.Cos(phase) * stepRoll * weight) * intensity;
             roll = Mathf.Lerp(roll, targetRoll, dt * 8);
 

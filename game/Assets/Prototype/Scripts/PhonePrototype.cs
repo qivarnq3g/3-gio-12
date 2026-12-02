@@ -12,8 +12,10 @@ namespace BaGio12.Prototype
     // Interactive in-game phone system: lock screen, home screen, Tic (chat),
     // Nimbo (photos), Ghi am (voice memos), Mosa (ARG/offline).
     // Synchronized with FirstPersonPlayer and NightOneDirector during gameplay.
+    [DefaultExecutionOrder(200)]
     public class PhonePrototype : MonoBehaviour
     {
+        const float ProjectedPhoneHeight = 1720;
         public static PhonePrototype Instance { get; private set; }
 
         public static event Action<bool> OnPhoneVisibilityChanged;
@@ -39,12 +41,12 @@ namespace BaGio12.Prototype
 
         PrototypeData data;
         Font uiFont, lightFont, boldFont;
-        VisualElement rootContainer, phoneContainer, phone, screenHost;
+        VisualElement rootContainer, phoneOverlay, phoneContainer, powerKey, phone, screenHost;
         VisualElement statusBarElement, homeIndicatorElement, powerBarElement;
         Label powerLabel;
         VisualElement toastElement;
         Coroutine toastCoroutine;
-        bool isPoweredOff;
+        bool isPoweredOff, projectedPhone;
         readonly List<string> pendingBatches = new List<string>();
 
         public bool IsPoweredOff => isPoweredOff;
@@ -133,6 +135,60 @@ namespace BaGio12.Prototype
         {
             UnityEngine.SceneManagement.SceneManager.sceneLoaded -= OnSceneLoaded;
             if (boundPlayer != null) boundPlayer.PhoneChanged -= OnPlayerPhoneChanged;
+        }
+
+        void LateUpdate()
+        {
+            if (!IsOpen || phoneOverlay?.panel == null) return;
+            bool projected = boundPlayer != null && boundPlayer.ActivePhone == 1 && HeldPhoneView.Available;
+            if (projected != projectedPhone) SetProjectedPhone(projected);
+            if (!projected) return;
+
+            phoneContainer.style.visibility = HeldPhoneView.Ready ? Visibility.Visible : Visibility.Hidden;
+            if (!HeldPhoneView.Ready) return;
+            var screen = HeldPhoneView.ScreenRect;
+            var panel = phoneOverlay.panel;
+            var min = RuntimePanelUtils.ScreenToPanel(panel, screen.min);
+            var max = RuntimePanelUtils.ScreenToPanel(panel, screen.max);
+            var origin = phoneOverlay.WorldToLocal(min);
+            var size = max - min;
+            float scale = size.y / ProjectedPhoneHeight;
+            if (scale <= 0) return;
+            phoneContainer.style.left = origin.x;
+            phoneContainer.style.top = origin.y;
+            phoneContainer.style.width = size.x;
+            phoneContainer.style.height = size.y;
+            phone.style.width = size.x / scale;
+            phone.style.height = ProjectedPhoneHeight;
+            phone.style.scale = new Scale(Vector2.one * scale);
+        }
+
+        void SetProjectedPhone(bool projected)
+        {
+            projectedPhone = projected;
+            phoneOverlay.style.backgroundColor = projected ? Color.clear : new Color(0, 0, 0, .65f);
+            phoneContainer.style.backgroundColor = projected ? Color.clear : new Color(.02f, .02f, .025f);
+            phoneContainer.style.position = projected ? Position.Absolute : Position.Relative;
+            float border = projected ? 0 : 3;
+            phoneContainer.style.borderTopWidth = phoneContainer.style.borderBottomWidth = phoneContainer.style.borderLeftWidth = phoneContainer.style.borderRightWidth = border;
+            Pad(phoneContainer, projected ? 0 : 16);
+            powerKey.style.display = projected ? DisplayStyle.None : DisplayStyle.Flex;
+            if (projected) return;
+
+            phoneContainer.style.visibility = Visibility.Visible;
+            phoneContainer.style.left = phoneContainer.style.top = phoneContainer.style.width = phoneContainer.style.height = StyleKeyword.Null;
+            phone.style.scale = new Scale(Vector2.one);
+            SizeFallbackPhone();
+        }
+
+        void SizeFallbackPhone()
+        {
+            float h = phoneOverlay.resolvedStyle.height * .94f;
+            float w = phoneOverlay.resolvedStyle.width * .94f;
+            float height = Mathf.Min(h, w * 19.5f / 9f) - 38;
+            if (height <= 0 || float.IsNaN(height)) return;
+            phone.style.height = height;
+            phone.style.width = height * 9f / 19.5f;
         }
 
         void OnSceneLoaded(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
@@ -649,9 +705,9 @@ namespace BaGio12.Prototype
         public void SetPhoneOpen(bool open)
         {
             IsOpen = open;
-            if (phoneContainer != null)
+            if (phoneOverlay != null)
             {
-                phoneContainer.style.display = open ? DisplayStyle.Flex : DisplayStyle.None;
+                phoneOverlay.style.display = open ? DisplayStyle.Flex : DisplayStyle.None;
             }
             if (hudPill != null)
             {
@@ -743,22 +799,23 @@ namespace BaGio12.Prototype
 
         void BuildPhone(VisualElement root)
         {
-            phoneContainer = new VisualElement();
-            phoneContainer.name = "phone-container";
-            phoneContainer.style.flexGrow = 1;
-            phoneContainer.style.width = Length.Percent(100);
-            phoneContainer.style.height = Length.Percent(100);
-            phoneContainer.style.alignItems = Align.Center;
-            phoneContainer.style.justifyContent = Justify.Center;
-            phoneContainer.style.backgroundColor = new Color(0, 0, 0, 0.65f);
+            phoneOverlay = new VisualElement();
+            phoneOverlay.name = "phone-overlay";
+            phoneOverlay.style.flexGrow = 1;
+            phoneOverlay.style.width = Length.Percent(100);
+            phoneOverlay.style.height = Length.Percent(100);
+            phoneOverlay.style.alignItems = Align.Center;
+            phoneOverlay.style.justifyContent = Justify.Center;
+            phoneOverlay.style.backgroundColor = new Color(0, 0, 0, 0.65f);
 
             // Bezel
-            var bezel = new VisualElement();
-            bezel.style.backgroundColor = new Color(0.02f, 0.02f, 0.025f);
-            Radius(bezel, 92);
-            Pad(bezel, 16);
-            bezel.style.borderTopWidth = bezel.style.borderBottomWidth = bezel.style.borderLeftWidth = bezel.style.borderRightWidth = 3;
-            bezel.style.borderTopColor = bezel.style.borderBottomColor = bezel.style.borderLeftColor = bezel.style.borderRightColor = new Color(1, 1, 1, 0.08f);
+            phoneContainer = new VisualElement();
+            phoneContainer.name = "phone-container";
+            phoneContainer.style.backgroundColor = new Color(0.02f, 0.02f, 0.025f);
+            Radius(phoneContainer, 92);
+            Pad(phoneContainer, 16);
+            phoneContainer.style.borderTopWidth = phoneContainer.style.borderBottomWidth = phoneContainer.style.borderLeftWidth = phoneContainer.style.borderRightWidth = 3;
+            phoneContainer.style.borderTopColor = phoneContainer.style.borderBottomColor = phoneContainer.style.borderLeftColor = phoneContainer.style.borderRightColor = new Color(1, 1, 1, 0.08f);
 
             // Close button top-right above bezel
             var topBar = Row();
@@ -777,7 +834,7 @@ namespace BaGio12.Prototype
             closeTxt.style.marginLeft = 8;
             topBar.Add(closeTxt);
             topBar.RegisterCallback<PointerUpEvent>(_ => CloseViaPlayerOrDirect());
-            phoneContainer.Add(topBar);
+            phoneOverlay.Add(topBar);
 
             // Power toggle button top-left above bezel
             powerBarElement = Row();
@@ -796,12 +853,12 @@ namespace BaGio12.Prototype
             powerLabel.style.marginLeft = 8;
             powerBarElement.Add(powerLabel);
             powerBarElement.RegisterCallback<PointerUpEvent>(_ => TogglePower());
-            phoneContainer.Add(powerBarElement);
+            phoneOverlay.Add(powerBarElement);
 
-            phoneContainer.Add(bezel);
+            phoneOverlay.Add(phoneContainer);
 
             // Hardware power key on the right edge of bezel
-            var powerKey = new VisualElement();
+            powerKey = new VisualElement();
             powerKey.name = "hardware-power-key";
             powerKey.style.position = Position.Absolute;
             powerKey.style.right = -12;
@@ -811,21 +868,20 @@ namespace BaGio12.Prototype
             powerKey.style.backgroundColor = new Color(0.25f, 0.25f, 0.28f);
             Radius(powerKey, 4);
             powerKey.RegisterCallback<PointerUpEvent>(_ => TogglePower());
-            bezel.Add(powerKey);
+            phoneContainer.Add(powerKey);
 
             phone = new VisualElement();
+            phone.name = "phone-display";
             phone.style.backgroundColor = Surface;
             phone.style.overflow = Overflow.Hidden;
+            phone.style.flexShrink = 0;
+            phone.style.transformOrigin = new TransformOrigin(0, 0, 0);
             Radius(phone, 78);
-            bezel.Add(phone);
+            phoneContainer.Add(phone);
 
-            phoneContainer.RegisterCallback<GeometryChangedEvent>(_ =>
+            phoneOverlay.RegisterCallback<GeometryChangedEvent>(_ =>
             {
-                float h = phoneContainer.resolvedStyle.height * 0.94f;
-                float w = phoneContainer.resolvedStyle.width * 0.94f;
-                float ph = Mathf.Min(h, w * 19.5f / 9f) - 38;
-                phone.style.height = ph;
-                phone.style.width = ph * 9f / 19.5f;
+                if (!projectedPhone) SizeFallbackPhone();
             });
 
             screenHost = new VisualElement();
@@ -837,7 +893,7 @@ namespace BaGio12.Prototype
             homeIndicatorElement = HomeIndicator();
             phone.Add(homeIndicatorElement);
 
-            root.Add(phoneContainer);
+            root.Add(phoneOverlay);
         }
 
         // ---------- Chrome ----------

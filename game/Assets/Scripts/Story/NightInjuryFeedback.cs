@@ -14,7 +14,7 @@ namespace BaGio12.Story
         void Awake()
         {
             previousPosition=transform.position;previousPose=director.player.PoseRevision;breath=gameObject.AddComponent<AudioSource>();
-            breath.loop=true;breath.volume=.18f;
+            breath.loop=true;BaGio12.Gameplay.AudioChannels.Bind(breath,BaGio12.Gameplay.AudioChannel.Effects,.18f);
             var samples=new float[22050];var random=new System.Random(12);
             float filtered=0;
             for(int i=0;i<samples.Length;i++)

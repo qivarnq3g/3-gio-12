@@ -20,6 +20,7 @@ namespace BaGio12.Stealth
         public ObserverMode Mode { get; private set; }
         public bool ActiveThreat => Mode == ObserverMode.Suspicious || Mode == ObserverMode.Chasing || Mode == ObserverMode.Searching;
         NavMeshAgent agent;
+        ObserverAnimator motion;
         Renderer[] visuals;
         Light torch;
         Vector3 home, lastSeen;
@@ -42,6 +43,7 @@ namespace BaGio12.Stealth
         {
             visuals=GetComponentsInChildren<Renderer>();
             agent = GetComponent<NavMeshAgent>(); home = transform.position; homeRotation = transform.rotation;
+            motion = GetComponent<ObserverAnimator>();
             originalInterval=interval; originalDuration=watchDuration; originalDelay=startDelay;
             nextRandom=startDelay+UnityEngine.Random.Range(8f,15f);
             if(startsDormant)Mode=ObserverMode.Inactive;
@@ -210,6 +212,7 @@ namespace BaGio12.Stealth
             if (agent != null && agent.isOnNavMesh) { agent.Warp(home); agent.ResetPath(); }
             else transform.position = home;
             transform.rotation = homeRotation;
+            if (motion != null) motion.ResetMotion();
         }
         public void ResetObserver(bool inactive)
         {
