@@ -38,6 +38,28 @@ public static class NightTwoMorningRegression
     }
     static GameObject Find(string name) => UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include,FindObjectsSortMode.None).First(t=>t.name==name).gameObject;
     static void Check(bool value,string text) { if(!value) throw new Exception("NIGHT_TWO: "+text); }
+    static void CheckFurnitureTargets(int nextTier = 0, bool testLamp = false)
+    {
+        var shelf = Find("Ráp kệ").GetComponent<MorningInteraction>();
+        var lamp = Find("Đèn kẹp bàn").GetComponent<MorningInteraction>();
+        Check(shelf.Prompt == (nextTier > 0 ? "Ráp tầng kệ " + nextTier : ""), "wrong shelf prompt");
+        Check(lamp.Prompt == (testLamp ? "Kẹp đèn và bật thử" : ""), "wrong lamp prompt");
+        Physics.SyncTransforms();
+        foreach (var target in new[] { shelf, lamp })
+        {
+            var box = target.GetComponent<BoxCollider>();
+            var solids = Physics.OverlapBox(box.transform.TransformPoint(box.center), box.size * .5f,
+                box.transform.rotation, ~0, QueryTriggerInteraction.Ignore);
+            Check(solids.Contains(box) == (target.Prompt != ""), "unexpected solid interaction volume: " + target.name);
+        }
+    }
+    static void PressFurniture(string action, Vector3 aim)
+    {
+        var near = aim + Vector3.left * 1.2f;
+        near.y = NightTwoMorning.Room.y;
+        story.player.Teleport(near);
+        NightTwoSceneFixtures.PressAt(story.player, aim, action);
+    }
     static void StartMorning(bool slept)
     {
         Check(persistence.StartNewGame(),"new game failed");
@@ -54,6 +76,16 @@ public static class NightTwoMorningRegression
         morning.SendMessage("RefreshWorld");
         Check(!Find("Night2_Shelf").activeSelf && !Find("Night2_ClampLamp").activeSelf && Find("Night2_BreadCart").activeInHierarchy,"premature shelf/lamp or hidden breakfast");
         Check(morning.StopAlarm(),"wake");
+        CheckFurnitureTargets();
+        var shelfBox = Find("Ráp kệ").GetComponent<BoxCollider>();
+        var body = story.player.GetComponent<CharacterController>();
+        // Cross the front edge of the future rack without stepping into the wall behind it.
+        var edge = shelfBox.transform.position - Vector3.right * (shelfBox.size.x * .5f + body.radius * .5f);
+        edge.y = NightTwoMorning.Room.y;
+        story.player.Teleport(edge - Vector3.forward * .65f);
+        Physics.SyncTransforms();
+        body.Move(Vector3.forward * 1.3f);
+        Check(story.player.transform.position.z > edge.z + .55f, "hidden shelf blocks walking before purchase");
         story.player.Teleport(NightTwoMorning.Room); Check(!morning.EatBreakfast(),"remote breakfast accepted");
         story.player.Teleport(NightTwoMorning.Breakfast); Check(morning.EatBreakfast(),"breakfast");
         Check(!morning.Mount(),"remote bike mount accepted");
@@ -151,6 +183,7 @@ public static class NightTwoMorningRegression
                     Check(persistence.ContinueSaved(),"fresh process cannot continue");
                     Check(story.InNightTwo && morning.State.stage==MorningStage.Assembly && morning.State.assemblySteps==2
                         && morning.State.roomReply=="given" && morning.State.lienSawMorning && morning.State.odometer==12414,"cross-process data lost");
+                    CheckFurnitureTargets(3);
                     Check(!morning.Assemble(0) && morning.Assemble(2) && morning.Assemble(3),"continue assembly");
                     morning.SendMessage("RefreshWorld");
                     Check(Find("Night2_ClampLamp").activeInHierarchy && Find("Tier_4").activeInHierarchy,"completed shelf/lamp visual state");
@@ -170,8 +203,22 @@ public static class NightTwoMorningRegression
                     Check(morning.Rest() && story.CaptureSave()==null,"transition emitted half-built save");step=1;return;
                 }
                 StartMorning(false); Check(!morning.ReplyRoom(true),"D6 shown on staying-up branch");PassGate(false);
-                for(int i=0;i<4;i++)Check(morning.Assemble(i),"assembly branch");
-                Check(morning.TestLamp(),"stay-up branch lamp");
+                for(int i=0;i<4;i++)
+                {
+                    CheckFurnitureTargets(i + 1);
+                    var shelf = Find("Night2_Shelf").transform;
+                    var aim = i == 0 ? shelf.position + Vector3.up * .12f
+                        : shelf.GetComponentInChildren<Renderer>().bounds.center;
+                    PressFurniture("shelf", aim);
+                    Check(morning.State.assemblySteps == i + 1, "tier input");
+                }
+                CheckFurnitureTargets(testLamp: true);
+                PressFurniture("lamp", Find("Night2_ClampLamp_Bulb").GetComponent<Renderer>().bounds.center);
+                Check(morning.State.lampTested && morning.State.stage == MorningStage.Rest, "lamp input");
+                CheckFurnitureTargets();
+                Check(persistence.Flush() && persistence.ContinueSaved() && morning.State.stage == MorningStage.Rest
+                    && Find("Night2_ClampLamp").GetComponentInChildren<Light>().enabled, "rest reload");
+                CheckFurnitureTargets();
                 morning.State.restSeconds=60;morning.SendMessage("Update");
                 Check(morning.Transitioning,"forced nap did not start");step=2;return;
             }

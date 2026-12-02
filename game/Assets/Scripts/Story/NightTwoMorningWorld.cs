@@ -9,6 +9,7 @@ namespace BaGio12.Story
         GameObject world;
         Color originalSky;
         Transform rack, clampLamp, breadCart, milkTea, eveningBikeSpot;
+        Transform shelfVolume, lampVolume;
         MeshFilter riceCounterMesh;
         Vector3 bikeHome; Quaternion bikeHomeRotation;
         BoxCollider riceCounter;
@@ -125,8 +126,8 @@ namespace BaGio12.Story
             Bind("Mua kệ và đèn", SceneObject("HomewareShop_ShelfKit_Box") ?? SceneObject("BUY_N2_ShelfAndLamp"), "store");
             roomShelfKit = SceneObject("Night2_ShelfKit");
             Bind("Nằm nghỉ", story.bed, "bed");
-            Bind("Ráp kệ", rack, "shelf", -1);
-            Bind("Đèn kẹp bàn", clampLamp, "lamp");
+            shelfVolume = Bind("Ráp kệ", rack, "shelf", -1);
+            lampVolume = Bind("Đèn kẹp bàn", clampLamp, "lamp");
             if (clampLamp != null)
             {
                 deskLamp = clampLamp.GetComponentInChildren<Light>(true);
@@ -159,6 +160,8 @@ namespace BaGio12.Story
         void RefreshWorld()
         {
             if (world == null || State == null) return;
+            if (shelfVolume != null) shelfVolume.gameObject.SetActive(State.stage == MorningStage.Assembly);
+            if (lampVolume != null) lampVolume.gameObject.SetActive(State.stage == MorningStage.Lamp);
             if (propsRoot != null) propsRoot.gameObject.SetActive(true);
             if (breadCart != null) breadCart.gameObject.SetActive(true);
             if (rack != null)
@@ -239,8 +242,9 @@ namespace BaGio12.Story
             {
                 case "breakfast": return "Ăn bánh mì";
                 case "store": return State.stage == MorningStage.Store ? "Bạn mua kệ và đèn kẹp bàn tại cửa hàng." : "";
-                case "shelf": return "Ráp tầng kệ " + (index<0 ? Mathf.Min(4,State.assemblySteps+1) : index+1);
-                case "lamp": return "Kẹp đèn và bật thử";
+                case "shelf": return State.stage == MorningStage.Assembly && (index < 0 || index == State.assemblySteps)
+                    ? "Ráp tầng kệ " + (State.assemblySteps + 1) : "";
+                case "lamp": return State.stage == MorningStage.Lamp ? "Kẹp đèn và bật thử" : "";
                 default: return "Nằm nghỉ một chút";
             }
         }
