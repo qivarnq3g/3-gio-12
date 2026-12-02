@@ -30,6 +30,8 @@ namespace BaGio12.Story
         public bool AlarmAudible => sound != null && sound.isPlaying;
         public string Objective { get; private set; }
         public float LockScreenUntil { get; private set; }
+        public bool ShowLockScreen => Time.time < LockScreenUntil && State.stage == NightStage.Prologue && State.phonePlaced && !InNightTwo && !Busy
+            && BlackTitle == "" && Modal == "" && player != null && !player.IsPaused && player.ActivePhone == 0;
         public bool OdometerShown { get; private set; }
         public const int OilChangeKm = 13000;
         public static string Km(int km) => (km / 1000) + "." + (km % 1000).ToString("000");

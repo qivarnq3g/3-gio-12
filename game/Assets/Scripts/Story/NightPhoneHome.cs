@@ -39,7 +39,7 @@ namespace BaGio12.Story
             {
                 if (Event.current.type == EventType.Repaint && (HudKit.AnyKeyPressed(Key.Home) || current != "calculator" && HudKit.AnyKeyPressed(Key.Backspace)))
                 { ShowNganHome(); return true; }
-                var back = new Rect(PhoneScreen.x + PhonePad, 186, PhoneScreen.width - 2 * PhonePad, 44);
+                var back = new Rect(PhoneScreen.x + PhonePad, PhoneHeaderTop + 116, PhoneScreen.width - 2 * PhonePad, 44);
                 HudKit.Label(back, "‹  Màn hình chính", 22, PhoneInk);
                 if (TabClicked(back) || TabClicked(new Rect(PhoneScreen.center.x - 90, PhoneScreen.yMax - 36, 180, 36)))
                 { ShowNganHome(); HudKit.Tick(); return true; }
@@ -62,10 +62,11 @@ namespace BaGio12.Story
             HudKit.RoundedImage(PhoneScreen, wallpaper, new Color(.72f, .72f, .72f), 48);
             HudKit.Round(PhoneScreen, new Color(0, 0, 0, .35f), 48);
             float left = PhoneScreen.x + PhonePad, width = PhoneScreen.width - 2 * PhonePad;
-            HudKit.Label(new Rect(left, 76, width, 30), "Máy Ngân", 20, PhoneInk);
-            if (story.InNightThree) HudKit.Label(new Rect(left, 76, width, 30), "Pin " + Third.battery + "%", 18, PhoneInk, false, TextAnchor.UpperRight);
-            HudKit.Label(new Rect(left, 162, width, 100), story.State.clock, 76, PhoneInk);
-            HudKit.Label(new Rect(left, 262, width, 38), story.InNightThree ? "Thứ Năm, 26 tháng 11" : "Thứ Tư, 25 tháng 11", 22, PhoneInk);
+            float top = PhoneScreen.y;
+            HudKit.Label(new Rect(left, top + 26, width, 30), "Máy Ngân", 20, PhoneInk);
+            if (story.InNightThree) HudKit.Label(new Rect(left, top + 26, width, 30), "Pin " + Third.battery + "%", 18, PhoneInk, false, TextAnchor.UpperRight);
+            HudKit.Label(new Rect(left, top + 112, width, 100), story.State.clock, 76, PhoneInk);
+            HudKit.Label(new Rect(left, top + 212, width, 38), story.InNightThree ? "Thứ Năm, 26 tháng 11" : "Thứ Tư, 25 tháng 11", 22, PhoneInk);
 
             homeSelection = Mathf.Clamp(homeSelection, 0, tabs.Length - 1);
             bool activate = false;
@@ -83,7 +84,7 @@ namespace BaGio12.Story
             float cell = width / 4;
             for (int i = 0; i < tabs.Length; i++)
             {
-                var rect = new Rect(left + i % 4 * cell, 360 + i / 4 * 142, cell, 132);
+                var rect = new Rect(left + i % 4 * cell, top + 310 + i / 4 * 142, cell, 132);
                 if (i == homeSelection) HudKit.Round(rect, new Color(1, 1, 1, .18f), 16);
                 var icon = new Rect(rect.center.x - 34, rect.y + 8, 68, 68);
                 DrawNganIcon(icon, tabs[i]);
