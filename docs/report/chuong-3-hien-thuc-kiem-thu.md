@@ -188,12 +188,14 @@ Nhóm viết 33 test case cho 14 yêu cầu chức năng, lưu ở `docs/test-ca
 
 ### Kết quả kiểm thử tự động
 
-Bảng 3.5 ghi các lần chạy có kết quả lưu lại trên GitHub, gồm bình luận trong các pull request và kết quả GitHub Actions. Các bài trong Unity chạy bằng Unity 6000.3.26f1 trên Windows, do Thắng chạy.
+Bảng 3.5 ghi các lần chạy có kết quả lưu lại trên GitHub, gồm bình luận trong các pull request và kết quả GitHub Actions. Các bài trong Unity chạy bằng Unity 6000.3.26f1 trên Windows, do Thắng chạy. Ngày 02/12, Phúc chạy lại bộ kiểm thử máy chủ và trang quản trị trên macOS ở commit `523d7a1`; từ commit này tới commit dựng bản nộp, mã của hai phần này không đổi.
 
 | Bài kiểm | Test case | Ngày, phiên bản | Kết quả |
 |---|---|---|---|
 | Máy chủ: `dotnet test`, 89 lượt kiểm đạt | TC-17, 21, 23, 25, 27, 29, 32 | 25/11, `3157b0f` (GitHub Actions) | Đạt |
 | Trang quản trị: `npm test` | TC-21 | 26/11, `e382152` (GitHub Actions) | Đạt |
+| Máy chủ: `dotnet test`, 89 lượt kiểm đạt, không bỏ qua lượt nào | TC-17, 21, 23, 25, 27, 29, 32 | 02/12, `523d7a1` (macOS) | Đạt |
+| Trang quản trị: `npm test`, 25 lượt kiểm đạt; `npm run build` | TC-21 | 02/12, `523d7a1` (macOS) | Đạt |
 | `NightOneSmoke.Run` | TC-05 | 01/12, `c9447e8` | Đạt |
 | `NightOneReviewRegression.Run` | Đêm 1 | 01/12, `c9447e8` | Đạt |
 | `NightTwoMorningRegression.Write`, `.Read` | Đêm 2 | 01/12, `c9447e8` | Đạt |
@@ -215,14 +217,18 @@ Các bài `NightOneWalkSmoke.Run`, `CameraMotionRegression.Run`, `VietnameseKeys
 
 Bản dựng nộp cuối kỳ dựng từ commit `1de9bed` ngày 01/12, phát hành ở `windows-nop-2026-12-01`. Sau khi tải ZIP về, nhóm đối chiếu mã SHA-256 thấy khớp, giải nén ra rồi mở game và vào được Đêm 1 trên một máy Windows. Trên bản dựng kiểm tổng `kiem-tong-2026-12-02`, game chạy 60 giây không phát sinh exception nào. Với chức năng gửi thống kê, bản dựng trỏ tới máy chủ triển khai gửi sự kiện `n1.parking` lên máy chủ và nhận HTTP 200, sau đó rút đồng ý và nhận HTTP 204 khi máy chủ xóa dữ liệu của hồ sơ thử. Đây mới là một phần của TC-16, chưa kiểm phần xem sự kiện trên trang quản trị.
 
-Các test case kiểm tay còn lại chưa chạy đủ theo các bước trong `docs/test-case.md`. Lượt chơi liền từ Đêm 1 tới hết Đêm 3 trên bản dựng kiểm tổng vẫn đang làm.
+Các test case kiểm tay còn lại chưa chạy đủ theo các bước trong `docs/test-case.md`. Nhóm đang dựng lại bản nộp để có thêm bản sửa lỗi kẹt sau khi xuống xe, rồi chơi liền từ Đêm 1 tới hết Đêm 3 trên bản đó.
+
+Ngoài Windows, nhóm có thêm hai bản dựng chơi thử. Bản Linux dựng từ commit `8c5348a` được chạy trên một máy Arch Linux thật ngày 30/11: game vào được Đêm 1 ở hẻm 12, bảng số liệu F3 ghi 58 FPS, tường, cửa cuốn và xe máy hiện đúng vật liệu. Lỗi mô hình hiện thành khối màu hồng ở bản Linux đầu tháng 11 không còn xuất hiện sau bản sửa thiết lập đồ họa ngày 04/11; nhóm chưa xác nhận nguyên nhân gốc qua nhật ký của bản lỗi. Bản macOS dựng từ commit `53d25cc` là một bản chung cho cả máy Mac chip Intel và chip Apple. Ngày 01/12, bản này được tải lại từ trang phát hành, đối chiếu SHA-256 thấy khớp, rồi chạy trên một máy Mac chip M2 có 8 GB RAM: qua màn cảnh báo, vào menu, vào hẻm Đêm 1, đổi chất lượng đồ họa từ mức cao xuống mức thấp và thoát bình thường. Ở mức thấp với độ phân giải 1280x720, năm lần đo, mỗi lần 10 giây, cho trung vị 77,3 FPS.
 
 ### Lỗi tìm được và đã sửa
 
-Nhóm theo dõi lỗi bằng issue trên GitHub. Mỗi lỗi một issue, kèm tọa độ trên bảng F3 và ảnh chụp. Tính đến 01/12 có 43 issue lỗi, đã đóng 36. Bảy issue còn mở:
+Nhóm theo dõi lỗi bằng issue trên GitHub. Mỗi lỗi một issue, kèm tọa độ trên bảng F3 và ảnh chụp. Tính đến đêm 02/12 có 41 issue lỗi (gắn nhãn `loại: lỗi` hoặc có tiêu đề bắt đầu bằng `[Lỗi]`), đã đóng 36. Năm issue còn mở:
 
-- Ráp kệ ở Đêm 2, dây sạc trong phòng 7, màn hình chính của máy Ngân và quán cơm ở Đêm 2: đã có bản sửa trên nhánh chính hoặc trong pull request, đang chờ kiểm trên bản dựng.
-- Bộ gõ tiếng Việt làm kẹt phím di chuyển, FPS thấp trong cảnh tả thực và lỗi model trên Linux: chưa có kết quả kiểm lại.
+- Ráp kệ ở Đêm 2, dây sạc trong phòng 7 và quán cơm ở Đêm 2: bản sửa đã ở nhánh chính, đang chờ kiểm trên bản dựng nộp.
+- Bộ gõ tiếng Việt làm kẹt phím di chuyển và FPS thấp trong cảnh tả thực: chưa có kết quả kiểm lại.
+
+Khi đối chiếu commit của bản dựng nộp với các bản phát hành trước, nhóm phát hiện bản sửa lỗi người chơi bị kẹt sau khi xuống xe ở Đêm 2 và Đêm 3 chỉ nằm trên nhánh riêng dùng để dựng một bản tổng hợp, chưa qua pull request. Nhóm đưa phần mã và vật liệu của bản sửa vào nhánh chính bằng một pull request riêng, giữ nguyên cảnh của nhánh chính, trước khi dựng lại bản nộp.
 
 ### Chơi thử kín
 
@@ -230,7 +236,7 @@ Buổi chơi thử kín với người ngoài nhóm chưa tổ chức được, 
 
 ### Giới hạn
 
-Bản dựng nộp mới được mở thử trên một máy Windows. Chưa đo FPS trên máy cấu hình thấp, chưa kiểm luồng gửi bằng chứng câu đố từ game tới máy chủ thật (TC-18), và chưa thử với bộ gõ tiếng Việt đang bật (TC-03).
+Bản dựng nộp mới được mở thử trên một máy Windows. Chưa đo FPS trên máy cấu hình thấp, chưa kiểm luồng gửi bằng chứng câu đố từ game tới máy chủ thật (TC-18), và chưa thử với bộ gõ tiếng Việt đang bật (TC-03). Bản Linux chưa thử chế độ đồ họa dự phòng, còn bản macOS dựng từ một commit cũ hơn bản nộp và chưa thử trên máy Mac chip Intel.
 
 ## 6. Triển khai
 
