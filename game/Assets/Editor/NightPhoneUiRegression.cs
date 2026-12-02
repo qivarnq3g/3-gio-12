@@ -174,7 +174,8 @@ public static class NightPhoneUiRegression
                     Check(held != null, "scene has no held phone");
                     break;
                 case -3:
-                    Check(held.view.activeInHierarchy && !HeldPhoneView.Ready, "prologue carry pose");
+                    bool arms = story.player.GetComponentInChildren<FpsArmsAnimator>(true) != null;
+                    Check(held.view.activeInHierarchy != arms && !HeldPhoneView.Ready, "prologue carry pose");
                     story.player.SetCrouch(true);
                     story.PlacePhone();
                     Check(story.ShowLockScreen, "placement did not show the lock screen");

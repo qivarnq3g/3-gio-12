@@ -4,6 +4,8 @@ public class ModelImportRules : AssetPostprocessor
 {
     public const string ModelsRoot = "Assets/Art/Models/";
     public const string TexturesRoot = "Assets/Art/Textures/";
+    public const string FpsArmsModel = ModelsRoot + "Characters/char_fps_arms.fbx";
+    public const string RaincoatArmsModel = ModelsRoot + "Characters/char_fps_raincoat.fbx";
     public const string TexturesPBRRoot = "Assets/Art/TexturesPBR/";
 
     public static bool IsTiling(string path) => System.IO.Path.GetFileName(path).StartsWith("T_Tile");
@@ -30,7 +32,7 @@ public class ModelImportRules : AssetPostprocessor
         importer.textureCompression = TextureImporterCompression.CompressedHQ;
         // Poly Haven sets are named T_XNormal / T_XMask (no underscore); both hold data, not color.
         if (name.EndsWith("Normal")) { importer.textureType = TextureImporterType.NormalMap; importer.sRGBTexture = false; }
-        if (name.EndsWith("Mask")) importer.sRGBTexture = false;
+        if (name.EndsWith("Mask") || name.EndsWith("_MetallicSmoothness")) importer.sRGBTexture = false;
         if (name.EndsWith("Leaves")) { importer.alphaIsTransparency = true; importer.mipMapsPreserveCoverage = true; importer.alphaTestReferenceValue = .4f; }
     }
 
@@ -41,10 +43,13 @@ public class ModelImportRules : AssetPostprocessor
         importer.globalScale = 1f;
         importer.useFileScale = true;
         importer.bakeAxisConversion = false;
-        importer.importCameras = false;
+        // The first-person model carries the reference transform for pickup camera motion.
+        importer.importCameras = assetPath == FpsArmsModel;
         importer.importLights = false;
         importer.importVisibility = false;
         importer.materialImportMode = ModelImporterMaterialImportMode.ImportStandard;
+        // Preserve explicit material remaps on these animated rigs.
+        if (assetPath == FpsArmsModel || assetPath == RaincoatArmsModel) return;
         importer.materialLocation = ModelImporterMaterialLocation.External;
         importer.materialName = ModelImporterMaterialName.BasedOnMaterialName;
         importer.materialSearch = ModelImporterMaterialSearch.Everywhere;

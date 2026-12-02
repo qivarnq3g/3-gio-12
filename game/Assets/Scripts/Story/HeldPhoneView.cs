@@ -21,9 +21,11 @@ namespace BaGio12.Story
         Vector3 rest, last, glassCenter;
         Quaternion restRotation, glassRotation;
         float glassHeight, glassWidth, phase, weight, lift;
+        bool hasArms;
         Rect projection;
 
         public static bool Available => activeView != null && activeView.HasScreen;
+        public static bool Raised => Available && activeView.lift > 0;
         public static bool Ready => Available && activeView.lift > 0 && HudKit.OutCubic(activeView.lift) >= .8f
             && activeView.projection.width > 0;
         public static Rect ScreenRect => Available ? activeView.projection : default;
@@ -37,6 +39,7 @@ namespace BaGio12.Story
         {
             if (director == null || director.player == null || view == null) return;
             eyes = director.player.eyes;
+            hasArms = director.player.GetComponentInChildren<FpsArmsAnimator>(true) != null;
             rest = view.transform.localPosition;
             restRotation = view.transform.localRotation;
             last = director.player.transform.position;
@@ -92,7 +95,7 @@ namespace BaGio12.Story
         {
             if (view == null || director == null || director.player == null) return;
             var player = director.player;
-            bool carry = director.State.stage == NightStage.Prologue && !director.State.phonePlaced;
+            bool carry = !hasArms && director.CarryingProloguePhone;
             bool hasScreen = HasScreen;
             bool read = hasScreen && (player.ActivePhone != 0 || director.ShowLockScreen ||
                 (director.InNightTwo && director.Morning != null && director.Morning.ShowPhoneAlarm));
