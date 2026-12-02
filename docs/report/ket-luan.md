@@ -20,7 +20,7 @@ Phạm vi bản nộp dừng ở Đêm 3. Đường truyện tới kết thúc �
 
 Một số thay đổi cuối về nhân vật phụ tả thực và tối ưu hiệu năng mới được kiểm tra biên dịch. Thành viên phụ trách còn phải kiểm trong Unity để xác nhận hình ảnh, hoạt ảnh và hành vi khi chơi. Cảnh tả thực từng được ghi nhận có hiện tượng giật. Nhóm chưa có số đo tốc độ khung hình trên bản nộp Windows để đánh giá mức cải thiện. Windows là nền tảng nộp chính. Các bản dựng macOS và Linux phục vụ chơi thử.
 
-Bộ ca kiểm thử chưa có kết quả tổng hợp theo phiên bản và người chạy. Đợt kiểm trên Azure còn thiếu lượt kiểm bảng điều khiển sau đăng nhập, giới hạn tần suất từ hai mạng, luồng từ game đến máy chủ thật và khả năng tự khôi phục dịch vụ sau khi khởi động lại máy ảo.
+Bộ test case đã ghi kết quả theo ngày, phiên bản và người chạy cho phần kiểm tự động và phần quản trị trên máy chủ thật; lượt chơi tay xuyên ba đêm trên bản Windows và bảng điều khiển với dữ liệu chơi thật còn chờ kết quả. Đợt kiểm trên Azure còn thiếu giới hạn tần suất từ hai mạng, luồng từ game đến máy chủ thật và khả năng tự khôi phục dịch vụ sau khi khởi động lại máy ảo.
 
 ## 3. Hướng phát triển
 
