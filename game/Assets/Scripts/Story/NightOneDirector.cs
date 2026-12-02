@@ -131,8 +131,6 @@ namespace BaGio12.Story
         }
         void Start()
         {
-            var arms = player.GetComponentInChildren<FpsArmsAnimator>(true);
-            if (arms != null) arms.Story = this;
             player.showTestHud = false;
             player.CanOpenPhone = phone => !Busy && State.stage != NightStage.Prologue && State.stage != NightStage.Ended && (phone == 2 || State.hasNganPhone);
             player.PhoneChanged += PhoneChanged;

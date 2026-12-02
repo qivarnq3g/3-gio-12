@@ -21,7 +21,6 @@ namespace BaGio12.Story
         Vector3 rest, last, glassCenter;
         Quaternion restRotation, glassRotation;
         float glassHeight, glassWidth, phase, weight, lift;
-        bool hasArms;
         Rect projection;
 
         public static bool Available => activeView != null && activeView.HasScreen;
@@ -38,7 +37,6 @@ namespace BaGio12.Story
         {
             if (director == null || director.player == null || view == null) return;
             eyes = director.player.eyes;
-            hasArms = director.player.GetComponentInChildren<FpsArmsAnimator>(true) != null;
             rest = view.transform.localPosition;
             restRotation = view.transform.localRotation;
             last = director.player.transform.position;
@@ -94,7 +92,7 @@ namespace BaGio12.Story
         {
             if (view == null || director == null || director.player == null) return;
             var player = director.player;
-            bool carry = !hasArms && director.CarryingProloguePhone;
+            bool carry = director.CarryingProloguePhone;
             bool hasScreen = HasScreen;
             bool read = hasScreen && (player.ActivePhone != 0 || director.ShowLockScreen ||
                 (director.InNightTwo && director.Morning != null && director.Morning.ShowPhoneAlarm));
