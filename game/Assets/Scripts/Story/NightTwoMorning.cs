@@ -208,10 +208,26 @@ namespace BaGio12.Story
             LogEngine(false);
             Vector3 parked = ParkBike();
             story.player.SetPhone(0);
-            story.player.Teleport(parked + Vector3.right * 1.6f, 270);
+            story.player.Teleport(DismountPoint(parked), 270);
             story.player.RestoreView(0, false);
             Checkpoint();
         }
+        static Vector3 DismountPoint(Vector3 parked)
+        {
+            Physics.SyncTransforms();
+            foreach (var offset in new[] { Vector3.right * 1.6f, Vector3.left * 1.6f, Vector3.back * 1.6f, Vector3.forward * 1.6f })
+            {
+                var feet = parked + offset;
+                if (!DismountBlocked(feet)) return feet;
+            }
+            return parked + Vector3.right * 1.6f;
+        }
+
+        public static bool DismountBlocked(Vector3 feet) => Physics.CheckCapsule(
+            feet + Vector3.up * (PlayerGeometry.Radius + PlayerGeometry.StepOffset),
+            feet + Vector3.up * (PlayerGeometry.StandingHeight - PlayerGeometry.Radius),
+            PlayerGeometry.Radius, PlayerGeometry.WorldMask, QueryTriggerInteraction.Ignore);
+
         void LogEngine(bool on)
         {
             float km = story.InNightThree ? Third.odometer : State.odometer;

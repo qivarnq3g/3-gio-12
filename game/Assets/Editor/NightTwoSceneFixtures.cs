@@ -47,6 +47,8 @@ public static class NightTwoSceneFixtures
         {
             Check(!night.Transitioning && !player.ExternalUI && !(story.InNightThree ? night.Third.riding : night.State.riding), "Still on bike");
             Check(Vector3.Distance(bike.position, to) < .05f && bike.gameObject.activeInHierarchy, "Bike missing at destination");
+            Physics.SyncTransforms();
+            Check(!NightTwoMorning.DismountBlocked(player.transform.position), "Player stuck after dismount at " + to);
             float beside = Vector3.Distance(player.transform.position, to);
             Check(beside > .6f && beside < 2.5f && !player.IsCrouched, "Player not standing beside parked bike");
             Check(night.State.odoLog.Count == logs + 2 && !night.State.odoLog.Last().engineOn && story.State.clock == arrival, "Engine stop");
