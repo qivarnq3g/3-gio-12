@@ -10,15 +10,17 @@ using UnityEngine.UI;
 namespace BaGio12.Gameplay
 {
     [RequireComponent(typeof(FirstPersonPlayer))]
-    public sealed class PauseMenu : MonoBehaviour
+    public sealed partial class PauseMenu : MonoBehaviour
     {
         const int EntryCount = 7;
         const float IdleSeconds = 40, TrackWidth = 220;
+        const string ScrollSettingsHint = "Cuộn để xem thêm";
         const string Regular = "Fonts/BeVietnamPro-Regular", Medium = "Fonts/BeVietnamPro-Medium";
         static readonly Color Warm = new Color(1, .8f, .52f);
         static readonly Color Paper = new Color(.97f, .93f, .85f);
         static readonly Color Night = new Color(.03f, .027f, .024f);
         enum Kind { Slider, Toggle, Choice, Action }
+        enum SettingsTab { Controls, Display, Audio, General }
 
         sealed class Entry
         {
@@ -38,6 +40,7 @@ namespace BaGio12.Gameplay
         {
             public string name, hint;
             public Kind kind;
+            public SettingsTab tab;
             public float min, max, step;
             public bool peek;
             public Func<float> get;
@@ -70,7 +73,8 @@ namespace BaGio12.Gameplay
         IGameSession Session => player.Session;
         bool AtStart => Session != null && Session.AtStart;
         Entry[] entries;
-        List<Setting> rows;
+        List<Setting> allSettingsRows;
+        readonly List<Setting> rows = new List<Setting>();
         AudioSource clicks, hum;
         int selected, row, dragging = -1, leftPageFrame = -1;
         bool shown, inPage, dirty, lightsOn;
@@ -89,7 +93,7 @@ namespace BaGio12.Gameplay
         void Start()
         {
             defaults = new GameSettings { sensitivity = player.sensitivity, fieldOfView = player.eyes != null ? player.eyes.fieldOfView : 70 };
-            settings = GameSettings.Load(defaults);
+            settings = DisplaySettings.Load(defaults);
             settings.Apply(player);
             clicks = MakeSource(false);
             hum = MakeSource(true);
@@ -148,6 +152,7 @@ namespace BaGio12.Gameplay
             var source = gameObject.AddComponent<AudioSource>();
             source.playOnAwake = false; source.spatialBlend = 0; source.ignoreListenerPause = true; source.loop = loop;
             if (loop) { source.clip = MenuSounds.Hum; source.volume = 0; }
+            else AudioChannels.Bind(source, AudioChannel.Interface);
             return source;
         }
 
@@ -206,42 +211,60 @@ namespace BaGio12.Gameplay
 
             settingsPage = Page(lightRect, "Cài đặt");
             settingsShade = settingsPage.transform.Find("Shade").GetComponent<CanvasGroup>();
-            rows = new List<Setting>
+            allSettingsRows = new List<Setting>
             {
-                Slider("Độ nhạy chuột", "Tốc độ xoay góc nhìn khi di chuột.", .02f, .3f, .01f,
+                Slider(SettingsTab.Controls, "Độ nhạy chuột", "Tốc độ xoay góc nhìn khi di chuột.", .02f, .3f, .01f,
                     () => settings.sensitivity, v => settings.sensitivity = v, v => Number(v * 50, 1)),
-                Toggle("Đảo trục dọc", "Đẩy chuột lên thì nhìn xuống.",
+                Toggle(SettingsTab.Controls, "Đảo trục dọc", "Đẩy chuột lên thì nhìn xuống.",
                     () => settings.invertY ? 1 : 0, v => settings.invertY = v > .5f),
-                Slider("Góc nhìn", "Rộng hơn thì thấy nhiều hơn, nhưng rìa hình bị kéo giãn. Nền tối mờ đi để thấy cảnh phía sau.", 55, 95, 1,
+                Slider(SettingsTab.Controls, "Góc nhìn", "Rộng hơn thì thấy nhiều hơn, nhưng rìa hình bị kéo giãn. Nền tối mờ đi để thấy cảnh phía sau.", 55, 95, 1,
                     () => settings.fieldOfView, v => settings.fieldOfView = v, v => Number(v, 0), true),
-                Slider("Rung camera khi đi", "Giảm xuống nếu thấy chóng mặt khi đi hoặc chạy.", 0, 1, .1f,
+                Slider(SettingsTab.Controls, "Rung camera khi đi", "Giảm xuống nếu thấy chóng mặt khi đi hoặc chạy.", 0, 1, .1f,
                     () => settings.headBob, v => settings.headBob = v, Percent),
-                Slider("Độ sáng", "Tăng tới khi vừa thấy đồ vật trong chỗ tối, đừng để màu đen bị bạc. Nền tối mờ đi để thấy cảnh phía sau.", -1.25f, 1.25f, .25f,
+                Slider(SettingsTab.Display, "Độ sáng", "Tăng tới khi vừa thấy đồ vật trong chỗ tối, đừng để màu đen bị bạc. Nền tối mờ đi để thấy cảnh phía sau.", -1.25f, 1.25f, .25f,
                     () => settings.brightness, v => settings.brightness = v, Signed, true),
-                Slider("Âm lượng", "Âm lượng chung của game.", 0, 1, .05f,
+                Slider(SettingsTab.Audio, "Âm lượng tổng", "Chỉnh độ to của mọi âm thanh trong game cùng lúc. Hai hàng bên dưới chỉnh riêng từng nhóm tiếng so với mức này.", 0, 1, .05f,
                     () => settings.volume, v => settings.volume = v, Percent),
-                Choice("Khử răng cưa", "Làm mịn mép răng cưa của đồ vật. SMAA nét và ổn định nên được chọn sẵn, FXAA nhẹ hơn nhưng hình hơi mờ, còn TAA mịn nhất nhưng song sắt và dây điện có thể lấp lóa.", GameSettings.AntialiasingNames,
+                Slider(SettingsTab.Audio, "Hiệu ứng và môi trường", "Chỉnh tiếng bước chân, tiếng xô xát, chuông báo thức và tiếng thở trong cảnh. Giảm xuống nếu các tiếng động bất ngờ làm bạn khó chịu.", 0, 1, .05f,
+                    () => settings.effectsVolume, v => settings.effectsVolume = v, Percent),
+                Slider(SettingsTab.Audio, "Âm thanh giao diện", "Chỉnh tiếng bấm menu, tiếng báo tin nhắn và tiếng báo mục tiêu mới. Giảm xuống nếu bạn chỉ muốn nghe âm thanh trong cảnh.", 0, 1, .05f,
+                    () => settings.interfaceVolume, v => settings.interfaceVolume = v, Percent),
+                Choice(SettingsTab.Display, "Khử răng cưa", "Làm mịn mép răng cưa của đồ vật. SMAA nét và ổn định nên được chọn sẵn, FXAA nhẹ hơn nhưng hình hơi mờ, còn TAA mịn nhất nhưng song sắt và dây điện có thể lấp lóa.", GameSettings.AntialiasingNames,
                     () => settings.antialiasing, v => settings.antialiasing = v),
+                Choice(SettingsTab.Display, "Chế độ hiển thị", "Chọn toàn màn hình để game dùng riêng màn hình. Chọn không viền để chuyển ứng dụng nhanh hoặc chọn cửa sổ để xem ứng dụng khác bên cạnh.", DisplayModeLabels,
+                    () => Array.IndexOf(DisplaySettings.Modes, settings.displayMode), SetDisplayMode),
+                Choice(SettingsTab.Display, "Độ phân giải", "Chọn độ phân giải gốc của màn hình để hình rõ nhất. Giảm độ phân giải nếu game chạy giật.",
+                    Array.ConvertAll(DisplaySettings.Resolutions, r => $"{r.width} × {r.height}"),
+                    () => DisplaySettings.ResolutionIndex(settings), SetDisplayResolution),
+                Toggle(SettingsTab.Display, "Đồng bộ dọc (VSync)", "Bật để giảm xé hình khi xoay góc nhìn. Tắt nếu muốn giảm độ trễ khi điều khiển.",
+                    () => settings.vSync ? 1 : 0, v => settings.vSync = v > .5f),
+                Choice(SettingsTab.Display, "Giới hạn khung hình", "Chọn mức thấp hơn nếu muốn máy chạy mát hơn. Khi bật VSync, tần số quét của màn hình quyết định giới hạn.", FrameRateLabels,
+                    () => Array.IndexOf(DisplaySettings.FrameRates, settings.frameRateLimit), v => settings.frameRateLimit = DisplaySettings.FrameRates[v]),
+                Toggle(SettingsTab.Display, "Hiện số khung hình", "Bật để xem số khung hình mỗi giây ở góc trên bên phải khi chỉnh đồ họa hoặc kiểm tra độ mượt.",
+                    () => settings.showFrameRate ? 1 : 0, v => settings.showFrameRate = v > .5f),
             };
             if (Session != null || HasSessionInScene())
             {
                 var order = GameSettings.QualityOrder();
-                rows.Add(Choice("Chất lượng đồ họa", "Chọn Thấp nếu game chạy giật trên máy yếu. Ở mức này, game vẽ hình nhỏ hơn rồi phóng lên màn hình và làm bóng đổ bớt nét để chạy nhẹ hơn.",
+                allSettingsRows.Add(Choice(SettingsTab.Display, "Chất lượng đồ họa", "Chọn Thấp nếu game chạy giật trên máy yếu. Ở mức này, game vẽ hình nhỏ hơn rồi phóng lên màn hình và làm bóng đổ bớt nét để chạy nhẹ hơn.",
                     Array.ConvertAll(order, i => GameSettings.QualityLabel(i)),
                     () => Array.IndexOf(order, Session != null ? Session.Quality : QualitySettings.GetQualityLevel()),
-                    v => { if (Session != null) Session.Quality = order[v]; else QualitySettings.SetQualityLevel(order[v], true); }));
-                rows.Add(Toggle("Cảnh báo nội dung", "Hiện cảnh báo nội dung ở màn hình đầu khi mở game.",
+                    v => SetQuality(order[v])));
+                allSettingsRows.Add(Toggle(SettingsTab.General, "Cảnh báo nội dung", "Hiện cảnh báo nội dung ở màn hình đầu khi mở game.",
                     () => Session == null || Session.ShowWarning ? 1 : 0, v => { if (Session != null) Session.ShowWarning = v > .5f; }));
+                allSettingsRows.Add(Choice(SettingsTab.General, "Cỡ chữ phụ đề", "Chỉnh cỡ chữ của lời thoại hiện ở cuối màn hình. Chọn Lớn hoặc Rất lớn nếu bạn ngồi xa màn hình hoặc khó đọc chữ nhỏ.", GameSettings.SubtitleSizeNames,
+                    () => settings.subtitleSize, v => settings.subtitleSize = v));
+                allSettingsRows.Add(Choice(SettingsTab.General, "Nền phụ đề", "Chỉnh độ tối của dải nền sau lời thoại. Chọn Đậm nếu chữ khó đọc trên cảnh sáng, hoặc Tắt nếu bạn muốn thấy rõ cảnh phía sau.", GameSettings.SubtitleBackdropNames,
+                    () => settings.subtitleBackdrop, v => settings.subtitleBackdrop = v));
                 if (BaGio12.Online.OnlineServices.TelemetrySupported)
-                    rows.Add(Toggle("Gửi thống kê ẩn danh", "Gửi số liệu chơi không kèm tên. Khi tắt, game xóa số liệu chưa gửi và nhờ máy chủ xóa số liệu đã gửi.",
+                    allSettingsRows.Add(Toggle(SettingsTab.General, "Gửi thống kê ẩn danh", "Gửi số liệu chơi không kèm tên. Khi tắt, game xóa số liệu chưa gửi và nhờ máy chủ xóa số liệu đã gửi.",
                         () => Session != null && Session.TelemetryConsent ? 1 : 0, v => { if (Session != null) Session.TelemetryConsent = v > .5f; }));
             }
-            rows.Add(new Setting { name = "Khôi phục mặc định", hint = "Đưa mọi cài đặt ở trên về như lúc đầu.", kind = Kind.Action, run = ResetDefaults });
-            for (int i = 0; i < rows.Count; i++) MakeRow(rows[i], i);
+            BuildSettingsTabs();
+            foreach (var setting in allSettingsRows) MakeRow(setting);
             hint = Words(settingsPage.transform, "Hint", "", 22, new Color(Paper.r, Paper.g, Paper.b, .6f));
             hint.textWrappingMode = TextWrappingModes.Normal; hint.alignment = TextAlignmentOptions.TopLeft;
-            GameUi.Place(hint.rectTransform, new Vector2(0, .5f), new Vector2(0, .5f), new Vector2(940, 122 - (rows.Count - 1) * RowStep), new Vector2(800, 80));
-            RefreshRows();
+            GameUi.Place(hint.rectTransform, new Vector2(0, .5f), new Vector2(0, .5f), new Vector2(940, -454), new Vector2(800, 80));
 
             controlsPage = Page(lightRect, "Điều khiển");
             var controls = new (string action, string keys)[]
@@ -261,8 +284,9 @@ namespace BaGio12.Gameplay
             mainFooter = Footer(root, "W S chọn", "Enter mở", "Esc chơi tiếp");
             startFooter = Footer(root, "W S chọn", "Enter mở");
             startFooter.alpha = 0;
-            pageFooter = Footer(root, "W S chọn", "A D chỉnh", "Esc quay lại");
+            pageFooter = Footer(root, "W S chọn", "A D chỉnh", "Q E Đổi thẻ", ScrollSettingsHint, "Esc quay lại");
             pageFooter.alpha = 0;
+            SelectSettingsTab(lastSettingsTab);
             controlsFooter = Footer(root, "W S chọn", "Esc chơi tiếp");
             controlsFooter.alpha = 0;
             controlsStartFooter = Footer(root, "W S chọn");
@@ -339,24 +363,23 @@ namespace BaGio12.Gameplay
             return group;
         }
 
-        static Setting Slider(string name, string hint, float min, float max, float step, Func<float> get, Action<float> set, Func<float, string> format, bool peek = false) =>
-            new Setting { name = name, hint = hint, kind = Kind.Slider, min = min, max = max, step = step, get = get, set = set, format = format, peek = peek };
+        static Setting Slider(SettingsTab tab, string name, string hint, float min, float max, float step, Func<float> get, Action<float> set, Func<float, string> format, bool peek = false) =>
+            new Setting { tab = tab, name = name, hint = hint, kind = Kind.Slider, min = min, max = max, step = step, get = get, set = set, format = format, peek = peek };
 
-        static Setting Toggle(string name, string hint, Func<float> get, Action<float> set) =>
-            new Setting { name = name, hint = hint, kind = Kind.Toggle, min = 0, max = 1, step = 1, get = get, set = set };
+        static Setting Toggle(SettingsTab tab, string name, string hint, Func<float> get, Action<float> set) =>
+            new Setting { tab = tab, name = name, hint = hint, kind = Kind.Toggle, min = 0, max = 1, step = 1, get = get, set = set };
 
-        static Setting Choice(string name, string hint, string[] options, Func<int> get, Action<int> set) =>
-            new Setting { name = name, hint = hint, kind = Kind.Choice, min = 0, max = options.Length - 1, step = 1,
+        static Setting Choice(SettingsTab tab, string name, string hint, string[] options, Func<int> get, Action<int> set) =>
+            new Setting { tab = tab, name = name, hint = hint, kind = Kind.Choice, min = 0, max = options.Length - 1, step = 1,
                 get = () => get(), set = v => set(Mathf.Clamp(Mathf.RoundToInt(v), 0, options.Length - 1)),
                 format = v => options[Mathf.Clamp(Mathf.RoundToInt(v), 0, options.Length - 1)] };
 
-        float RowStep => Mathf.Min(64f, 576f / Mathf.Max(1, rows.Count - 1));
+        float RowStep => Mathf.Min(64f, 576f / Mathf.Max(1, VisibleSettingsRows - 1));
 
-        void MakeRow(Setting s, int index)
+        void MakeRow(Setting s)
         {
-            float y = 230 - index * RowStep;
-            s.stripe = StripeImage(settingsPage.transform, "Light " + s.name, new Vector2(880, y), new Vector2(900, 92));
-            s.rect = GameUi.Place(GameUi.Box(settingsPage.transform, "Row " + s.name, Color.clear), new Vector2(0, .5f), new Vector2(0, .5f), new Vector2(920, y), new Vector2(840, 56));
+            s.stripe = StripeImage(settingsPage.transform, "Light " + s.name, new Vector2(880, 0), new Vector2(900, 92));
+            s.rect = GameUi.Place(GameUi.Box(settingsPage.transform, "Row " + s.name, Color.clear), new Vector2(0, .5f), new Vector2(0, .5f), new Vector2(920, 0), new Vector2(840, 56));
             s.text = Words(s.rect, "Label", s.name, 26, Paper);
             GameUi.Place(s.text.rectTransform, new Vector2(0, .5f), new Vector2(0, .5f), new Vector2(20, 0), new Vector2(400, 56));
             if (s.kind == Kind.Action) return;
@@ -428,7 +451,7 @@ namespace BaGio12.Gameplay
                 Add("Tiếp tục", player.ResumeControl, null, "Bạn trở lại con hẻm, đúng chỗ vừa dừng.");
                 if (session != null) Add("Chơi lại Đêm 1", () => session.StartNewGame(), "Nhấn lần nữa để chơi lại từ đầu", "Bạn bỏ tiến độ đêm nay và bắt đầu lại Đêm 1 từ 20:56.");
             }
-            settingsIndex = items.Count; Add("Cài đặt", null, null, "Bạn chỉnh chuột, góc nhìn, độ sáng, âm lượng và đồ họa ở đây.");
+            settingsIndex = items.Count; Add("Cài đặt", null, null, "Bạn chỉnh chuột, góc nhìn, độ sáng, âm lượng, phụ đề và đồ họa ở đây.");
             controlsIndex = items.Count; Add("Điều khiển", null, null, "Bạn xem các phím để đi lại, tương tác, mở điện thoại và sổ tay.");
             if (AtStart && session.HasSave) Add("Xóa tiến độ", () => session.DeleteProgress(), "Nhấn lần nữa để xóa tiến độ", "Bản lưu của game sẽ bị xóa và không lấy lại được.");
             if (session != null && !AtStart) Add("Lưu và thoát", QuitGame, "Nhấn lần nữa để thoát", "Game lưu tiến độ hiện tại rồi đóng lại.");
@@ -459,7 +482,7 @@ namespace BaGio12.Gameplay
         public bool HasSettingRow(string name)
         {
             if (group == null) Build();
-            return rows.Exists(r => r.name == name);
+            return allSettingsRows.Exists(r => r.name == name);
         }
 
         void Add(string label, Action run, string confirm = null, string about = null) => items.Add(new Item { label = label, run = run, confirm = confirm, about = about });
@@ -470,7 +493,14 @@ namespace BaGio12.Gameplay
             Layout();
             // Lúc đang hỏi đồng ý gửi thống kê, Layout không dựng mục Cài đặt (settingsIndex = -1): không mở trang cài đặt.
             if (settingsIndex < 0) return;
-            selected = settingsIndex; inPage = true; row = 0;
+            selected = settingsIndex;
+            EnterSettings();
+        }
+
+        void EnterSettings()
+        {
+            inPage = true;
+            SelectSettingsTab(lastSettingsTab);
         }
 
         void Update()
@@ -511,6 +541,7 @@ namespace BaGio12.Gameplay
                     clicks.PlayOneShot(MenuSounds.Relay, .8f);
                 }
             }
+            else if (previousDisplay.HasValue) HandleDisplayPreview();
             else if (show && !player.PauseChangedThisFrame)
             {
                 if (AnyInput())
@@ -521,7 +552,7 @@ namespace BaGio12.Gameplay
                 }
                 else if (lightsOn && Time.unscaledTime - lastInput > IdleSeconds) SwitchLights(false);
             }
-            player.PauseMenuLocked = show && (inPage || leftPageFrame == Time.frameCount || AtStart);
+            player.PauseMenuLocked = show && (inPage || previousDisplay.HasValue || leftPageFrame == Time.frameCount || AtStart);
             if (confirmIndex >= 0 && Time.unscaledTime > quitUntil) confirmIndex = -1;
             Animate(dt);
         }
@@ -561,6 +592,7 @@ namespace BaGio12.Gameplay
 
         void Close()
         {
+            FinishDisplayPreview(false);
             inPage = false; dragging = -1;
             player.PauseMenuLocked = false;
             lightsOn = false;
@@ -583,6 +615,7 @@ namespace BaGio12.Gameplay
 
         void SaveIfDirty()
         {
+            if (previousDisplay.HasValue) return;
             if (!dirty) return;
             settings.Save(); dirty = false;
             Session?.SaveSettings(settings);
@@ -600,7 +633,7 @@ namespace BaGio12.Gameplay
 
         void Activate(int index)
         {
-            if (index == settingsIndex) { inPage = true; Tick(); return; }
+            if (index == settingsIndex) { EnterSettings(); Tick(); return; }
             var item = items[index];
             if (item.run == null) return;
             if (item.confirm != null && confirmIndex != index) { confirmIndex = index; confirmAt = Time.unscaledTime; quitUntil = Time.unscaledTime + 4; Tick(); return; }
@@ -640,11 +673,26 @@ namespace BaGio12.Gameplay
                 }
             if (selected == settingsIndex)
             {
-                for (int i = 0; i < rows.Count; i++)
+                for (int i = 0; i < settingsTabs.Length; i++)
+                    if (GameUi.PointerOver(settingsTabs[i].label.rectTransform, out bool clicked) && clicked)
+                    {
+                        var tab = (SettingsTab)i;
+                        if (!inPage || tab != activeSettingsTab)
+                        {
+                            inPage = true;
+                            SelectSettingsTab(tab);
+                            Tick();
+                        }
+                        return;
+                    }
+                float scroll = mouse == null ? 0 : mouse.scroll.ReadValue().y;
+                if (inPage && scroll != 0) { ScrollSettings(scroll); return; }
+                for (int i = firstSettingsRow; i < firstSettingsRow + VisibleSettingsRows; i++)
                     if (GameUi.PointerOver(rows[i].rect, out bool clicked))
                     {
                         if (moved || clicked) { if (!inPage || row != i) Tick(); inPage = true; row = i; }
                         if (clicked) Click(rows[i], i, mouse.position.ReadValue());
+                        if (previousDisplay.HasValue) return;
                     }
                 if (dragging >= 0)
                 {
@@ -657,7 +705,7 @@ namespace BaGio12.Gameplay
             if (keys == null) return;
             bool up = keys.wKey.wasPressedThisFrame || keys.upArrowKey.wasPressedThisFrame;
             bool down = keys.sKey.wasPressedThisFrame || keys.downArrowKey.wasPressedThisFrame;
-            bool confirm = keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame || keys.spaceKey.wasPressedThisFrame || keys.eKey.wasPressedThisFrame;
+            bool confirm = keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame || keys.spaceKey.wasPressedThisFrame;
             bool right = keys.dKey.isPressed || keys.rightArrowKey.isPressed;
             bool left = keys.aKey.isPressed || keys.leftArrowKey.isPressed;
             bool fresh = keys.dKey.wasPressedThisFrame || keys.rightArrowKey.wasPressedThisFrame || keys.aKey.wasPressedThisFrame || keys.leftArrowKey.wasPressedThisFrame;
@@ -665,11 +713,20 @@ namespace BaGio12.Gameplay
             {
                 if (up) Select((selected + items.Count - 1) % items.Count);
                 if (down) Select((selected + 1) % items.Count);
-                if (confirm || (selected == settingsIndex && fresh && right)) Activate(selected);
+                if (confirm || keys.eKey.wasPressedThisFrame || (selected == settingsIndex && fresh && right)) Activate(selected);
+                return;
+            }
+            if (keys.qKey.wasPressedThisFrame || keys.eKey.wasPressedThisFrame)
+            {
+                int offset = keys.eKey.wasPressedThisFrame ? 1 : -1;
+                int count = settingsTabs.Length;
+                SelectSettingsTab((SettingsTab)(((int)activeSettingsTab + offset + count) % count));
+                Tick();
                 return;
             }
             if (up) { row = (row + rows.Count - 1) % rows.Count; Tick(); }
             if (down) { row = (row + 1) % rows.Count; Tick(); }
+            if (up || down) RevealSettingsRow();
             var current = rows[row];
             int direction = right ? 1 : left ? -1 : 0;
             if (direction != 0 && current.kind != Kind.Action)
@@ -677,12 +734,14 @@ namespace BaGio12.Gameplay
                 if (fresh) { Change(current, direction); repeatAt = Time.unscaledTime + .38f; }
                 else if (current.kind == Kind.Slider && Time.unscaledTime >= repeatAt) { Change(current, direction); repeatAt = Time.unscaledTime + .07f; }
             }
+            if (previousDisplay.HasValue) return;
             if (confirm)
             {
                 if (current.kind == Kind.Toggle) Change(current, 1);
                 else if (current.kind == Kind.Choice) Cycle(current);
                 else if (current.kind == Kind.Action) current.run();
             }
+            if (previousDisplay.HasValue) return;
             if (keys.escapeKey.wasPressedThisFrame || keys.backspaceKey.wasPressedThisFrame) LeavePage();
         }
 
@@ -734,9 +793,50 @@ namespace BaGio12.Gameplay
             RefreshRows();
         }
 
-        void ResetDefaults()
+        void SetQuality(int level)
         {
-            settings = defaults.Copy();
+            if (Session != null) Session.Quality = level;
+            else QualitySettings.SetQualityLevel(level, true);
+        }
+
+        void ResetTabDefaults()
+        {
+            switch (activeSettingsTab)
+            {
+                case SettingsTab.Controls:
+                    settings.sensitivity = defaults.sensitivity;
+                    settings.invertY = defaults.invertY;
+                    settings.fieldOfView = defaults.fieldOfView;
+                    settings.headBob = defaults.headBob;
+                    break;
+                case SettingsTab.Display:
+                    var previous = DisplaySettings.Window(settings);
+                    settings.brightness = defaults.brightness;
+                    settings.antialiasing = defaults.antialiasing;
+                    settings.displayMode = defaults.displayMode;
+                    settings.displayWidth = defaults.displayWidth;
+                    settings.displayHeight = defaults.displayHeight;
+                    settings.vSync = defaults.vSync;
+                    settings.frameRateLimit = defaults.frameRateLimit;
+                    settings.showFrameRate = defaults.showFrameRate;
+                    if (Session != null || HasSessionInScene()) SetQuality(GameSettings.DefaultQuality());
+                    BeginDisplayPreview(previous);
+                    break;
+                case SettingsTab.Audio:
+                    settings.volume = defaults.volume;
+                    settings.effectsVolume = defaults.effectsVolume;
+                    settings.interfaceVolume = defaults.interfaceVolume;
+                    break;
+                case SettingsTab.General:
+                    settings.subtitleSize = defaults.subtitleSize;
+                    settings.subtitleBackdrop = defaults.subtitleBackdrop;
+                    if (Session != null)
+                    {
+                        Session.ShowWarning = true;
+                        if (Session.TelemetryConsent) Session.TelemetryConsent = false;
+                    }
+                    break;
+            }
             Changed();
         }
 
@@ -781,7 +881,7 @@ namespace BaGio12.Gameplay
             dim.color = new Color(Night.r, Night.g, Night.b, Damp(dim.color.a, dimTarget, lightsOn ? 6 : 1.2f, dt));
             bool haveBackdrop = backdrop.texture != null && !backdropStale;
             backdrop.color = new Color(1, 1, 1, Damp(backdrop.color.a, haveBackdrop ? 1 : 0, 5, dt));
-            hum.volume = Mathf.MoveTowards(hum.volume, AtStart && lightsOn && shown ? .08f : 0, dt * .5f);
+            hum.volume = Mathf.MoveTowards(hum.volume, AtStart && lightsOn && shown ? .08f * AudioChannels.Level(AudioChannel.Interface) : 0, dt * .5f);
             if (!lightsOn && hum.volume <= 0 && hum.isPlaying) hum.Stop();
 
             float mark = OutCubic(since / .7f);
