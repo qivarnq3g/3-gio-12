@@ -1,0 +1,493 @@
+{
+  "source_commit": "523d7a1644fb7af694301f57c01ad77a4d94e2f6",
+  "command": "dotnet test --logger trx --results-directory <isolated-results>",
+  "sdk": "10.0.201",
+  "exit_code": 0,
+  "times": {
+    "creation": "2026-12-02T22:55:34.6753860+07:00",
+    "queuing": "2026-12-02T22:55:34.6753860+07:00",
+    "start": "2026-12-02T22:55:32.8728350+07:00",
+    "finish": "2026-12-02T22:55:45.4790950+07:00"
+  },
+  "counters": {
+    "total": "89",
+    "executed": "89",
+    "passed": "89",
+    "failed": "0",
+    "error": "0",
+    "timeout": "0",
+    "aborted": "0",
+    "inconclusive": "0",
+    "passedButRunAborted": "0",
+    "notRunnable": "0",
+    "notExecuted": "0",
+    "disconnected": "0",
+    "warning": "0",
+    "completed": "0",
+    "inProgress": "0",
+    "pending": "0"
+  },
+  "classes": {
+    "AdminPuzzlesTests": 12,
+    "TelemetryDeleteTests": 3,
+    "MigrationTests": 2,
+    "AdminAuthTests": 11,
+    "TelemetryBatchTests": 16,
+    "AdminDashboardTests": 9,
+    "AdminAccountsTests": 10,
+    "PuzzleSubmissionTests": 21,
+    "AdminLoginRateLimitTests": 1,
+    "HealthEndpointWithoutDatabaseTests": 1,
+    "HealthEndpointTests": 1,
+    "TelemetryRateLimitTests": 1,
+    "PuzzleRateLimitTests": 1
+  },
+  "results": [
+    {
+      "class": "AdminAccountsTests",
+      "name": "ThreeTwelve.Api.Tests.AdminAccountsTests.An_email_that_already_has_an_account_answers_409",
+      "outcome": "Passed"
+    },
+    {
+      "class": "AdminAccountsTests",
+      "name": "ThreeTwelve.Api.Tests.AdminAccountsTests.Cannot_disable_or_delete_yourself",
+      "outcome": "Passed"
+    },
+    {
+      "class": "AdminAccountsTests",
+      "name": "ThreeTwelve.Api.Tests.AdminAccountsTests.Creates_an_account_that_shows_in_the_list_and_can_log_in",
+      "outcome": "Passed"
+    },
+    {
+      "class": "AdminAccountsTests",
+      "name": "ThreeTwelve.Api.Tests.AdminAccountsTests.Deletes_another_account",
+      "outcome": "Passed"
+    },
+    {
+      "class": "AdminAccountsTests",
+      "name": "ThreeTwelve.Api.Tests.AdminAccountsTests.Invalid_new_accounts_answer_400(email: \"a@example.test\", displayName: \"\", password: \"mat-khau-moi-12345\")",
+      "outcome": "Passed"
+    },
+    {
+      "class": "AdminAccountsTests",
+      "name": "ThreeTwelve.Api.Tests.AdminAccountsTests.Invalid_new_accounts_answer_400(email: \"a@example.test\", displayName: \"Tên\", password: \"ngan-qua\")",
+      "outcome": "Passed"
+    },
+    {
+      "class": "AdminAccountsTests",
+      "name": "ThreeTwelve.Api.Tests.AdminAccountsTests.Invalid_new_accounts_answer_400(email: \"khong-phai-email\", displayName: \"Tên\", password: \"mat-khau-moi-12345\")",
+      "outcome": "Passed"
+    },
+    {
+      "class": "AdminAccountsTests",
+      "name": "ThreeTwelve.Api.Tests.AdminAccountsTests.Renames_and_reenables_an_account",
+      "outcome": "Passed"
+    },
+    {
+      "class": "AdminAccountsTests",
+      "name": "ThreeTwelve.Api.Tests.AdminAccountsTests.Resetting_another_password_swaps_it_but_not_your_own",
+      "outcome": "Passed"
+    },
+    {
+      "class": "AdminAccountsTests",
+      "name": "ThreeTwelve.Api.Tests.AdminAccountsTests.Unknown_accounts_answer_404_and_empty_updates_400",
+      "outcome": "Passed"
+    },
+    {
+      "class": "AdminAuthTests",
+      "name": "ThreeTwelve.Api.Tests.AdminAuthTests.A_disabled_account_cannot_log_in",
+      "outcome": "Passed"
+    },
+    {
+      "class": "AdminAuthTests",
+      "name": "ThreeTwelve.Api.Tests.AdminAuthTests.Admin_api_without_a_session_answers_401_instead_of_redirecting",
+      "outcome": "Passed"
+    },
+    {
+      "class": "AdminAuthTests",
+      "name": "ThreeTwelve.Api.Tests.AdminAuthTests.Changing_the_own_password_keeps_this_session_and_swaps_the_password",
+      "outcome": "Passed"
+    },
+    {
+      "class": "AdminAuthTests",
+      "name": "ThreeTwelve.Api.Tests.AdminAuthTests.Disabling_an_account_ends_its_open_session_within_a_minute",
+      "outcome": "Passed"
+    },
+    {
+      "class": "AdminAuthTests",
+      "name": "ThreeTwelve.Api.Tests.AdminAuthTests.Five_wrong_passwords_in_a_row_block_even_the_right_one",
+      "outcome": "Passed"
+    },
+    {
+      "class": "AdminAuthTests",
+      "name": "ThreeTwelve.Api.Tests.AdminAuthTests.Logout_ends_the_session",
+      "outcome": "Passed"
+    },
+    {
+      "class": "AdminAuthTests",
+      "name": "ThreeTwelve.Api.Tests.AdminAuthTests.Malformed_login_requests_answer_400(json: \"{\\\"email\\\":\\\"admin@example.test\\\",\\\"password\\\":\\\"m\"···)",
+      "outcome": "Passed"
+    },
+    {
+      "class": "AdminAuthTests",
+      "name": "ThreeTwelve.Api.Tests.AdminAuthTests.Malformed_login_requests_answer_400(json: \"{\\\"email\\\":\\\"admin@example.test\\\"}\")",
+      "outcome": "Passed"
+    },
+    {
+      "class": "AdminAuthTests",
+      "name": "ThreeTwelve.Api.Tests.AdminAuthTests.Malformed_login_requests_answer_400(json: \"{\\\"email\\\":\\\"khong-phai-email\\\",\\\"password\\\":\\\"x\\\"\"···)",
+      "outcome": "Passed"
+    },
+    {
+      "class": "AdminAuthTests",
+      "name": "ThreeTwelve.Api.Tests.AdminAuthTests.Seeded_admin_logs_in_with_a_strict_http_only_secure_cookie",
+      "outcome": "Passed"
+    },
+    {
+      "class": "AdminAuthTests",
+      "name": "ThreeTwelve.Api.Tests.AdminAuthTests.Wrong_password_and_unknown_email_get_the_same_401",
+      "outcome": "Passed"
+    },
+    {
+      "class": "AdminDashboardTests",
+      "name": "ThreeTwelve.Api.Tests.AdminDashboardTests.Dashboard_requires_authentication",
+      "outcome": "Passed"
+    },
+    {
+      "class": "AdminDashboardTests",
+      "name": "ThreeTwelve.Api.Tests.AdminDashboardTests.Dashboard_returns_400_when_date_range_is_invalid",
+      "outcome": "Passed"
+    },
+    {
+      "class": "AdminDashboardTests",
+      "name": "ThreeTwelve.Api.Tests.AdminDashboardTests.Dashboard_returns_metrics_matching_ingested_events",
+      "outcome": "Passed"
+    },
+    {
+      "class": "AdminDashboardTests",
+      "name": "ThreeTwelve.Api.Tests.AdminDashboardTests.DateRange_defaults_to_clock_utc_and_30_days_before",
+      "outcome": "Passed"
+    },
+    {
+      "class": "AdminDashboardTests",
+      "name": "ThreeTwelve.Api.Tests.AdminDashboardTests.DateRange_throws_when_from_is_not_before_to",
+      "outcome": "Passed"
+    },
+    {
+      "class": "AdminDashboardTests",
+      "name": "ThreeTwelve.Api.Tests.AdminDashboardTests.DateRange_throws_when_range_exceeds_366_days",
+      "outcome": "Passed"
+    },
+    {
+      "class": "AdminDashboardTests",
+      "name": "ThreeTwelve.Api.Tests.AdminDashboardTests.Export_events_returns_csv_with_utf8_bom",
+      "outcome": "Passed"
+    },
+    {
+      "class": "AdminDashboardTests",
+      "name": "ThreeTwelve.Api.Tests.AdminDashboardTests.Export_summary_returns_csv_with_utf8_bom",
+      "outcome": "Passed"
+    },
+    {
+      "class": "AdminDashboardTests",
+      "name": "ThreeTwelve.Api.Tests.AdminDashboardTests.Export_unknown_dataset_answers_400",
+      "outcome": "Passed"
+    },
+    {
+      "class": "AdminLoginRateLimitTests",
+      "name": "ThreeTwelve.Api.Tests.AdminLoginRateLimitTests.Answers_429_after_the_per_address_limit",
+      "outcome": "Passed"
+    },
+    {
+      "class": "AdminPuzzlesTests",
+      "name": "ThreeTwelve.Api.Tests.AdminPuzzlesTests.A_hash_added_on_the_admin_page_is_accepted_by_the_game_and_removing_it_rejects_again",
+      "outcome": "Passed"
+    },
+    {
+      "class": "AdminPuzzlesTests",
+      "name": "ThreeTwelve.Api.Tests.AdminPuzzlesTests.Bad_hash_answers_400",
+      "outcome": "Passed"
+    },
+    {
+      "class": "AdminPuzzlesTests",
+      "name": "ThreeTwelve.Api.Tests.AdminPuzzlesTests.Bad_update_bodies_answer_400(body: \"{\\\"attemptWindowMinutes\\\":10081}\")",
+      "outcome": "Passed"
+    },
+    {
+      "class": "AdminPuzzlesTests",
+      "name": "ThreeTwelve.Api.Tests.AdminPuzzlesTests.Bad_update_bodies_answer_400(body: \"{\\\"maxFailedAttempts\\\":0}\")",
+      "outcome": "Passed"
+    },
+    {
+      "class": "AdminPuzzlesTests",
+      "name": "ThreeTwelve.Api.Tests.AdminPuzzlesTests.Bad_update_bodies_answer_400(body: \"{\\\"title\\\":\\\"x\\\"}\")",
+      "outcome": "Passed"
+    },
+    {
+      "class": "AdminPuzzlesTests",
+      "name": "ThreeTwelve.Api.Tests.AdminPuzzlesTests.Bad_update_bodies_answer_400(body: \"{}\")",
+      "outcome": "Passed"
+    },
+    {
+      "class": "AdminPuzzlesTests",
+      "name": "ThreeTwelve.Api.Tests.AdminPuzzlesTests.Cannot_enable_without_a_hash_nor_remove_the_last_hash_of_an_enabled_puzzle",
+      "outcome": "Passed"
+    },
+    {
+      "class": "AdminPuzzlesTests",
+      "name": "ThreeTwelve.Api.Tests.AdminPuzzlesTests.Disabling_hides_the_puzzle_from_the_game_and_enabling_brings_it_back",
+      "outcome": "Passed"
+    },
+    {
+      "class": "AdminPuzzlesTests",
+      "name": "ThreeTwelve.Api.Tests.AdminPuzzlesTests.Lists_the_seeded_puzzle_and_returns_its_configuration",
+      "outcome": "Passed"
+    },
+    {
+      "class": "AdminPuzzlesTests",
+      "name": "ThreeTwelve.Api.Tests.AdminPuzzlesTests.Lowering_the_attempt_limit_applies_to_the_next_game_submission",
+      "outcome": "Passed"
+    },
+    {
+      "class": "AdminPuzzlesTests",
+      "name": "ThreeTwelve.Api.Tests.AdminPuzzlesTests.Puzzle_api_needs_a_session",
+      "outcome": "Passed"
+    },
+    {
+      "class": "AdminPuzzlesTests",
+      "name": "ThreeTwelve.Api.Tests.AdminPuzzlesTests.Submission_history_is_newest_first_filterable_and_paged",
+      "outcome": "Passed"
+    },
+    {
+      "class": "HealthEndpointTests",
+      "name": "ThreeTwelve.Api.Tests.HealthEndpointTests.Returns_ok_when_database_is_reachable",
+      "outcome": "Passed"
+    },
+    {
+      "class": "HealthEndpointWithoutDatabaseTests",
+      "name": "ThreeTwelve.Api.Tests.HealthEndpointWithoutDatabaseTests.Returns_degraded_with_503_when_database_is_unreachable",
+      "outcome": "Passed"
+    },
+    {
+      "class": "MigrationTests",
+      "name": "ThreeTwelve.Api.Tests.MigrationTests.Dashboard_index_is_on_received_at_and_type",
+      "outcome": "Passed"
+    },
+    {
+      "class": "MigrationTests",
+      "name": "ThreeTwelve.Api.Tests.MigrationTests.Startup_applies_every_migration",
+      "outcome": "Passed"
+    },
+    {
+      "class": "PuzzleRateLimitTests",
+      "name": "ThreeTwelve.Api.Tests.PuzzleRateLimitTests.Answers_429_per_address_before_counting_attempts_and_stores_nothing",
+      "outcome": "Passed"
+    },
+    {
+      "class": "PuzzleSubmissionTests",
+      "name": "ThreeTwelve.Api.Tests.PuzzleSubmissionTests.A_puzzle_id_outside_the_contract_pattern_answers_400",
+      "outcome": "Passed"
+    },
+    {
+      "class": "PuzzleSubmissionTests",
+      "name": "ThreeTwelve.Api.Tests.PuzzleSubmissionTests.Accepts_a_game_version_of_exactly_16_characters",
+      "outcome": "Passed"
+    },
+    {
+      "class": "PuzzleSubmissionTests",
+      "name": "ThreeTwelve.Api.Tests.PuzzleSubmissionTests.Any_of_several_solutions_is_accepted",
+      "outcome": "Passed"
+    },
+    {
+      "class": "PuzzleSubmissionTests",
+      "name": "ThreeTwelve.Api.Tests.PuzzleSubmissionTests.Attempts_are_counted_per_installation",
+      "outcome": "Passed"
+    },
+    {
+      "class": "PuzzleSubmissionTests",
+      "name": "ThreeTwelve.Api.Tests.PuzzleSubmissionTests.Blocked_submissions_do_not_extend_the_block",
+      "outcome": "Passed"
+    },
+    {
+      "class": "PuzzleSubmissionTests",
+      "name": "ThreeTwelve.Api.Tests.PuzzleSubmissionTests.Correct_evidence_is_accepted_with_the_unlock_id_and_costs_no_attempt",
+      "outcome": "Passed"
+    },
+    {
+      "class": "PuzzleSubmissionTests",
+      "name": "ThreeTwelve.Api.Tests.PuzzleSubmissionTests.Lowering_the_limit_below_the_failures_waits_for_enough_of_them_to_expire",
+      "outcome": "Passed"
+    },
+    {
+      "class": "PuzzleSubmissionTests",
+      "name": "ThreeTwelve.Api.Tests.PuzzleSubmissionTests.Malformed_submissions_answer_400_and_store_nothing(json: \"{\\\"gameVersion\\\":\\\"0.3.0\\\",\\\"sha256\\\":\\\"3a7bd3e236\"···)",
+      "outcome": "Passed"
+    },
+    {
+      "class": "PuzzleSubmissionTests",
+      "name": "ThreeTwelve.Api.Tests.PuzzleSubmissionTests.Malformed_submissions_answer_400_and_store_nothing(json: \"{\\\"installationId\\\":\\\"00000000-0000-0000-0000-0000\"···)",
+      "outcome": "Passed"
+    },
+    {
+      "class": "PuzzleSubmissionTests",
+      "name": "ThreeTwelve.Api.Tests.PuzzleSubmissionTests.Malformed_submissions_answer_400_and_store_nothing(json: \"{\\\"installationId\\\":\\\"6f1c2a9e-3b7d-4c51-9a2e-0d8f\"···)",
+      "outcome": "Passed"
+    },
+    {
+      "class": "PuzzleSubmissionTests",
+      "name": "ThreeTwelve.Api.Tests.PuzzleSubmissionTests.Malformed_submissions_answer_400_and_store_nothing(json: \"{\\\"installationId\\\":\\\"6f1c2a9e-3b7d-4c51-9a2e-0d8f\"···)",
+      "outcome": "Passed"
+    },
+    {
+      "class": "PuzzleSubmissionTests",
+      "name": "ThreeTwelve.Api.Tests.PuzzleSubmissionTests.Malformed_submissions_answer_400_and_store_nothing(json: \"{\\\"installationId\\\":\\\"6f1c2a9e-3b7d-4c51-9a2e-0d8f\"···)",
+      "outcome": "Passed"
+    },
+    {
+      "class": "PuzzleSubmissionTests",
+      "name": "ThreeTwelve.Api.Tests.PuzzleSubmissionTests.Malformed_submissions_answer_400_and_store_nothing(json: \"{\\\"installationId\\\":\\\"6f1c2a9e-3b7d-4c51-9a2e-0d8f\"···)",
+      "outcome": "Passed"
+    },
+    {
+      "class": "PuzzleSubmissionTests",
+      "name": "ThreeTwelve.Api.Tests.PuzzleSubmissionTests.Malformed_submissions_answer_400_and_store_nothing(json: \"{\\\"installationId\\\":\\\"6f1c2a9e-3b7d-4c51-9a2e-0d8f\"···)",
+      "outcome": "Passed"
+    },
+    {
+      "class": "PuzzleSubmissionTests",
+      "name": "ThreeTwelve.Api.Tests.PuzzleSubmissionTests.Malformed_submissions_answer_400_and_store_nothing(json: \"{\\\"installationId\\\":\\\"6f1c2a9e-3b7d-4c51-9a2e-0d8f\"···)",
+      "outcome": "Passed"
+    },
+    {
+      "class": "PuzzleSubmissionTests",
+      "name": "ThreeTwelve.Api.Tests.PuzzleSubmissionTests.Once_attempts_run_out_even_correct_evidence_gets_429_until_the_oldest_failure_expires",
+      "outcome": "Passed"
+    },
+    {
+      "class": "PuzzleSubmissionTests",
+      "name": "ThreeTwelve.Api.Tests.PuzzleSubmissionTests.Parallel_wrong_submissions_never_get_past_the_limit",
+      "outcome": "Passed"
+    },
+    {
+      "class": "PuzzleSubmissionTests",
+      "name": "ThreeTwelve.Api.Tests.PuzzleSubmissionTests.Resending_correct_evidence_is_accepted_again",
+      "outcome": "Passed"
+    },
+    {
+      "class": "PuzzleSubmissionTests",
+      "name": "ThreeTwelve.Api.Tests.PuzzleSubmissionTests.The_story_puzzle_ships_disabled_so_it_answers_404",
+      "outcome": "Passed"
+    },
+    {
+      "class": "PuzzleSubmissionTests",
+      "name": "ThreeTwelve.Api.Tests.PuzzleSubmissionTests.Unknown_or_disabled_puzzles_answer_404_and_store_nothing",
+      "outcome": "Passed"
+    },
+    {
+      "class": "PuzzleSubmissionTests",
+      "name": "ThreeTwelve.Api.Tests.PuzzleSubmissionTests.Wrong_evidence_is_rejected_without_an_unlock_id_and_costs_one_attempt",
+      "outcome": "Passed"
+    },
+    {
+      "class": "TelemetryBatchTests",
+      "name": "ThreeTwelve.Api.Tests.TelemetryBatchTests.Accepts_a_game_version_of_exactly_16_characters",
+      "outcome": "Passed"
+    },
+    {
+      "class": "TelemetryBatchTests",
+      "name": "ThreeTwelve.Api.Tests.TelemetryBatchTests.Leaves_event_id_out_of_a_rejection_when_it_is_missing_or_not_a_uuid",
+      "outcome": "Passed"
+    },
+    {
+      "class": "TelemetryBatchTests",
+      "name": "ThreeTwelve.Api.Tests.TelemetryBatchTests.Rejects_a_body_over_256_KiB_with_413",
+      "outcome": "Passed"
+    },
+    {
+      "class": "TelemetryBatchTests",
+      "name": "ThreeTwelve.Api.Tests.TelemetryBatchTests.Rejects_a_broken_envelope_with_400(variant: \"badPlatform\")",
+      "outcome": "Passed"
+    },
+    {
+      "class": "TelemetryBatchTests",
+      "name": "ThreeTwelve.Api.Tests.TelemetryBatchTests.Rejects_a_broken_envelope_with_400(variant: \"badVersion\")",
+      "outcome": "Passed"
+    },
+    {
+      "class": "TelemetryBatchTests",
+      "name": "ThreeTwelve.Api.Tests.TelemetryBatchTests.Rejects_a_broken_envelope_with_400(variant: \"emptyEvents\")",
+      "outcome": "Passed"
+    },
+    {
+      "class": "TelemetryBatchTests",
+      "name": "ThreeTwelve.Api.Tests.TelemetryBatchTests.Rejects_a_broken_envelope_with_400(variant: \"missingInstallation\")",
+      "outcome": "Passed"
+    },
+    {
+      "class": "TelemetryBatchTests",
+      "name": "ThreeTwelve.Api.Tests.TelemetryBatchTests.Rejects_a_broken_envelope_with_400(variant: \"tooManyEvents\")",
+      "outcome": "Passed"
+    },
+    {
+      "class": "TelemetryBatchTests",
+      "name": "ThreeTwelve.Api.Tests.TelemetryBatchTests.Rejects_a_broken_envelope_with_400(variant: \"unknownField\")",
+      "outcome": "Passed"
+    },
+    {
+      "class": "TelemetryBatchTests",
+      "name": "ThreeTwelve.Api.Tests.TelemetryBatchTests.Rejects_a_broken_envelope_with_400(variant: \"versionTooLong\")",
+      "outcome": "Passed"
+    },
+    {
+      "class": "TelemetryBatchTests",
+      "name": "ThreeTwelve.Api.Tests.TelemetryBatchTests.Rejects_bad_events_one_by_one_and_keeps_the_rest",
+      "outcome": "Passed"
+    },
+    {
+      "class": "TelemetryBatchTests",
+      "name": "ThreeTwelve.Api.Tests.TelemetryBatchTests.Rejects_malformed_json_with_400",
+      "outcome": "Passed"
+    },
+    {
+      "class": "TelemetryBatchTests",
+      "name": "ThreeTwelve.Api.Tests.TelemetryBatchTests.Resending_the_same_batch_counts_every_event_as_duplicate",
+      "outcome": "Passed"
+    },
+    {
+      "class": "TelemetryBatchTests",
+      "name": "ThreeTwelve.Api.Tests.TelemetryBatchTests.Same_event_twice_in_one_batch_is_stored_once",
+      "outcome": "Passed"
+    },
+    {
+      "class": "TelemetryBatchTests",
+      "name": "ThreeTwelve.Api.Tests.TelemetryBatchTests.Stores_every_valid_event_and_reports_them_accepted",
+      "outcome": "Passed"
+    },
+    {
+      "class": "TelemetryBatchTests",
+      "name": "ThreeTwelve.Api.Tests.TelemetryBatchTests.Stores_the_fields_of_each_event_type",
+      "outcome": "Passed"
+    },
+    {
+      "class": "TelemetryDeleteTests",
+      "name": "ThreeTwelve.Api.Tests.TelemetryDeleteTests.Deletes_every_event_of_one_installation_only",
+      "outcome": "Passed"
+    },
+    {
+      "class": "TelemetryDeleteTests",
+      "name": "ThreeTwelve.Api.Tests.TelemetryDeleteTests.Deleting_an_unknown_installation_still_returns_204",
+      "outcome": "Passed"
+    },
+    {
+      "class": "TelemetryDeleteTests",
+      "name": "ThreeTwelve.Api.Tests.TelemetryDeleteTests.Rejects_an_installation_id_that_is_not_a_uuid_with_400",
+      "outcome": "Passed"
+    },
+    {
+      "class": "TelemetryRateLimitTests",
+      "name": "ThreeTwelve.Api.Tests.TelemetryRateLimitTests.Answers_429_with_retry_after_once_the_limit_is_used_up",
+      "outcome": "Passed"
+    }
+  ],
+  "raw_trx_sha256": "1c99b2a8faaa351cd4a041e27e85eabe8edddd17c424c621d85c18f0c46d3bdb"
+}

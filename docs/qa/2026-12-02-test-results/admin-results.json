@@ -1,0 +1,116 @@
+{
+  "source_commit": "523d7a1644fb7af694301f57c01ad77a4d94e2f6",
+  "node": "24.15.0",
+  "vitest": "5.0.5",
+  "command": "npm test -- --reporter=json --outputFile=<isolated-results>/admin-results.json",
+  "exit_code": 0,
+  "total": 25,
+  "passed": 25,
+  "failed": 0,
+  "pending": 0,
+  "api": "fetch stub in App.test.tsx, not deployed backend",
+  "results": [
+    {
+      "name": "a visitor without a session lands on the login form",
+      "status": "passed"
+    },
+    {
+      "name": "logging in returns to the page the visitor asked for",
+      "status": "passed"
+    },
+    {
+      "name": "a wrong password shows the error and stays on the form",
+      "status": "passed"
+    },
+    {
+      "name": "too many attempts tells the visitor to wait",
+      "status": "passed"
+    },
+    {
+      "name": "an existing session opens the dashboard and logging out returns to the form",
+      "status": "passed"
+    },
+    {
+      "name": "ProfilePage: successfully changes password with matching input",
+      "status": "passed"
+    },
+    {
+      "name": "ProfilePage: reports validation errors for mismatched passwords or short password",
+      "status": "passed"
+    },
+    {
+      "name": "ProfilePage: displays server error when current password is wrong",
+      "status": "passed"
+    },
+    {
+      "name": "AccountsPage: lists accounts and disallows locking oneself",
+      "status": "passed"
+    },
+    {
+      "name": "AccountsPage: creates a new account via the form",
+      "status": "passed"
+    },
+    {
+      "name": "AccountsPage: resets password for another account",
+      "status": "passed"
+    },
+    {
+      "name": "AccountsPage: updates display name of an account",
+      "status": "passed"
+    },
+    {
+      "name": "AccountsPage: deletes an account after confirmation",
+      "status": "passed"
+    },
+    {
+      "name": "DashboardPage: loads and renders summary metrics, funnel, hotspots, endings, and choices",
+      "status": "passed"
+    },
+    {
+      "name": "DashboardPage caps completion rates when players started before the date range",
+      "status": "passed"
+    },
+    {
+      "name": "DashboardPage: toggles between caught and quit locations",
+      "status": "passed"
+    },
+    {
+      "name": "DashboardPage: changing date range preset re-fetches dashboard",
+      "status": "passed"
+    },
+    {
+      "name": "DashboardPage: displays error alert and allows retry when API fails",
+      "status": "passed"
+    },
+    {
+      "name": "DashboardPage: displays clean empty state when database has 0 events",
+      "status": "passed"
+    },
+    {
+      "name": "PuzzlesPage: lists puzzles with their state and links to the detail page",
+      "status": "passed"
+    },
+    {
+      "name": "PuzzleDetailPage: adds a valid hash and saves a new attempt limit",
+      "status": "passed"
+    },
+    {
+      "name": "PuzzleDetailPage: shows the server's reason when enabling without a hash",
+      "status": "passed"
+    },
+    {
+      "name": "PuzzleDetailPage: rejects a malformed hash before calling the server",
+      "status": "passed"
+    },
+    {
+      "name": "PuzzleDetailPage: asks before removing a hash and keeps it when cancelled",
+      "status": "passed"
+    },
+    {
+      "name": "PuzzleDetailPage: explains when the browser cannot hash the file",
+      "status": "passed"
+    }
+  ],
+  "raw_json_sha256": "c938f444b2312d1c3afae045707651812dcc1ef5324187639b233077114ce747",
+  "production_build": "npm run build: exit 0"
+}
