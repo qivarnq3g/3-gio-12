@@ -1,0 +1,105 @@
+{
+  "checkedAt": "2026-12-02T17:28:38.751384+00:00",
+  "checks": {
+    "TC22": {
+      "assignedSession": 200,
+      "testAccountCreated": 201,
+      "testLogin": 200,
+      "testSelfLock": 409,
+      "testSelfDelete": 409,
+      "wrongPasswordStatuses": [
+        401,
+        401,
+        401,
+        401,
+        401
+      ],
+      "correctAfterFiveWrong": 401,
+      "genericErrors": true,
+      "full15MinuteWaitVerified": false,
+      "selfGuardScope": "test account and assigned account",
+      "assignedAccountGuards": {
+        "selfLock": 409,
+        "selfDelete": 409,
+        "sessionStillValid": 200
+      },
+      "status": "Chưa kiểm đủ",
+      "limitation": "Đã kiểm bị chặn ngay sau 5 lần sai; chưa đo đủ thời hạn 15 phút trước khi dọn tài khoản thử."
+    },
+    "TC28Start": {
+      "acceptedStatus": 200,
+      "result": "accepted",
+      "temporaryEnable": true
+    },
+    "TC33": {
+      "baselineLimit": 5,
+      "windowMinutes": 60,
+      "wrongAttempts": [
+        {
+          "status": 200,
+          "result": "rejected",
+          "attemptsRemaining": 4
+        },
+        {
+          "status": 200,
+          "result": "rejected",
+          "attemptsRemaining": 3
+        },
+        {
+          "status": 200,
+          "result": "rejected",
+          "attemptsRemaining": 2
+        },
+        {
+          "status": 200,
+          "result": "rejected",
+          "attemptsRemaining": 1
+        },
+        {
+          "status": 200,
+          "result": "rejected",
+          "attemptsRemaining": 0
+        }
+      ],
+      "sixthStatus": 429,
+      "retryAfterSeconds": 3584,
+      "detailIncludesRetry": true
+    },
+    "TC28End": {
+      "removedHashStatus": 200,
+      "removedHashResult": "rejected",
+      "loweredLimit": 3,
+      "nextStatusAfterThreeWrong": 429,
+      "historyNewestFirst": true
+    },
+    "cleanup": {
+      "configRestoreStatus": 200,
+      "spareSolutionIdDeleteStatus": 204,
+      "baselineConfigRestored": true,
+      "originalSolutionsPreserved": true,
+      "testAccountPending15MinuteRecheck": false,
+      "testAccountDeleteStatus": 204
+    },
+    "TC26": {
+      "exportStatuses": {
+        "summary": 200,
+        "events": 200
+      },
+      "utf8BOM": true,
+      "validUtf8": true,
+      "summaryRowCountMatchesDashboardSchema": true,
+      "playersMatch": true,
+      "sessionsMatch": true,
+      "playtimeMatch": true,
+      "eventsAvailable": false,
+      "vietnameseTextAvailable": false,
+      "application": "Apple Numbers; both CSVs opened; summary 4 columns, events 19 columns",
+      "status": "Chưa kiểm đủ"
+    },
+    "TC24": {
+      "status": "Chưa kiểm đủ",
+      "reason": "Before 06:00 Windows acceptance window; no synthetic telemetry sent",
+      "dashboardHTTP": 200
+    }
+  }
+}

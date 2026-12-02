@@ -80,7 +80,7 @@ namespace BaGio12.Story
             HudKit.Heading(left, PhoneHeaderTop, story.State.clock, "Máy Ngân", listWidth);
             CloseAction("Cất máy");
             if (DrawNganHome(NganTabs, NganTabLabels, NganTab, OpenNganTab)) return;
-            float top = 250;
+            float top = PhoneHeaderTop + 180;
             var body = new Rect(left, top, listWidth, PhoneScreen.yMax - top - 30);
             switch (NganTab)
             {

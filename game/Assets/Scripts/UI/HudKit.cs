@@ -84,9 +84,9 @@ namespace BaGio12.Gameplay
         static int promptFrame = -1;
         static readonly HudSwap subtitle = new HudSwap();
         static readonly HudFade subtitleFade = new HudFade();
-        static string subtitleSpeaker = "", subtitleLine = "";
         public static float SubtitleScale { get; set; } = 1;
         public static float SubtitleBackdrop { get; set; } = .72f;
+        static string subtitleSpeaker = "", subtitleLine = "";
 
         static Font Regular { get { if (regular == null) regular = Resources.Load<Font>("Fonts/BeVietnamPro-Regular"); return regular; } }
         static Font Medium { get { if (medium == null) medium = Resources.Load<Font>("Fonts/BeVietnamPro-Medium"); return medium; } }
@@ -404,7 +404,7 @@ namespace BaGio12.Gameplay
             return index;
         }
 
-                public static int Choices(HudChoices list, float x, float y, IList<string> labels, IList<bool> enabled = null, float size = 32, float rowHeight = 70, float width = 900, bool explicitChoice = false, bool wrap = false)
+        public static int Choices(HudChoices list, float x, float y, IList<string> labels, IList<bool> enabled = null, float size = 32, float rowHeight = 70, float width = 900, bool explicitChoice = false, bool wrap = false)
         {
             int count = labels.Count;
             if (count == 0) return -1;

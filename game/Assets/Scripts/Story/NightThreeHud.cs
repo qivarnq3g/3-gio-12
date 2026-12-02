@@ -141,7 +141,7 @@ namespace BaGio12.Story
             if (!ngan && Array.IndexOf(ThreeOwnTabs, threeTab) < 0) threeTab = "contacts";
             string shownTab = threeTab == "history" ? "stranger" : threeTab;
             if (ngan && DrawNganHome(tabs, labels, shownTab, tab => OpenThreePhoneTab(tab))) return;
-            float top = ngan ? 250 : DrawTabStrip(tabs, labels, shownTab, tab => OpenThreePhoneTab(tab));
+            float top = ngan ? PhoneHeaderTop + 180 : DrawTabStrip(tabs, labels, shownTab, tab => OpenThreePhoneTab(tab));
             var body = new Rect(left, top, listWidth, PhoneScreen.yMax - top - 30);
             var items = new List<(string label, Action run, bool enabled)>();
             bool calculator = false;

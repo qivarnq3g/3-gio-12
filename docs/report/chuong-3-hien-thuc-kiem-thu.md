@@ -95,7 +95,53 @@ Phạm vi bản nộp chỉ gồm ba đêm đầu, trong khi đường truyện 
 
 <!-- Người viết: Tiên. Gồm: quy trình Blender sang Unity, phong cách hình ảnh, danh sách model và đồ vật đã dựng, ảnh Solid cạnh ảnh thật. Thắng bổ sung phần môi trường (hẻm, nhà trọ, phòng 7, quán cơm, công an phường). Nguồn: game/Assets/Art/_Source/NGUON.md, CONTRIBUTING.md. -->
 
-Phần này đang được soạn.
+### Phong cách hình ảnh và nguồn mô hình
+
+Trò chơi chọn phong cách tả thực để hẻm, nhà trọ và các đồ vật sinh hoạt có tỷ lệ và chất liệu quen thuộc khi nhìn từ góc nhìn thứ nhất. Nhóm dựng hình theo kích thước thực, dùng ảnh vân quét cho các bề mặt như bê tông, tường sơn và kim loại, rồi dùng vật liệu URP Lit để xử lý độ nhám và phản xạ trong cảnh. Các vật như điện thoại, xe máy và đồ dùng trong phòng được giữ những chi tiết cần thiết khi người chơi đến gần hoặc tương tác.
+
+Nhóm tự dựng các mô hình cần khớp với bố cục và tương tác, đồng thời dùng tài sản quét CC0 của Poly Haven và một số mô hình Sketchfab có giấy phép CC BY. Với xe Cub, nhóm bỏ logo và chữ của hãng, chỉnh chiều dài về 1,80 m, tách các bộ phận và dựng lại hai bánh khi lưới giảm bị méo. Mô hình tạo bằng AI được dùng cho một số đồ tĩnh trong tủ kính, chẳng hạn khay sườn nướng. Nhóm hàn đỉnh trùng, giảm lưới của khay còn 2.999 tam giác và chỉnh lại kích thước, gốc tọa độ và ảnh vân trong Blender.
+
+### Quy trình từ Blender sang Unity
+
+1. **Dựng và chuẩn hóa trong Blender 5.2.** Nhóm dùng đơn vị mét, đặt gốc đồ vật tại điểm tiếp xúc sàn và dựng bối cảnh theo tọa độ của khối thô. Cửa và các bộ phận cần chuyển động được tách riêng, với gốc đặt tại trục quay tương ứng. Trước khi xuất, nhóm áp phép xoay và tỷ lệ, trải UV và gán vật liệu theo tên `M_...`.
+2. **Xuất FBX.** Nhóm chỉ xuất các đối tượng cần dùng, chọn hướng trước `-Z` và trục lên `Y`, áp bộ hiệu chỉnh và giữ ảnh vân ngoài FBX. Tệp Blender gốc được lưu trên Drive của nhóm, còn mô hình đã xuất được đặt trong các thư mục đồ vật, bối cảnh hoặc nhân vật của Unity.
+3. **Nhập và kiểm tra trong Unity.** `ModelImportRules` đặt tỷ lệ nhập bằng 1, bỏ camera và đèn, tắt hoạt ảnh cho đồ vật và bối cảnh, rồi ghép vật liệu theo tên. `ArtPipelineCheck` kiểm tra phép biến đổi ở gốc, vị trí đáy, UV và vật liệu. Khi dựng cảnh tả thực, các bề mặt được ánh xạ sang vật liệu URP Lit với ảnh vân tương ứng.
+
+### Mô hình và đồ vật tiêu biểu
+
+| Nhóm | Mô hình và đồ vật đã thực hiện | Cách sử dụng |
+|---|---|---|
+| Vật dụng phòng 7 | Chậu lưỡi hổ, nệm và gối, ba lô đóng và mở, kệ nhựa bốn tầng, đèn bàn kẹp | Kệ tách từng tầng để hiển thị theo tiến độ lắp. Bóng đèn là bộ phận riêng để điều khiển lúc bật đèn. |
+| Xe và đồ trước nhà | Xe Cub và xe Cub có người lái mặc áo mưa, các mẫu xe đỗ, cột điện, cửa xếp, dốc bê tông và cao su | Xe Cub giữ dáng và chi tiết bánh khi nhìn gần. Cửa xếp có khung và cánh trượt riêng. |
+| Đồ dùng mua bán | Xe bánh mì, hộp kiện kệ, bàn nhựa thấp, ly trà sữa, bếp ga, nồi cơm điện và các khay món | Nhóm bổ sung tủ kính, ổ bánh và thẻ quét mã cho xe bánh mì. Khay món được đặt trong tủ kính quán cơm. |
+
+: Mô hình và đồ vật tiêu biểu đã thực hiện
+
+### Đối chiếu mô hình với ảnh chụp
+
+Ảnh Solid cho thấy hình dáng của đèn kẹp khi bỏ qua màu và ảnh vân. Ảnh chụp đặt cạnh mô hình giúp đối chiếu các đặc điểm của đèn tay cân bằng, gồm chao đèn, các thanh tay đòn và lò xo. Nhóm dùng ngàm chữ C cho phiên bản đặt tại phòng 7.
+
+![Mô hình đèn kẹp ở chế độ Solid (trái) và ảnh chụp đèn tay cân bằng (phải)](figures/den-kep-solid-doi-chieu.png)
+
+Ảnh chụp “Two balanced-arm lamps” của TonyTheTiger trên Wikimedia Commons được thu nhỏ và xoay theo hướng hiển thị gốc. Phần ảnh chụp trong hình được chia sẻ theo giấy phép CC BY-SA 3.0. [Ảnh gốc](https://commons.wikimedia.org/wiki/File:Two_balanced-arm_lamps.jpg) · [Giấy phép](https://creativecommons.org/licenses/by-sa/3.0/)
+
+Quy ước xuất và nhập mô hình được ghi trong [hướng dẫn đóng góp](https://github.com/qivarnq3g/3-gio-12/blob/main/CONTRIBUTING.md#model-3d). Thông tin tác giả, nguồn và giấy phép của từng tài sản được ghi trong [danh mục nguồn tài sản](https://github.com/qivarnq3g/3-gio-12/blob/main/game/Assets/Art/_Source/NGUON.md).
+
+### Môi trường ba đêm
+
+Toàn bộ không gian chơi nằm trong một cảnh tả thực, gồm một con hẻm ở Sài Gòn và đoạn đường lớn đầu hẻm. Ba đêm dùng lại cùng cảnh và chỉ mở thêm khu vực theo diễn biến, để người chơi nhận ra những chỗ quen khi trở lại. Bảng 3.4 liệt kê các khu vực và đêm sử dụng.
+
+| Khu vực | Model chính | Đêm | Ghi chú |
+|---|---|---|---|
+| Hẻm | `env_alley`, `env_street_details` | 1, 2, 3 | Mặt tiền nhà ống, khám thờ Ông Địa, cột điện có công tơ, cửa xếp, kệ dép, quảng cáo sơn tường |
+| Nhà trọ và nhà xe | `env_boarding_house`, `env_garage` | 1, 2, 3 | Sảnh tầng trệt, hành lang ba tầng; nhà xe có tôn, xà gồ, bảng tiêu lệnh chữa cháy |
+| Phòng 7 | `env_room7`, nệm trải sàn, kệ nhựa, đèn kẹp | 1, 2, 3 | Phòng của Linh ở tầng 3, cửa là đối tượng riêng để mở, đóng |
+| Đường lớn | `env_main_road`, `env_street_fronts`, `env_street_tree` | 1, 2, 3 | Vỉa hè gạch terrazzo, dốc dắt xe bê tông và cao su, cây đường phố |
+| Tiệm gia dụng, quán cơm | `env_homeware_shop`, `env_rice_shop` | 2 | Hộp kệ nhựa ở tiệm gia dụng; bếp ga, nồi cơm và chồng đĩa sau quầy quán cơm |
+| Cây xăng | `env_gas_station` | 3 | Một điểm trên đường đi của Đêm 3 |
+| Công an phường | `env_police_station`, quầy tiếp nhận | 3 | Cổng sắt, tường vàng, bảng nền đỏ; tên phường hư cấu |
+
+: Khu vực trong cảnh và đêm sử dụng
 
 ## 4. Hiện thực máy chủ, trang quản trị và website câu đố
 
@@ -112,11 +158,85 @@ Nhóm áp dụng một số quy tắc thiết kế khi hiện thực:
 
 Phần máy chủ có 10 lớp kiểm thử tích hợp với 66 phương thức kiểm thử chạy trên PostgreSQL thật trong container; trang quản trị có kiểm thử riêng bằng Vitest. Hai bộ này chạy tự động trong GitHub Actions.
 
+### Trang quản trị
+
+Trang quản trị là ứng dụng một trang viết bằng React và TypeScript, dựng bằng Vite, được proxy ngược phục vụ ở đường dẫn `/admin/`. Trang có năm màn hình: đăng nhập, bảng điều khiển, quản lý câu đố (danh sách và chi tiết từng câu đố), quản lý tài khoản và hồ sơ của người đang đăng nhập. Mọi màn hình trừ đăng nhập nằm sau lớp kiểm tra phiên; khi máy chủ trả mã `401` vì phiên hết hạn hoặc tài khoản bị khóa, trang tự quay về màn hình đăng nhập.
+
+Bảng điều khiển tổng hợp thống kê ẩn danh trong khoảng ngày người quản trị chọn: tổng người chơi, tổng phiên, tổng và trung bình thời gian chơi; số người bắt đầu, hoàn thành, rời bỏ từng đêm (không tính chơi lại); các khu vực người chơi hay bị bắt hoặc thoát game theo từng đêm; các lựa chọn và tỷ lệ các kết thúc. Bảng cho tải hai tệp CSV mã UTF-8 có BOM để mở thẳng bằng Excel: số liệu tổng hợp và toàn bộ sự kiện thô. Màn hình câu đố cho sửa cấu hình, thêm hoặc xóa mã băm đáp án và xem các lần gửi bằng chứng kèm kết quả. Màn hình tài khoản cho thêm tài khoản, đổi tên hiển thị, khóa hoặc mở lại, đặt lại mật khẩu và xóa tài khoản; màn hình hồ sơ cho người đang đăng nhập đổi mật khẩu của mình.
+
+Kiểu dữ liệu TypeScript của trang được sinh tự động từ tệp OpenAPI của hợp đồng mỗi lần chạy, kiểm thử hay build. Vì vậy khi hợp đồng API đổi mà trang chưa sửa theo, bước build báo lỗi ngay thay vì để lỗi lọt ra lúc chạy. Bộ kiểm thử Vitest của trang có 25 trường hợp, kiểm luồng đăng nhập và tạm chặn khi sai nhiều lần, cùng các thao tác chính của từng màn hình (đổi mật khẩu, quản lý tài khoản, bảng điều khiển khi lỗi hoặc chưa có dữ liệu, thêm và xóa mã băm đáp án).
+
+### Website câu đố
+
+Website câu đố là trang HTML tĩnh, đóng vai blog cá nhân “Góc nhỏ của Bống” của nhân vật Ngân, gồm trang chủ, trang giới thiệu, bốn bài viết từ 28/9 đến 2/11/2026 và trang lưu trữ tệp `/drop/`. Nội dung bài viết khớp kịch bản: lời hẹn ngày 3/12 với Linh, chuyện bé Na, buổi hoàng hôn bên sông Sài Gòn và những ngày đếm ngược. Ảnh minh họa và ảnh bằng chứng đều do nhóm tạo, không dùng ảnh thật của người khác.
+
+Câu đố nối game với website theo bốn bước. Người chơi mở phần trong của két trên điện thoại Ngân trong game để lấy tệp ghi âm và chìa giải mã. Tệp ghi âm nghe như một lần thử micro, nhưng phổ âm của nó chứa chữ `/drop` ở dải 7 đến 14 kHz, chỉ thấy khi mở bằng phần mềm xem phổ như Audacity. Trang `/drop/` có một ảnh hoàng hôn, thực chất là ảnh ghép với tệp ZIP mã hóa AES-256; giải nén bằng chìa trong két sẽ được ảnh bằng chứng dép chỉ đỏ và tờ tìm trẻ. Trong luồng đầy đủ, game chỉ gửi mã băm SHA-256. Máy chủ đối chiếu với cấu hình và trả mã mở kết thúc khi khớp. Bản nộp ba đêm chưa mở luồng gửi bằng chứng trong game.
+
+Tệp ghi âm được đặt trong `StreamingAssets` để Unity giữ nguyên từng byte, vì khi Unity nén âm thanh, chữ ở tần số cao có thể mất. Gói bằng chứng được dựng lại bằng script từ các tệp nguồn cố định, nên mã băm của ảnh bằng chứng không đổi giữa các lần dựng và khớp với cấu hình trên máy chủ.
+
 ## 5. Kiểm thử
 
 <!-- Người viết: Thắng. Gồm: bộ test case 33 mục ở docs/test-case.md (bản nháp ở pull request của Quang), kết quả chạy từng test case (ngày, phiên bản, người chạy), tổng hợp lỗi tìm được và đã sửa, kết quả chơi thử kín. Chỉ ghi kết quả đã chạy thật. -->
 
-Phần này đang được soạn.
+### Bộ test case
+
+Nhóm viết 33 test case cho 14 yêu cầu chức năng, lưu ở `docs/test-case.md`. Mỗi yêu cầu có ít nhất một test case. Test case TC-01 đến TC-20 dành cho game, TC-21 đến TC-33 dành cho máy chủ và trang quản trị. Mỗi test case thuộc một trong ba cách kiểm:
+
+- **Tự động trong Unity:** gọi một hàm kiểm tra của Editor ở chế độ `-batchmode`. Hàm thoát mã 0 và ghi một dòng đánh dấu như `NIGHT_ONE_RUNTIME_VALIDATION_PASSED` khi đạt. Các bài đọc hoặc ghi dữ liệu lưu chạy với biến môi trường `THREEGIO12_DATA_ROOT` trỏ vào thư mục tạm, để không đè dữ liệu lưu thật.
+- **Tự động cho máy chủ và trang quản trị:** `dotnet test` chạy các lớp kiểm thử tích hợp trên PostgreSQL trong container, còn `npm test` chạy kiểm thử Vitest của trang quản trị. GitHub Actions chạy hai bộ này ở mỗi pull request và mỗi lần gộp vào nhánh chính.
+- **Kiểm tay:** chơi bản dựng Windows theo các bước ghi trong test case.
+
+### Kết quả kiểm thử tự động
+
+Bảng 3.5 ghi các lần chạy có kết quả lưu lại trên GitHub, gồm bình luận trong các pull request và kết quả GitHub Actions. Các bài trong Unity chạy bằng Unity 6000.3.26f1 trên Windows, do Thắng chạy. Ngày 02/12, Phúc chạy lại bộ kiểm thử máy chủ và trang quản trị trên macOS ở commit `523d7a1`; từ commit này tới commit dựng bản nộp, mã của hai phần này không đổi.
+
+| Bài kiểm | Test case | Ngày, phiên bản | Kết quả |
+|---|---|---|---|
+| Máy chủ: `dotnet test`, 89 lượt kiểm đạt | TC-17, 21, 23, 25, 27, 29, 32 | 25/11, `3157b0f` (GitHub Actions) | Đạt |
+| Trang quản trị: `npm test` | TC-21 | 26/11, `e382152` (GitHub Actions) | Đạt |
+| Máy chủ: `dotnet test`, 89 lượt kiểm đạt, không bỏ qua lượt nào | TC-17, 21, 23, 25, 27, 29, 32 | 02/12, `523d7a1` (macOS) | Đạt |
+| Trang quản trị: `npm test`, 25 lượt kiểm đạt; `npm run build` | TC-21 | 02/12, `523d7a1` (macOS) | Đạt |
+| `NightOneSmoke.Run` | TC-05 | 01/12, `c9447e8` | Đạt |
+| `NightOneReviewRegression.Run` | Đêm 1 | 01/12, `c9447e8` | Đạt |
+| `NightTwoMorningRegression.Write`, `.Read` | Đêm 2 | 01/12, `c9447e8` | Đạt |
+| `BoardingStairwellRegression.Run` | Cầu thang nhà trọ | 01/12, `47c5193` | Đạt |
+| `NightTwoEveningRegression.Run` (bắt buộc model thật) | Đêm 2 | 01/12, `6dda66a` | Đạt |
+| `NightPhoneUiRegression.Run` | TC-06 | 01/12, `6dda66a` | Đạt, chụp đủ 11 ảnh màn hình điện thoại |
+| `AntialiasingSettingRegression.Run` | TC-20 | 01/12, `6dda66a` | Đạt |
+| `AudioSubtitleSettingRegression.Run` | TC-19 | 01/12, `6dda66a` | Đạt |
+| `PauseMenuSessionRegression.Run` | Menu tạm dừng | 01/12, `6dda66a` | Đạt |
+| `SaveProgressRegression.Write`, `.Read` | TC-13, TC-20 | 01/12, `6dda66a` rồi `5432f4c` | Lần đầu `.Read` không đạt; sau khi sửa bài kiểm thì đạt |
+
+: Kết quả các bài kiểm thử tự động đã chạy
+
+Lần chạy đầu của `SaveProgressRegression.Read` báo lỗi `AI timers/lights lost`. Nhóm tìm ra nguyên nhân nằm ở bài kiểm, không phải ở game. Một bản sửa lỗi lái xe ở Đêm 2 đã thêm luật cho người theo dõi trở về chỗ cũ khi người chơi đã qua phần mở đầu, nhưng bản lưu mẫu của bài kiểm vẫn đặt người chơi trong phòng với người theo dõi đang tìm kiếm. Nhóm sửa bài kiểm theo luật mới bằng một pull request riêng, sau đó cả hai bước ghi và đọc đều đạt.
+
+Các bài `NightOneWalkSmoke.Run`, `CameraMotionRegression.Run`, `VietnameseKeysRegression.Run`, `BatchBReplyRegression.Run`, `StealthRegression.Run` và `OnlineServicesRegression.Run` có trong repo nhưng chưa có kết quả chạy được lưu lại trong đợt này, nên chưa ghi vào bảng.
+
+### Kết quả kiểm tay
+
+Bản dựng nộp cuối kỳ dựng từ commit `1de9bed` ngày 01/12, phát hành ở `windows-nop-2026-12-01`. Sau khi tải ZIP về, nhóm đối chiếu mã SHA-256 thấy khớp, giải nén ra rồi mở game và vào được Đêm 1 trên một máy Windows. Trên bản dựng kiểm tổng `kiem-tong-2026-12-02`, game chạy 60 giây không phát sinh exception nào. Với chức năng gửi thống kê, bản dựng trỏ tới máy chủ triển khai gửi sự kiện `n1.parking` lên máy chủ và nhận HTTP 200, sau đó rút đồng ý và nhận HTTP 204 khi máy chủ xóa dữ liệu của hồ sơ thử. Đây mới là một phần của TC-16, chưa kiểm phần xem sự kiện trên trang quản trị.
+
+Các test case kiểm tay còn lại chưa chạy đủ theo các bước trong `docs/test-case.md`. Nhóm đang dựng lại bản nộp để có thêm bản sửa lỗi kẹt sau khi xuống xe, rồi chơi liền từ Đêm 1 tới hết Đêm 3 trên bản đó.
+
+Ngoài Windows, nhóm có thêm hai bản dựng chơi thử. Bản Linux dựng từ commit `8c5348a` được chạy trên một máy Arch Linux thật ngày 30/11: game vào được Đêm 1 ở hẻm 12, bảng số liệu F3 ghi 58 FPS, tường, cửa cuốn và xe máy hiện đúng vật liệu. Lỗi mô hình hiện thành khối màu hồng ở bản Linux đầu tháng 11 không còn xuất hiện sau bản sửa thiết lập đồ họa ngày 04/11; nhóm chưa xác nhận nguyên nhân gốc qua nhật ký của bản lỗi. Bản macOS dựng từ commit `53d25cc` là một bản chung cho cả máy Mac chip Intel và chip Apple. Ngày 01/12, bản này được tải lại từ trang phát hành, đối chiếu SHA-256 thấy khớp, rồi chạy trên một máy Mac chip M2 có 8 GB RAM: qua màn cảnh báo, vào menu, vào hẻm Đêm 1, đổi chất lượng đồ họa từ mức cao xuống mức thấp và thoát bình thường. Ở mức thấp với độ phân giải 1280x720, năm lần đo, mỗi lần 10 giây, cho trung vị 77,3 FPS.
+
+### Lỗi tìm được và đã sửa
+
+Nhóm theo dõi lỗi bằng issue trên GitHub. Mỗi lỗi một issue, kèm tọa độ trên bảng F3 và ảnh chụp. Tính đến đêm 02/12 có 41 issue lỗi (gắn nhãn `loại: lỗi` hoặc có tiêu đề bắt đầu bằng `[Lỗi]`), đã đóng 36. Năm issue còn mở:
+
+- Ráp kệ ở Đêm 2, dây sạc trong phòng 7 và quán cơm ở Đêm 2: bản sửa đã ở nhánh chính, đang chờ kiểm trên bản dựng nộp.
+- Bộ gõ tiếng Việt làm kẹt phím di chuyển và FPS thấp trong cảnh tả thực: chưa có kết quả kiểm lại.
+
+Khi đối chiếu commit của bản dựng nộp với các bản phát hành trước, nhóm phát hiện bản sửa lỗi người chơi bị kẹt sau khi xuống xe ở Đêm 2 và Đêm 3 chỉ nằm trên nhánh riêng dùng để dựng một bản tổng hợp, chưa qua pull request. Nhóm đưa phần mã và vật liệu của bản sửa vào nhánh chính bằng một pull request riêng, giữ nguyên cảnh của nhánh chính, trước khi dựng lại bản nộp.
+
+### Chơi thử kín
+
+Buổi chơi thử kín với người ngoài nhóm chưa tổ chức được, nên chưa có biên bản. Các bản chơi thử `preview-2026-11-25` và `preview-2026-11-28` đã phát hành để chuẩn bị cho buổi này.
+
+### Giới hạn
+
+Bản dựng nộp mới được mở thử trên một máy Windows. Chưa đo FPS trên máy cấu hình thấp, chưa kiểm luồng gửi bằng chứng câu đố từ game tới máy chủ thật (TC-18), và chưa thử với bộ gõ tiếng Việt đang bật (TC-03). Bản Linux chưa thử chế độ đồ họa dự phòng, còn bản macOS dựng từ một commit cũ hơn bản nộp và chưa thử trên máy Mac chip Intel.
 
 ## 6. Triển khai
 
