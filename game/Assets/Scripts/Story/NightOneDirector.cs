@@ -731,6 +731,23 @@ namespace BaGio12.Story
             SyncWorld();
             if (InNightTwo) Morning.RestoreControl();
         }
+        void ShowFloorPhoneScreen()
+        {
+            var model = nganPhone.transform.Find("Ngan phone model");
+            if (model == null) return;
+            var display = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            display.name = "Lit notification screen";
+            var collider = display.GetComponent<Collider>();
+            collider.enabled = false;
+            Destroy(collider);
+            // Use the pickup root so taking or replacing the handset also hides or shows the lit screen.
+            display.transform.SetPositionAndRotation(model.position + Vector3.up * .014f,
+                model.rotation * Quaternion.Euler(90, 0, 0));
+            display.transform.localScale = new Vector3(.063f, .134f, 1);
+            display.transform.SetParent(nganPhone.transform, true);
+            display.GetComponent<MeshRenderer>().sharedMaterial = Resources.Load<Material>("M_NganPhoneScreenGround");
+        }
+
         void SyncWorld()
         {
             if (State.stage > NightStage.Prologue && (State.bikeParked || State.phoneEverPicked || pushBike == null)) State.bikeArrived = true;
@@ -744,9 +761,10 @@ namespace BaGio12.Story
             if (nganPhone != null) nganPhone.SetActive(State.phonePlaced && !State.hasNganPhone);
             if (nganPhone != null && nganPhone.transform.Find("Screen glow") == null)
             {
+                ShowFloorPhoneScreen();
                 var glow = new GameObject("Screen glow").AddComponent<Light>(); glow.transform.SetParent(nganPhone.transform, false);
-                glow.transform.position = nganPhone.transform.position + Vector3.up * .06f;
-                glow.type = LightType.Point; glow.range = 1.1f; glow.intensity = 1.2f; glow.color = new Color(.7f, .85f, 1f); glow.shadows = LightShadows.None;
+                glow.transform.position = nganPhone.transform.position + Vector3.up * .14f;
+                glow.type = LightType.Point; glow.range = .55f; glow.intensity = .065f; glow.color = new Color(.7f, .85f, 1f); glow.shadows = LightShadows.None;
             }
             if (bag != null) bag.SetActive(State.stage >= NightStage.Room);
             if(greyGlove!=null)greyGlove.SetActive(State.helpedLien && State.prologue_beaten>=2);
