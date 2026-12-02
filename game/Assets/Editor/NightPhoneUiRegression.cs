@@ -103,6 +103,12 @@ public static class NightPhoneUiRegression
     }
     // EditorApplication.update can report the desktop Screen size on Retina Mac.
     // Use the size sampled inside the running player's Update instead.
+    // The home grid follows the phone screen top since #198 (NightPhoneHome: top + 310).
+    static float PhotosTileX()
+    {
+        float pad = Mathf.Min(28, viewportPhone.width * .07f);
+        return viewportPhone.x + pad + (viewportPhone.width - 2 * pad) * .375f;
+    }
     static void MouseAt(float x, float y, bool down) => mouseState = new MouseState { position = new Vector2(x * viewportSize.y / 1080f, viewportSize.y - y * viewportSize.y / 1080f), buttons = (ushort)(down ? 1 : 0) };
     static void Key(bool down, UnityEngine.InputSystem.Key key = UnityEngine.InputSystem.Key.Enter) => heldState = down ? new KeyboardState(key) : new KeyboardState();
     static void Tick()
@@ -171,7 +177,7 @@ public static class NightPhoneUiRegression
                     Capture("n2-evening-messages"); break;
                 case 32: Key(true, UnityEngine.InputSystem.Key.Backspace); break;
                 case 33: Key(false); Check(night.NganHomeVisible, "messages back home"); break;
-                case 34: MouseAt(viewportPhone.x + 28 + (viewportPhone.width - 56) * .375f, 410, true); break;
+                case 34: MouseAt(PhotosTileX(), viewportPhone.y + 360, true); break;
                 case 35:
                     mouseState.buttons = 0; Check(!night.NganHomeVisible && night.NganTab == "photos" && night.State.sawPhotos, "mouse did not open Photos: home=" + night.NganHomeVisible + " tab=" + night.NganTab + " pos=" + mouse.position.ReadValue() + " screen=" + Screen.width + "x" + Screen.height); break;
                 case 36: MouseAt(viewportPhone.center.x, viewportPhone.yMax - 20, true); break;
