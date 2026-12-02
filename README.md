@@ -1,6 +1,39 @@
 # 3 GIỜ 12
 
-Game kinh dị 3D góc nhìn thứ ba (Unity), kèm máy chủ thống kê và trang quản trị. Đồ án thực tế Công nghệ phần mềm, UTH.
+Game kinh dị 3D góc nhìn thứ nhất làm bằng Unity, kèm máy chủ thống kê ẩn danh, trang quản trị và website câu đố ngoài game. Đồ án thực tế Công nghệ phần mềm, UTH.
+
+Game có nội dung kinh dị dành cho người từ 18 tuổi trở lên.
+
+## Chơi thử
+
+1. Tải tệp ZIP bản Windows ở [bản phát hành mới nhất](https://github.com/qivarnq3g/3-gio-12/releases/latest).
+2. Giải nén ra một thư mục rồi mở `3gio12.exe`. Windows có thể hiện cảnh báo SmartScreen khi mở lần đầu; bấm "More info" rồi "Run anyway".
+3. Nên tắt bộ gõ tiếng Việt (EVKey, UniKey) trong lúc chơi.
+
+| Phím | Việc |
+|---|---|
+| W, A, S, D | Đi lại |
+| Chuột | Nhìn quanh |
+| Shift | Chạy |
+| C | Cúi người |
+| E | Tương tác; giữ E để đặt máy |
+| 1, 2 | Mở điện thoại thứ nhất, điện thoại thứ hai |
+| Esc | Tạm dừng |
+
+Bản macOS và Linux dựng từ các commit cũ hơn, chỉ dùng để chơi thử: [macOS](https://github.com/qivarnq3g/3-gio-12/releases/tag/mac-preview-53d25cc), [Linux](https://github.com/qivarnq3g/3-gio-12/releases/tag/preview-2026-11-28).
+
+## Hệ thống đang chạy
+
+- Website câu đố: <https://3gio12.qivarn.id.vn>
+- Trang quản trị: <https://3gio12.qivarn.id.vn/admin/>, cần tài khoản quản trị do nhóm cấp.
+- Máy chủ chạy trên máy ảo Azure bằng Docker Compose; cách triển khai ở [docs/deploy-azure.md](docs/deploy-azure.md).
+
+## Tài liệu
+
+- Báo cáo cuối kỳ: nguồn ở [docs/report/](docs/report/), cách dựng bản Word và PDF ở [docs/report/README.md](docs/report/README.md).
+- Thiết kế: [use case](docs/thiet-ke/luoc-do-use-case.md), [kiến trúc](docs/thiet-ke/kien-truc-he-thong.md), [lớp phần game](docs/thiet-ke/luoc-do-lop-game.md), [lớp phần máy chủ](docs/thiet-ke/luoc-do-lop-may-chu.md), [cơ sở dữ liệu](docs/thiet-ke/database-design.md), [trang quản trị](docs/thiet-ke/admin-ui-design.md), [câu đố ngoài game](docs/thiet-ke/cau-do-arg.md).
+- Kiểm thử: [33 test case](docs/test-case.md), kết quả và bằng chứng ở [docs/qa/](docs/qa/).
+- Quy ước đóng góp và dựng model: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Cấu trúc
 
@@ -87,11 +120,6 @@ npm run dev
 ```
 
 Mở trình duyệt: `http://localhost:5173/admin/` (đăng nhập bằng `admin@example.test` / `mat-khau-thu-dai-12`).
-
-## Tài liệu thiết kế
-
-- [Kiến trúc hệ thống](docs/thiet-ke/kien-truc-he-thong.md)
-- [Lược đồ lớp phần game](docs/thiet-ke/luoc-do-lop-game.md)
 
 ## Bản quyền
 

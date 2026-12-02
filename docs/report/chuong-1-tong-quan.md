@@ -30,6 +30,8 @@ Phần mềm gồm ba thành phần chính:
 
 Ngoài ra có website câu đố là trang tĩnh, nơi người chơi tìm bằng chứng để mở kết thúc thật.
 
+Mã nguồn, tài liệu và các bản dựng nằm ở kho GitHub công khai của nhóm tại <https://github.com/qivarnq3g/3-gio-12>; bản chơi Windows tải ở mục phát hành của kho. Website câu đố chạy tại <https://3gio12.qivarn.id.vn>, trang quản trị tại <https://3gio12.qivarn.id.vn/admin/>.
+
 ## 4. Phạm vi
 
 Bản nộp ngày 03/12/2026 gồm toàn bộ máy chủ, trang quản trị và website câu đố, cùng ba đêm đầu của game (đêm 1 đến đêm 3) chơi được từ đầu đến cuối. Các đêm sau được thiết kế ở mức kịch bản và làm tiếp sau học phần. Bản nộp dùng cho chơi thử kín theo lời mời, chưa phát hành công khai.
