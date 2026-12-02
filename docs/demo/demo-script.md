@@ -12,6 +12,7 @@ Theo thông báo của giảng viên, mỗi nhóm có tối đa 5 phút chạy d
   ```
   Muốn vào thẳng sáng Đêm 2 thì chơi trước tới đó với một thư mục lưu khác, rồi lúc demo mở game bằng thư mục ấy và chọn Tiếp tục.
 - Mở sẵn ba tab: website câu đố <https://3gio12.qivarn.id.vn>, trang quản trị <https://3gio12.qivarn.id.vn/admin/> đã đăng nhập, kho GitHub ở trang danh sách pull request.
+- Trước buổi, chơi một lượt có chọn đồng ý gửi thống kê để bảng điều khiển có dữ liệu thật khi demo.
 - Dự phòng: giữ ZIP của bản nộp trước trên máy, và một điện thoại phát mạng nếu mạng phòng học chậm.
 
 ## Năm phút demo
