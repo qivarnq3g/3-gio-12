@@ -21,9 +21,12 @@
   --fill-strong: rgba(120, 120, 128, 0.2);
   --quote-bg: rgba(194, 84, 0, 0.06);
 
-  --bar: rgba(255, 255, 255, 0.72);
-  --bar-edge: rgba(0, 0, 0, 0.08);
-  --bar-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+  --glass-tint: rgba(255, 255, 255, 0.5);
+  --glass-lift: 0 8px 28px rgba(0, 0, 0, 0.12), 0 1px 3px rgba(0, 0, 0, 0.06);
+  --glass-edge: rgba(0, 0, 0, 0.06);
+  --glass-rim: rgba(255, 255, 255, 0.6);
+  --glass-spec: rgba(255, 255, 255, 0.95);
+  --glass-spec-soft: rgba(255, 255, 255, 0.55);
   --thumb: #FFFFFF;
   --thumb-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
 
@@ -52,9 +55,12 @@
     --fill-strong: rgba(120, 120, 128, 0.32);
     --quote-bg: rgba(255, 159, 69, 0.08);
 
-    --bar: rgba(30, 30, 32, 0.72);
-    --bar-edge: rgba(255, 255, 255, 0.10);
-    --bar-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+    --glass-tint: rgba(30, 30, 34, 0.5);
+    --glass-lift: 0 8px 28px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.4);
+    --glass-edge: rgba(0, 0, 0, 0.5);
+    --glass-rim: rgba(255, 255, 255, 0.14);
+    --glass-spec: rgba(255, 255, 255, 0.4);
+    --glass-spec-soft: rgba(255, 255, 255, 0.16);
     --thumb: #636366;
     --thumb-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
   }
@@ -124,11 +130,52 @@ a:hover {
   padding: 0 var(--gutter);
 }
 
+/* Liquid Glass: kính dày, viền bắt sáng, bẻ cong nội dung ở mép.
+   Mọi trình duyệt: làm mờ và tăng bão hòa phần phía sau.
+   Chromium: thêm khúc xạ bằng bộ lọc SVG #liquid (làm mờ nằm trong bộ lọc,
+   nếu ghép blur() của CSS với url() thì Chromium bỏ mất lớp mờ). */
+
 .glass {
-  background: var(--bar);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
-  box-shadow: var(--bar-shadow), 0 0 0 0.5px var(--bar-edge);
+  background: var(--glass-tint);
+  -webkit-backdrop-filter: blur(12px) saturate(180%);
+  backdrop-filter: blur(12px) saturate(180%);
+  box-shadow:
+    var(--glass-lift),
+    0 0 0 0.5px var(--glass-edge),
+    inset 0 0 0 0.5px var(--glass-rim),
+    inset 1.5px 2px 0 -0.5px var(--glass-spec),
+    inset -1px -1.5px 0 -0.5px var(--glass-spec-soft);
+}
+
+@supports (backdrop-filter: url("#liquid")) and (not (-moz-appearance: none)) {
+  .glass {
+    backdrop-filter: url("#liquid");
+  }
+}
+
+.svg-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+/* Nội dung mờ dần khi cuộn vào dưới thanh điều hướng (chỉ trang có thanh). */
+body:has(.site-header)::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 84px;
+  z-index: 15;
+  pointer-events: none;
+  background: linear-gradient(var(--bg) 0%, transparent 100%);
+  opacity: 0.85;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  -webkit-mask-image: linear-gradient(#000 35%, transparent);
+  mask-image: linear-gradient(#000 35%, transparent);
 }
 
 .glass-bar {
@@ -208,6 +255,26 @@ a:hover {
 .site-nav:has(a:nth-child(2):focus-visible)::before {
   opacity: 1;
   transform: translateX(100%);
+}
+
+/* Nhấn giữ: viên chỉ báo phồng lên thành một giọt kính trong. */
+.site-nav:has(a:active)::before {
+  scale: 1.14 1.22;
+  background: rgba(255, 255, 255, 0.28);
+  box-shadow:
+    0 6px 18px rgba(0, 0, 0, 0.16),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.8),
+    inset 1.5px 2px 0 -0.5px rgba(255, 255, 255, 0.95);
+  -webkit-backdrop-filter: blur(2px) saturate(160%);
+  backdrop-filter: blur(2px) saturate(160%);
+}
+
+.site-nav::before {
+  transition:
+    transform 0.45s var(--spring),
+    scale 0.4s var(--spring),
+    background-color 0.2s ease,
+    opacity 0.2s ease;
 }
 
 .site-nav a {
@@ -321,12 +388,11 @@ main.container {
 
 .intro-avatar {
   position: relative;
-  width: 80px;
-  height: 80px;
-  margin: -40px 0 0 24px;
-  padding: 4px;
+  width: 84px;
+  height: 84px;
+  margin: -42px 0 0 24px;
+  padding: 5px;
   border-radius: 50%;
-  background: var(--bg);
 }
 
 .intro-avatar img {
@@ -399,8 +465,8 @@ main.container {
   margin-top: -6.5px;
   background: var(--text-muted);
   opacity: 0.5;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9.5 5.5 16 12l-6.5 6.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9.5 5.5 16 12l-6.5 6.5'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
 .post-row-text {
@@ -623,21 +689,36 @@ main.container {
 }
 
 .drop-file {
-  padding: 6px;
+  position: relative;
 }
 
 .drop-file .evidence-img-preview {
   width: 100%;
-  max-height: 420px;
+  min-height: 260px;
+  max-height: 440px;
   object-fit: cover;
-  border-radius: calc(var(--r-panel) - 6px);
+  border-radius: 26px;
 }
 
+/* Thanh tệp là kính nổi trên ảnh, góc đồng tâm với ảnh (26 - 10). */
 .file-row {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 8px 8px 12px;
+  padding: 8px 8px 8px 10px;
+  border-radius: 16px;
+  /* Chữ nằm trực tiếp trên ảnh sáng nên kính đục hơn thanh điều hướng. */
+  --glass-tint: rgba(255, 255, 255, 0.74);
+}
+
+@media (prefers-color-scheme: dark) {
+  .file-row {
+    --glass-tint: rgba(28, 28, 32, 0.72);
+  }
 }
 
 .file-row .app-icon {
@@ -654,7 +735,9 @@ main.container {
 .file-name {
   font-size: 15px;
   font-weight: 600;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .file-size {
@@ -775,11 +858,11 @@ main.container {
   }
 
   .file-row {
-    flex-wrap: wrap;
+    gap: 10px;
   }
 
   .file-row .btn-download {
-    width: 100%;
+    padding: 0 14px;
   }
 }
 
@@ -788,6 +871,10 @@ main.container {
     background: var(--surface);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+  }
+
+  body:has(.site-header)::before {
+    display: none;
   }
 }
 

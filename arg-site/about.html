@@ -9,6 +9,15 @@
 </head>
 <body>
 
+  <svg class="svg-defs" aria-hidden="true" focusable="false">
+    <filter id="liquid" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="3" result="blur"/>
+      <feImage href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22 preserveAspectRatio=%22none%22%3E %3ClinearGradient id=%22x%22 x1=%220%22 x2=%221%22 y1=%220%22 y2=%220%22%3E %3Cstop offset=%220%22 stop-color=%22#ff0000%22/%3E %3Cstop offset=%22.12%22 stop-color=%22#800000%22/%3E %3Cstop offset=%22.88%22 stop-color=%22#800000%22/%3E %3Cstop offset=%221%22 stop-color=%22#000000%22/%3E %3C/linearGradient%3E %3ClinearGradient id=%22y%22 x1=%220%22 x2=%220%22 y1=%220%22 y2=%221%22%3E %3Cstop offset=%220%22 stop-color=%22#00ff00%22/%3E %3Cstop offset=%22.3%22 stop-color=%22#008000%22/%3E %3Cstop offset=%22.7%22 stop-color=%22#008000%22/%3E %3Cstop offset=%221%22 stop-color=%22#000000%22/%3E %3C/linearGradient%3E %3Crect width=%22100%22 height=%22100%22 fill=%22url%28#x%29%22/%3E %3Crect width=%22100%22 height=%22100%22 fill=%22url%28#y%29%22 style=%22mix-blend-mode:screen%22/%3E %3C/svg%3E" preserveAspectRatio="none" result="map"/>
+      <feDisplacementMap in="blur" in2="map" scale="56" xChannelSelector="R" yChannelSelector="G" result="bent"/>
+      <feColorMatrix in="bent" type="saturate" values="1.7"/>
+    </filter>
+  </svg>
+
   <header class="site-header">
     <div class="glass-bar glass">
       <a class="brand" href="index.html">
