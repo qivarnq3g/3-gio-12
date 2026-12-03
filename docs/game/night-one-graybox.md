@@ -85,7 +85,7 @@ Menu `3 Gio 12/Night 1/Create Graybox` ghi đè scene khối thô này; không c
 - Ba lô đã dời được giữ đúng vị trí và mở hé ngăn chính; chưa dời thì chuyển lên nệm khi UI che. Nhánh không cầm máy dùng cắt đen 0.25 giây lúc ngồi xuống, không dịch vật ngay trước mắt.
 - Lô D trả lời từng câu gửi sau 21:26. Cô Liên chìa găng xám ở mức bị tóm 2; tiếng thở khi chạy/lên cầu thang giữ tới hết đêm.
 - Báo thức chỉ phát ở người chơi khi đang cầm máy và máy bật; không phát trong phòng nếu máy nằm ở nhà xe.
-- Đèn nhà xe bật từ mức cảnh giác 1. Hai xe máy có đèn pha đi qua sau khi rời đầu hẻm; độ sáng xét nón sáng và vật chắn. Lịch cô Liên 40–55 giây tính từ lúc rời đầu hẻm, không từ mở scene.
+- Đèn nhà xe bật từ mức cảnh giác 1. Hai xe máy có đèn pha đi qua sau khi rời đầu hẻm; độ sáng xét nón sáng và vật chắn (tạm tắt từ 03/12/2026, xem `docs/kich-ban/dem-1.md`). Lịch cô Liên 40–55 giây tính từ lúc rời đầu hẻm, không từ mở scene.
 - Layer `Player` / `FirstPersonArms`, URP camera stacking và kiểm trần đủ chiều cao dùng chung được áp dụng cho cả phòng thử #6 và scene đêm 1.
 
 ### Sự kiện và hợp đồng API
