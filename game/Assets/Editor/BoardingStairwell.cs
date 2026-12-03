@@ -76,8 +76,9 @@ public static class BoardingStairwell
     public struct Rail { public Vector3 low, high; public bool ascendsWest; }
 
     // Each handrail is one connected steel tube running diagonally the length of a flight.
-    public static List<Rail> Rails(Mesh mesh, int sub)
+    public static List<Rail> Rails(Mesh mesh, int sub, Rect? searchArea = null)
     {
+        var well = searchArea ?? Well;
         var v = mesh.vertices; var tris = mesh.GetTriangles(sub);
         var parent = new Dictionary<int, int>();
         var key = new Dictionary<Vector3Int, int>();
@@ -87,14 +88,14 @@ public static class BoardingStairwell
         for (int t = 0; t < tris.Length; t += 3)
         {
             var c = (v[tris[t]] + v[tris[t + 1]] + v[tris[t + 2]]) / 3;
-            if (!Well.Contains(new Vector2(c.x, c.z))) continue;
+            if (!well.Contains(new Vector2(c.x, c.z))) continue;
             int a = Find(Id(tris[t]));
             for (int k = 1; k < 3; k++) { int r = Find(Id(tris[t + k])); if (r != a) parent[r] = a; }
         }
         for (int t = 0; t < tris.Length; t += 3)
         {
             var c = (v[tris[t]] + v[tris[t + 1]] + v[tris[t + 2]]) / 3;
-            if (!Well.Contains(new Vector2(c.x, c.z))) continue;
+            if (!well.Contains(new Vector2(c.x, c.z))) continue;
             for (int k = 0; k < 3; k++) { int r = Find(Id(tris[t + k])); if (!members.TryGetValue(r, out var l)) members[r] = l = new List<int>(); l.Add(tris[t + k]); }
         }
         var rails = new List<Rail>();
