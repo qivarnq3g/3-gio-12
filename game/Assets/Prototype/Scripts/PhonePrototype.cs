@@ -138,7 +138,9 @@ namespace BaGio12.Prototype
             if (boundPlayer != null) boundPlayer.PhoneChanged -= OnPlayerPhoneChanged;
         }
 
-        string morningThreadKey;
+        string morningThreadKey, followupHomeKey;
+        bool followupHomeShown;
+        readonly List<VisualElement> followupTiles = new List<VisualElement>();
         readonly List<VisualElement> morningReplies = new List<VisualElement>();
 
         public bool MorningThreadVisible { get; private set; }
@@ -147,6 +149,26 @@ namespace BaGio12.Prototype
         {
             var director = boundDirector;
             var morning = director != null ? director.Morning : null;
+            if (morning != null && morning.FollowupHomeVisible)
+            {
+                MorningThreadVisible = false; morningThreadKey = null;
+                followupHomeShown = true;
+                if (powerBarElement != null) powerBarElement.style.display = DisplayStyle.None;
+                if (!IsOpen) SetPhoneOpen(true);
+                SetClock(director.State.clock);
+                morning.FollowupApps(out var tabs, out _);
+                string homeKey = morning.FollowupPhoneTitle + string.Join("|", tabs);
+                if (homeKey != followupHomeKey || screenHost.childCount == 0 || screenHost[0].name != "home")
+                { followupHomeKey = homeKey; ShowHome(); }
+                for (int i = 0; i < followupTiles.Count; i++)
+                    followupTiles[i].style.backgroundColor = i == morning.PhoneHomeSelection ? AccentSoft : Color.clear;
+                return;
+            }
+            if (followupHomeShown)
+            {
+                followupHomeShown = false; followupHomeKey = null;
+                SetPhoneOpen(false);
+            }
             bool visible = morning != null && morning.MorningChatVisible;
             if (!visible)
             {
@@ -193,7 +215,7 @@ namespace BaGio12.Prototype
             if (phoneOverlay == null) return;
             SyncMorningThread();
             if (!IsOpen || phoneOverlay?.panel == null) return;
-            bool projected = boundPlayer != null && boundPlayer.ActivePhone == 1 && HeldPhoneView.Available;
+            bool projected = boundPlayer != null && boundPlayer.ActivePhone != 0 && HeldPhoneView.Available;
             if (projected != projectedPhone) SetProjectedPhone(projected);
             if (!projected) return;
 
@@ -1053,6 +1075,9 @@ namespace BaGio12.Prototype
 
         void ShowHome()
         {
+            var followup = boundDirector != null && (boundDirector.InNightTwo || boundDirector.InNightThree)
+                ? boundDirector.Morning : null;
+            if (followup != null) followup.ReturnToPhoneHome();
             var s = new VisualElement();
             Cover(s, "Scenes/phong-tro", new Color(0.72f, 0.72f, 0.72f));
             var shade = new VisualElement(); shade.style.position = Position.Absolute; shade.style.left = shade.style.right = shade.style.top = 0; shade.style.height = 700;
@@ -1060,9 +1085,43 @@ namespace BaGio12.Prototype
 
             var widget = new VisualElement(); widget.style.marginTop = 170; widget.style.marginLeft = 72; widget.pickingMode = PickingMode.Ignore;
             var wt = T(now, 150, Ink, lightFont); wt.style.letterSpacing = -4; Shadow(wt); widget.Add(wt);
-            var wd = T(data.lockDate, 34, Ink); Shadow(wd); widget.Add(wd);
+            var wd = T(followup != null ? followup.FollowupPhoneDate : data.lockDate, 34, Ink); Shadow(wd); widget.Add(wd);
+            if (followup != null) widget.Add(T(followup.FollowupPhoneTitle, 30, Ink));
             s.Add(widget);
 
+            followupTiles.Clear();
+            if (followup != null)
+            {
+                followup.FollowupApps(out var appIds, out var labels);
+                for (int row = 0; row * 4 < appIds.Length; row++)
+                {
+                    var appRow = Row();
+                    appRow.style.marginTop = row == 0 ? 100 : 40;
+                    appRow.style.paddingLeft = 32; appRow.style.paddingRight = 32;
+                    for (int i = row * 4; i < Mathf.Min(appIds.Length, row * 4 + 4); i++)
+                    {
+                        string id = appIds[i];
+                        Action open = () => followup.OpenFollowupApp(id);
+                        VisualElement tile;
+                        if (id == "messages" || id == "stranger" || id == "linh" || id == "contacts")
+                            tile = App("Icons/icon-tic", labels[i], open);
+                        else if (id == "photos" || id == "profile" || id == "devices")
+                            tile = App("Icons/icon-nimbo", labels[i], open);
+                        else if (id == "storage" || id == "vault")
+                            tile = App("Icons/icon-mosa", labels[i], open);
+                        else
+                        {
+                            string icon = id == "camera" ? IcCamera : id == "video" ? IcPlay : id == "lock" ? IcLock : id == "calculator" || id == "clock" || id == "health" ? id : IcMore;
+                            tile = AppVector(icon, labels[i], new Color(.35f, .42f, .5f), open);
+                        }
+                        tile.name = "FollowupApp-" + id;
+                        Radius(tile, 24); appRow.Add(tile); followupTiles.Add(tile);
+                    }
+                    s.Add(appRow);
+                }
+            }
+            else
+            {
             var grid = Row(); grid.style.marginTop = 110; grid.style.paddingLeft = 32; grid.style.paddingRight = 32; grid.style.justifyContent = Justify.SpaceAround;
             grid.Add(App("Icons/icon-tic", "Tíc", ShowTicList));
             grid.Add(App("Icons/icon-nimbo", "Nimbo", ShowNimbo));
@@ -1074,6 +1133,7 @@ namespace BaGio12.Prototype
             grid2.Add(AppVector(IcLock, "Cài đặt", new Color(0.35f, 0.42f, 0.5f), ShowSettings));
             s.Add(grid2);
 
+            }
             var dots = Row(); dots.style.position = Position.Absolute; dots.style.bottom = 120; dots.style.left = 0; dots.style.right = 0; dots.style.justifyContent = Justify.Center;
             for (int i = 0; i < 3; i++) { var d = new VisualElement(); d.style.width = d.style.height = 12; Radius(d, 6); d.style.marginLeft = d.style.marginRight = 7; d.style.backgroundColor = i == 0 ? Ink : Faint; dots.Add(d); }
             s.Add(dots);
@@ -1213,7 +1273,7 @@ namespace BaGio12.Prototype
             var s = AppScreen();
             var head = Row(); head.style.marginTop = 92; head.style.height = 140; head.style.paddingLeft = 20; head.style.paddingRight = 44;
             head.style.borderBottomWidth = 1; head.style.borderBottomColor = Hair; head.style.flexShrink = 0;
-            var b = Icon(IcBack, 44, Ink); Pad(b, 22); b.RegisterCallback<PointerUpEvent>(_ => { if (c.id == "morning-thread") CloseViaPlayerOrDirect(); else GoBack(); }); head.Add(b);
+            var b = Icon(IcBack, 44, Ink); Pad(b, 22); b.RegisterCallback<PointerUpEvent>(_ => { if (c.id == "morning-thread") boundDirector.Morning.ReturnToPhoneHome(); else GoBack(); }); head.Add(b);
             head.Add(Avatar(c.name, 84));
             var nm = new VisualElement(); nm.style.marginLeft = 24; nm.style.flexGrow = 1;
             nm.Add(T(c.name, 38, Ink, boldFont));
@@ -1732,6 +1792,19 @@ namespace BaGio12.Prototype
                     Shape(true, P(0.58f, 0.22f), P(0.72f, 0.22f), P(0.72f, 0.78f), P(0.58f, 0.78f)); break;
                 case "close":
                     Line(P(0.22f, 0.22f), P(0.78f, 0.78f)); Line(P(0.78f, 0.22f), P(0.22f, 0.78f)); break;
+                case "calculator":
+                    Shape(false, P(.22f,.12f), P(.78f,.12f), P(.78f,.88f), P(.22f,.88f));
+                    Shape(false, P(.32f,.22f), P(.68f,.22f), P(.68f,.38f), P(.32f,.38f));
+                    for (int i=0;i<6;i++) Circle(P(.36f+i%2*.28f,.52f+i/2*.13f),.025f,true);
+                    break;
+                case "clock":
+                    Circle(P(.5f,.5f),.35f,false);
+                    Line(P(.5f,.5f),P(.5f,.25f)); Line(P(.5f,.5f),P(.7f,.6f));
+                    break;
+                case "health":
+                    Shape(false, P(.12f,.12f), P(.88f,.12f), P(.88f,.88f), P(.12f,.88f));
+                    Line(P(.5f,.28f),P(.5f,.72f)); Line(P(.28f,.5f),P(.72f,.5f));
+                    break;
                 case "phone":
                     Shape(false, P(0.26f, 0.14f), P(0.74f, 0.14f), P(0.74f, 0.86f), P(0.26f, 0.86f));
                     Circle(P(0.5f, 0.76f), 0.05f, true);

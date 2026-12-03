@@ -307,6 +307,7 @@ namespace BaGio12.Story
 
         void DrawOwnPhone()
         {
+            if (DrawNganHome(MorningOwnApps, MorningOwnLabels, "health", OpenFollowupApp)) return;
             PhoneLayout(out float left, out float listWidth, out _, out _);
             HudKit.Heading(left, PhoneHeaderTop, story.State.clock, "Máy của bạn", listWidth);
             CloseAction("Cất máy");
@@ -326,12 +327,13 @@ namespace BaGio12.Story
         }
 
         public bool MorningChatVisible => story.InNightTwo && State.stage < MorningStage.Evening &&
-            State.stage != MorningStage.Ended && page == "" && !Transitioning && story.player.ActivePhone == 1;
+            State.stage != MorningStage.Ended && page == "" && !Transitioning && story.player.ActivePhone == 1 && !nganHome;
         public bool CanReplyMorningChat => CanReplyRoom;
         public int MorningReplySelection => screenChoices.selected;
 
         void DrawNganMorning()
         {
+            if (DrawNganHome(MorningNganApps, MorningNganLabels, "messages", OpenFollowupApp)) return;
             if (BaGio12.Prototype.PhonePrototype.Instance != null)
             {
                 CloseAction("Cất máy");

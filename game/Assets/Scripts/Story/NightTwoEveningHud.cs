@@ -77,9 +77,9 @@ namespace BaGio12.Story
         void DrawNganEvening()
         {
             PhoneLayout(out float left, out float listWidth, out float choiceX, out float choiceWidth);
+            if (DrawNganHome(NganTabs, NganTabLabels, NganTab, OpenNganTab)) return;
             HudKit.Heading(left, PhoneHeaderTop, story.State.clock, "Máy Ngân", listWidth);
             CloseAction("Cất máy");
-            if (DrawNganHome(NganTabs, NganTabLabels, NganTab, OpenNganTab)) return;
             float top = PhoneHeaderTop + 180;
             var body = new Rect(left, top, listWidth, PhoneScreen.yMax - top - 30);
             switch (NganTab)
