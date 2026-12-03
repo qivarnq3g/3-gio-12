@@ -14,10 +14,11 @@ Scene kiểm tra: `Assets/Scenes/Night01/NightOneGraybox.unity`. Các điểm n�
 | Thấy người chơi | Nón nhìn 90°, tầm 8 m; tường/xe che raycast. Chú ý tăng theo sáng/tối, cúi và chạy |
 | Nghe | Tiếng chạy làm observer gần nhất đủ điều kiện trong 5 m quay về nguồn; tiếng thở khi nấp sau lần bắt thứ hai được mọi observer đang hiện diện trong 3 m nghe thấy, kể cả đang nghi/đuổi/tìm; tiếng hô lan trong 15 m |
 | Observer vắng mặt | Cô Liên chưa tới giờ và actor inactive không phản ứng. Hết khung giờ 40–55 giây chỉ ẩn nếu không còn nghi/đuổi/tìm; cuộc đuổi đang diễn ra được tiếp tục, mất dấu thì tìm tới khoảng 20 giây rồi mới ẩn |
-| Nghi → đuổi → tìm | Tiếp cận vị trí nhìn thấy lần cuối; đuổi khi phát hiện trong nhà xe/đặt máy hoặc thấy lại; mất tầm nhìn thì tìm rồi bỏ |
+| Nghi → đuổi → tìm | Tiếp cận vị trí nhìn thấy lần cuối; đuổi khi phát hiện trong nhà xe/đặt máy hoặc thấy lại; mất tầm nhìn thì tìm theo kế hoạch, tối đa bốn điểm: chạy tới chỗ thấy lần cuối, đi tiếp 4 m theo hướng người chơi đang chạy, rồi soi các điểm nấp trong 10 m, ưu tiên điểm nằm theo hướng chạy và bỏ điểm người khác đang soi. Mỗi điểm đứng nhìn trái phải 1,5 giây; tìm đủ 20 giây thì bỏ |
+| Bỏ cuộc | Hết 15 giây nghi, 20 giây tìm, hoặc người chơi cắt dấu thì người theo dõi đi bộ về chỗ cũ, trên đường về vẫn nhìn và nghe được. Chỉ dịch chuyển về chỗ cũ khi đã hết khung giờ xuất hiện, khi phần mở đầu kết thúc, khi người chơi quay lại đầu hẻm hoặc khi chơi lại sau lần bị bắt |
 | Cắt dấu | Đứng yên ở điểm nấp và ngoài tầm nhìn tất cả observer liên tục 8 giây; di chuyển quá 5 cm khỏi vị trí bắt đầu đếm hoặc bị nhìn thấy thì đếm lại |
 | Đèn pin | Phải rọi đúng liên tục 1 giây, trong 5 m, có tầm nhìn. Lệch tia hoặc bị che làm thời gian rọi về 0 |
-| Bắt gần | Kẻ đuổi trong 1,2 m bắt được cả bên hông/sau lưng nếu raycast giữa hai người không bị che; tường/xe vẫn chặn bắt, độc lập với nón nhìn 90° |
+| Bắt gần | Kẻ đuổi trong 1,2 m bắt được cả bên hông/sau lưng nếu raycast giữa hai người không bị che; tường/xe vẫn chặn bắt, độc lập với nón nhìn 90°. Người đang tìm tới cách người chơi dưới 1 m mà không bị che thì phát hiện và chuyển sang đuổi |
 | Đặt máy | Cúi, giữ E 2 giây, không có người đang nghi/đuổi/tìm. Đặt xong thì đường quay về không còn bị bắt |
 
 `NightObserver` giữ máy trạng thái và NavMesh; `NightOneDirector` điều phối tiếng động, điểm nấp, hậu quả bị bắt và chuyển màn. Các observer đứng yên không bắt buộc có NavMeshAgent; mọi truy cập agent ở Update/Start được kiểm tra null.

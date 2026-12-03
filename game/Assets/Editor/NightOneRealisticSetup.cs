@@ -18,7 +18,6 @@ public static class NightOneRealisticSetup
     const string MatRoot = "Assets/Scenes/Night01/Materials";
     const string PoliceStation = "env_police_station";
     const string PoliceDesk = "Night3_PoliceDesk";
-    const string FpsArmsPath = "Assets/Prefabs/Player/NightOneFpsArms.prefab";
     static Transform blockout, gameplay;
     static readonly List<string> missing = new List<string>();
     static readonly List<NightObserver> watchers = new List<NightObserver>();
@@ -116,6 +115,28 @@ public static class NightOneRealisticSetup
             collider.size = bounds.size;
         }
         return instance;
+    }
+
+    // The ground-floor passage under the second flight runs on under the landing; env_boarding_house is unpacked
+    // in the scene, so its import patch (BoardingStairwell) supplies the wall's look and this supplies collision.
+    public const string UnderStairWallName = "Under-stair wall collider";
+    static void UnderStairWall(Transform parent)
+    {
+        foreach (var old in parent.GetComponentsInChildren<Transform>(true).Where(t => t.name == UnderStairWallName).ToList()) Object.DestroyImmediate(old.gameObject);
+        var wall = new GameObject(UnderStairWallName); wall.transform.SetParent(parent, false);
+        var box = wall.AddComponent<BoxCollider>();
+        box.center = new Vector3(-5.71f, .755f, -39.73f); box.size = new Vector3(.1f, 1.61f, 1.02f);
+    }
+
+    [MenuItem("3 Gio 12/Add under-stair wall in Night One Realistic")]
+    public static void UpdateUnderStairWall()
+    {
+        var scene = EditorSceneManager.OpenScene(ScenePath);
+        var root = scene.GetRootGameObjects().FirstOrDefault(r => r.name == "Night1 gameplay");
+        if (root == null) throw new System.Exception("Night1 gameplay missing from " + ScenePath);
+        UnderStairWall(root.transform);
+        if (!EditorSceneManager.SaveScene(scene)) throw new System.IO.IOException("Could not save " + ScenePath);
+        Debug.Log("UNDER_STAIR_WALL_UPDATED");
     }
 
     [MenuItem("3 Gio 12/Update Police Station in Night One Realistic")]
@@ -245,7 +266,9 @@ public static class NightOneRealisticSetup
         var o = new GameObject(name); o.transform.SetParent(gameplay, false);
         o.transform.SetPositionAndRotation(position, Quaternion.Euler(0, yaw, 0));
         float height = child ? 1.2f : 1.65f;
-        var agent = o.AddComponent<NavMeshAgent>(); agent.radius = .25f; agent.height = height; agent.baseOffset = 0;
+        var agent = o.AddComponent<NavMeshAgent>();
+        agent.enabled = false; // NightObserver.Start runs after the scene registers its NavMesh.
+        agent.radius = .25f; agent.height = height; agent.baseOffset = 0;
         var body = GameObject.CreatePrimitive(PrimitiveType.Capsule); body.name = "Body placeholder";
         Object.DestroyImmediate(body.GetComponent<Collider>());
         body.transform.SetParent(o.transform, false);
@@ -622,7 +645,51 @@ public static class NightOneRealisticSetup
         return b;
     }
 
-    const string DressNoBedMesh = "Assets/Art/MeshesPBR/BH_Dress_without_room7_bed.asset";
+    internal const string DressNoBedMesh = "Assets/Art/MeshesPBR/BH_Dress_without_room7_bed.asset";
+
+    // Rooms 1 and 4 have open leaves in env_boarding_house. BH_Dress still
+    // contains the handles and threshold trim from their former closed poses.
+    static int RemoveClosedDoorDetails(Mesh mesh, Material[] materials, Matrix4x4 toWorld)
+    {
+        var vertices = mesh.vertices;
+        int removed = 0;
+        for (int sub = 0; sub < mesh.subMeshCount && sub < materials.Length; sub++)
+        {
+            string material = materials[sub]?.name;
+            bool handle = material == "M_MetalHandle";
+            if (!handle && material != "M_DoorWoodDark") continue;
+            var box = new Bounds();
+            box.SetMinMax(handle ? new Vector3(-3.143f, 4.349f, -41.601f) : new Vector3(-3.031f, 3.579f, -41.599f),
+                          handle ? new Vector3(-3.034f, 4.491f, -41.543f) : new Vector3(-2.529f, 3.704f, -41.587f));
+            var room4 = box;
+            room4.center += Vector3.up * 3.4f;
+            var triangles = mesh.GetTriangles(sub);
+            var keep = new List<int>(triangles.Length);
+            for (int i = 0; i < triangles.Length; i += 3)
+            {
+                var a = toWorld.MultiplyPoint3x4(vertices[triangles[i]]);
+                var b = toWorld.MultiplyPoint3x4(vertices[triangles[i + 1]]);
+                var c = toWorld.MultiplyPoint3x4(vertices[triangles[i + 2]]);
+                if ((box.Contains(a) && box.Contains(b) && box.Contains(c)) ||
+                    (room4.Contains(a) && room4.Contains(b) && room4.Contains(c))) { removed++; continue; }
+                keep.Add(triangles[i]); keep.Add(triangles[i + 1]); keep.Add(triangles[i + 2]);
+            }
+            if (keep.Count != triangles.Length) mesh.SetTriangles(keep, sub);
+        }
+        return removed;
+    }
+
+    public static void RepairSavedDoorDetails()
+    {
+        EditorSceneManager.OpenScene(ScenePath);
+        var dress = GameObject.Find("BH_Dress").GetComponent<MeshFilter>();
+        var mesh = dress.sharedMesh;
+        if (AssetDatabase.GetAssetPath(mesh) != DressNoBedMesh) throw new System.Exception("Unexpected boarding dress mesh");
+        int removed = RemoveClosedDoorDetails(mesh, dress.GetComponent<MeshRenderer>().sharedMaterials, dress.transform.localToWorldMatrix);
+        if (removed > 0) { EditorUtility.SetDirty(mesh); AssetDatabase.SaveAssets(); }
+        Debug.Log("OPEN_DOOR_DETAIL_TRIANGLES_REMOVED " + removed);
+        EditorApplication.Exit(0);
+    }
 
     static void PlaceRoomMattress(Bounds bed)
     {
@@ -641,6 +708,7 @@ public static class NightOneRealisticSetup
             var materials = filter.GetComponent<MeshRenderer>().sharedMaterials;
             var wire = AssetDatabase.LoadAssetAtPath<Material>(PbrRoot + "/M_WireBlack.mat");
             int removed = 0;
+            RemoveClosedDoorDetails(mesh, materials, toWorld);
             for (int s = 0; s < mesh.subMeshCount; s++)
             {
                 bool isWire = wire != null && s < materials.Length && materials[s] == wire;
@@ -783,11 +851,6 @@ public static class NightOneRealisticSetup
     [MenuItem("3 Gio 12/Night 1/Create Realistic (overwrites scene)")]
     public static void Create()
     {
-        var armsPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(FpsArmsPath);
-        var arms = armsPrefab != null ? armsPrefab.GetComponentInChildren<FpsArmsAnimator>() : null;
-        if (arms == null || arms.armsCamera == null || arms.animatedCamera == null)
-            throw new System.InvalidOperationException("Invalid FPS arms prefab: " + FpsArmsPath);
-
         missing.Clear(); watchers.Clear();
         if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) != null) AssetDatabase.DeleteAsset(ScenePath);
         if (!AssetDatabase.CopyAsset(SourcePath, ScenePath)) throw new System.Exception("Cannot copy " + SourcePath);
@@ -803,7 +866,6 @@ public static class NightOneRealisticSetup
 
         var controller = Object.FindFirstObjectByType<FirstPersonPlayer>();
         if (controller == null) throw new System.Exception("Player missing from " + SourcePath);
-        InstallFpsArms(controller, armsPrefab);
         controller.showTestHud = false;
         var story = new GameObject("NightOneDirector").AddComponent<NightOneDirector>(); story.player = controller;
         story.gameObject.AddComponent<NightOneHud>().story = story;
@@ -829,8 +891,8 @@ public static class NightOneRealisticSetup
         Lamp("Camera red LED", led.center + Vector3.left * .03f, Color.red, .1f, 1);
 
         var hung = Watch("Chú Hùng", new Vector3(2.6f, .05f, -2.4f), 270, 20, 5, 5, story); hung.flashlight = true;
-        var stool = Box("Dishwasher_Stool", new Vector3(-1.45f, 0, -10.5f), new Vector3(-1.15f, .35f, -10.2f));
-        Watch("Người phụ nữ", new Vector3(stool.center.x, 0, stool.center.z), 90, 13, 3, 3, story).irregularLook = true;
+        var dishwasher = Watch("Người phụ nữ", new Vector3(-1.3f, .11f, -10.35f), 90, 13, 3, 3, story);
+        dishwasher.irregularLook = true;
         var kids = new Vector3(1.4f, 0, -15);
         Watch("Đứa nhỏ 1", kids, 270, 12, 4, 6, story, true).patrol = true;
         Watch("Đứa nhỏ 2", kids + new Vector3(0, 0, -1.5f), 270, 12, 4, 8, story, true).patrol = true;
@@ -956,6 +1018,7 @@ public static class NightOneRealisticSetup
         // Đáy chìm 10 cm dưới room.min.y vì mặt sàn hành lang thấp hơn khoảng 3 cm.
         filler.transform.position = new Vector3(-5.94f, (room.min.y - .1f + 13.57f) / 2, -41.66f);
         filler.transform.localScale = new Vector3(.31f, 13.57f - room.min.y + .1f, .15f);
+        UnderStairWall(gameplay);
         var corridorPaint = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/MaterialsPBR/M_WallPaintYellow.mat");
         if (corridorPaint != null) filler.GetComponent<Renderer>().sharedMaterial = corridorPaint; else missing.Add("M_WallPaintYellow.mat");
         var roomPoint = Point("CHECKPOINT_N1_Room7", new Vector3(-3.5f, 10.2f, -44));
@@ -1008,33 +1071,12 @@ public static class NightOneRealisticSetup
         bool corridor = NavMesh.SamplePosition(new Vector3(top.center.x + .2f, room.min.y, -41), out var landing, .8f, NavMesh.AllAreas);
         if (!corridor || !NavMesh.CalculatePath(story.parkingSpawn.position, landing.position, NavMesh.AllAreas, stairs) || stairs.status != NavMeshPathStatus.PathComplete)
             missing.Add("navmesh path parking->room7 corridor");
-        CharacterSetup.DressObservers(watchers);
+        CharacterSetup.DressObservers(watchers, hung, dishwasher, lienWatch);
+        var storyData = new SerializedObject(story);
+        storyData.FindProperty("lienAnimator").objectReferenceValue = lienWatch.GetComponent<ObserverAnimator>().animator;
+        storyData.ApplyModifiedPropertiesWithoutUndo();
         EditorSceneManager.SaveScene(scene); AssetDatabase.SaveAssets();
         Debug.Log($"NIGHT_ONE_REALISTIC_CREATED missing=[{string.Join(",", missing)}]");
-    }
-
-    static void InstallFpsArms(FirstPersonPlayer player, GameObject armsPrefab)
-    {
-        var eyes = player.eyes;
-        var stack = eyes.GetUniversalAdditionalCameraData().cameraStack;
-        foreach (var oldRig in player.GetComponentsInChildren<FpsArmsAnimator>(true))
-            Object.DestroyImmediate(oldRig.gameObject);
-        foreach (var child in eyes.GetComponentsInChildren<Transform>(true))
-        {
-            if (child != null && (child.name == "Left forearm placeholder" || child.name == "Right forearm placeholder"
-                || child.name == "First Person Arms Camera"))
-                Object.DestroyImmediate(child.gameObject);
-        }
-        stack.RemoveAll(camera => camera == null);
-
-        var instance = (GameObject)PrefabUtility.InstantiatePrefab(armsPrefab, eyes.transform);
-        var arms = instance.GetComponentInChildren<FpsArmsAnimator>();
-        arms.player = player;
-        arms.armsCamera.fieldOfView = eyes.fieldOfView;
-        eyes.cullingMask &= ~PlayerGeometry.ArmsMask;
-        stack.Add(arms.armsCamera);
-        PrefabUtility.RecordPrefabInstancePropertyModifications(arms);
-        PrefabUtility.RecordPrefabInstancePropertyModifications(arms.armsCamera);
     }
 
     public static void Run() { Create(); EditorApplication.Exit(missing.Count == 0 ? 0 : 2); }

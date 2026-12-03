@@ -20,6 +20,7 @@ public static class CrudeModelPatch
         var logs = new[] { "Alley_Wires", "Alley_Poles", "Alley_Glass" }.Select(n => (n, log: (string)replace.Invoke(null, new object[] { AlleyModel, n }))).ToList();
         if (logs.Any(l => l.log == null)) { Debug.LogError("CRUDE_APPLY mesh replace failed " + string.Join(",", logs.Where(l => l.log == null).Select(l => l.n))); EditorApplication.Exit(1); return; }
         int clamped = ClampBoardingGlass();
+        BoardingFloor1Fix.FitWindows();
         Floor("M_ConcreteFloor", "alley_concrete", 3.5f, 1f);
         Floor("M_ConcreteWet", "alley_concrete", 3.5f, .82f);
         Floor("M_GarageFloor", "garage_floor", 3f, 1f);

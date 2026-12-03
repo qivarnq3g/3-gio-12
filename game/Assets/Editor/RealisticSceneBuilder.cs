@@ -583,6 +583,7 @@ public static class RealisticSceneBuilder
                 if (Decal(root, "D_Manhole", new Vector3(-.28f, 0, -(y + shift)), Vector3.down, new Vector2(.75f, .75f), "D_Manhole_normal", R(0, 360), true)) break;
         foreach (var (y, k) in new[] { (3.2f, 0), (9.8f, 1), (14.5f, 2), (23.5f, 0), (28.9f, 1), (35.4f, 2), (45f, 1) })
             Puddle(root, k, new Vector3(R(-.98f, .7f), .009f, -y), new Vector2(R(.9f, 1.6f), R(.7f, 1.3f)), R(0, 180));
+        ClampBoardingDampDecals(root);
     }
 
     static void DressGarage()
@@ -1394,6 +1395,20 @@ public static class RealisticSceneBuilder
         return moved.Count / 3 + shiftedInPlace;
     }
 
+    static void ClampBoardingDampDecals(Transform dressing)
+    {
+        // The 4 cm box covers the exterior bevel at x = -1.7575
+        // and stops before the interior wall at x = -1.80.
+        foreach (var d in dressing.GetComponentsInChildren<DecalProjector>())
+        {
+            if (d.name != "Decal D_DampBase") continue;
+            var p = d.transform.position;
+            if (p.x <= -2.0f || p.x >= -1.0f || p.z <= -48.5f || p.z >= -36.5f) continue;
+            d.transform.position = new Vector3(-1.755f, p.y, p.z);
+            d.size = new Vector3(d.size.x, d.size.y, .04f);
+        }
+    }
+
     static int CleanRedDust()
     {
         int removed = 0;
@@ -1422,6 +1437,9 @@ public static class RealisticSceneBuilder
         int parts = BoardingDress();
         var polish = PolishDetails();
         int receded = RecedeBoardingFacade(BoardingWall("M_BoardingWallStain", Color.white));
+        BoardingFloor1Fix.FitWindows();
+        var dressing = GameObject.Find("Alley dressing");
+        if (dressing) ClampBoardingDampDecals(dressing.transform);
         int dust = CleanRedDust();
         var bounds = PlayBoundsBuilder.Generate();
         EditorSceneManager.MarkSceneDirty(scene);

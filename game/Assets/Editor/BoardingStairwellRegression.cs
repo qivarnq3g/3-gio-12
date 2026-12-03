@@ -22,6 +22,25 @@ public static class BoardingStairwellRegression
             var divider = mesh.GetTriangles(wall).Select(i => M.MultiplyPoint3x4(v[i]))
                 .Where(p => Mathf.Abs(p.x + 2.95f) < .01f && p.z > -39.26f && p.z < -39.14f).ToList();
             Check(divider.Count > 0 && divider.Min(p => p.y) < .05f && divider.Max(p => p.y) > 10.15f, "divider does not reach the corridor opening floor to floor");
+            // Ground floor: the passage under the second flight stays open from the corridor but ends at the landing column.
+            var under = mesh.GetTriangles(wall).Select(i => M.MultiplyPoint3x4(v[i]))
+                .Where(p => Mathf.Abs(p.x + 5.66f) < .01f && p.z < -39.1f && p.z > -40.3f).ToList();
+            Check(under.Count > 0 && under.Min(p => p.y) < .05f && under.Max(p => p.y) > 1.45f, "no wall closes the passage under the ground-floor flight at the landing");
+            Check(under.Min(p => p.z) < -40.21f && under.Max(p => p.z) > -39.24f, "wall does not reach both sides of the under-stair passage");
+            Physics.SyncTransforms();
+            Check(Physics.Raycast(new Vector3(-2.2f, .9f, -39.7f), Vector3.left, out var hit, 5f) && hit.point.x < -5.5f && hit.point.x > -5.8f,
+                "passage under the ground-floor flight is not open from the corridor and closed at the landing (hit x=" + hit.point.x + ")");
+            // Added walls must tile the paint like the exported walls: 1 UV unit per metre along the face.
+            var uv = mesh.uv; var nrm = mesh.normals;
+            foreach (var i in mesh.GetTriangles(wall).Distinct())
+            {
+                var p = M.MultiplyPoint3x4(v[i]);
+                bool added = (p.x > -3.26f && p.x < -2.94f && p.z > -39.26f && p.z < -39.14f) || (p.x > -5.77f && p.x < -5.65f && p.z > -40.2f && p.z < -39.25f);
+                if (!added) continue;
+                var q = v[i]; var n = nrm[i];
+                var expect = Mathf.Abs(n.z) > .5f ? new Vector2(q.x, q.y) : Mathf.Abs(n.x) > .5f ? new Vector2(q.y, q.z) : new Vector2(q.x, q.z);
+                Check((uv[i] - expect).magnitude < .01f, "added wall paint is stretched at " + p.ToString("F2") + " uv=" + uv[i] + " expected " + expect);
+            }
             var rails = BoardingStairwell.Rails(mesh, steel);
             Check(rails.Count == 12, "expected 12 stair handrails, found " + rails.Count);
             var steelVerts = mesh.GetTriangles(steel).Distinct().Select(i => v[i]).ToList();

@@ -53,10 +53,21 @@ public static class NightOneSmoke
                     foreach(var o in story.observers)o.enabled=false;
                     Require(s.clock=="20:56","wrong initial clock");var probeLit=UnityEngine.Object.FindFirstObjectByType<BaGio12.Environment.ProbeLitOverride>();Require(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name!="NightOneRealistic"||(probeLit!=null&&probeLit.GetComponentsInChildren<Renderer>().All(r=>r.lightmapIndex<0||r.lightmapIndex>=0xFFFE)),"room 7 still lightmapped");
                     Require(!story.player.showTestHud,"test HUD leaked");
+                    if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "NightOneRealistic")
+                    {
+                        var held = story.player.eyes.GetComponentInChildren<HeldPhoneView>(true);
+                        Require(held != null && held.view.activeInHierarchy && held.view.transform.Find("Glove left") != null,
+                            "original left glove missing during phone carry");
+                    }
                     story.player.SetPhone(1);Require(story.player.ActivePhone==0,"phone allowed during prologue");
                     var path=new NavMeshPath();
                     Require(NavMesh.CalculatePath(story.alleyStart.position,story.parkingSpawn.position,NavMesh.AllAreas,path)&&path.status==NavMeshPathStatus.PathComplete,"alley to parking nav path disconnected");
-                    foreach(var o in story.observers){var a=o.GetComponent<NavMeshAgent>();Require(a==null||!a.isActiveAndEnabled||a.isOnNavMesh,"observer agent off NavMesh: "+o.name);}
+                    foreach (var observerToCheck in story.observers)
+                    {
+                        var agent = observerToCheck.GetComponent<NavMeshAgent>();
+                        Require(agent == null || (agent.isActiveAndEnabled && agent.isOnNavMesh),
+                            "observer navigation unavailable: " + observerToCheck.name);
+                    }
                     var observer=story.observers[0];
                     story.player.Teleport(story.alleyStart.position,story.alleyStart.eulerAngles.y); observer.startDelay=0; Physics.SyncTransforms();
                     Require(!story.PrologueDeparted && story.observers.All(x=>!x.CanSeePlayer()),"observer sees player before leaving alley start");

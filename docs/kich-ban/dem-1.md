@@ -72,7 +72,7 @@ Người đuổi luôn là người thật có lý do; không dùng quái vật 
 | Hai đứa nhỏ | Chạy ra vào một căn nhà | Đi theo vòng lặp; khi ở ngoài hẻm thì nhìn theo hướng chạy |
 | Cô Liên | Ra cổng quét nước một lần | Xuất hiện khoảng 40 giây sau khi người chơi rời đầu hẻm, quét 15 giây, nhìn dọc hẻm |
 
-- Hai xe máy chạy ngang hẻm (người lái mặc đúng kiểu áo mưa của nhân vật): đèn pha làm sáng vùng nó quét qua. Người lái không tính là người quan sát.
+- Hai xe máy chạy ngang hẻm (người lái mặc đúng kiểu áo mưa của nhân vật): đèn pha làm sáng vùng nó quét qua. Người lái không tính là người quan sát. Tạm bỏ từ ngày 03/12/2026 vì mẫu người lái còn thô: `NightOneDirector` tắt hai xe khi vào cảnh; đưa lại khi có mẫu người lái mới.
 - Mục tiêu: tới nhà xe, cúi cạnh chiếc Cub, bấm giữ nút "Đặt" khoảng 2 giây. Hai bàn tay đeo găng đặt chiếc máy (ốp trong suốt, lót vải xanh) xuống nền xi măng, màn hình máy sáng lên.
 - Đi ngược ra đầu hẻm. Ngang tiệm chú Hùng, camera tự ngước lên chiếc camera an ninh có đèn đỏ khoảng 2 giây rồi tự hạ xuống (người chơi không điều khiển đoạn này). Cắt đen trước khi tới chỗ xe ở đầu hẻm. Hiện tên game. Chuyển sang màn 3.2.
 - Đoạn về không còn tính bị thấy: phụ nữ và hai đứa nhỏ đã vào nhà, cô Liên đã vào cổng, chú Hùng quay vào tivi. Như vậy người chơi không bị bắt làm lại sau khi đã xong việc.

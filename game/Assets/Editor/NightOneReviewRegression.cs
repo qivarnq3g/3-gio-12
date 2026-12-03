@@ -55,9 +55,7 @@ public static class NightOneReviewRegression
                     Check(!lien.IsOnSchedule(50,false,0) && !lien.IsOnSchedule(39.9f,true,0) && lien.IsOnSchedule(40,true,0) && !lien.IsOnSchedule(55,true,0),"Lien schedule not relative to departure");
                     story.parkingAlertLight.enabled=true;
                     Check(story.IsIlluminated(new Vector3(0,1.6f,32)),"parking alert light does not illuminate parking");story.parkingAlertLight.enabled=false;
-                    var bike=story.passingBikes[0];bike.headlight.enabled=true;
-                    Check(bike.VisibleAt(15) && !bike.VisibleAt(23),"passing bike timing wrong");
-                    Check(story.IsIlluminated(bike.headlight.transform.position+bike.headlight.transform.forward*3),"bike headlight not included in visibility");bike.headlight.enabled=false;
+                    Check(story.passingBikes.Length==0,"passing bikes still active");
                     story.State.prologue_beaten=2;story.ToggleNotebook();Check(!story.NotebookOpen && story.Modal=="","notebook opened in prologue");
                     story.OpenModal("notebook");Check(story.Modal=="","direct notebook modal bypass");
                     story.RestoreCheckpoint();Check(story.State.prologue_beaten==2 && Mathf.Abs(player.RunMultiplier-2f/3)<.01f && story.parkingAlertLight.enabled,"recovery cleared injury/alert");

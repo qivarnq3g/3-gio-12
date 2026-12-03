@@ -134,7 +134,7 @@ Với phần tín ngưỡng, nhóm tránh trình bày nghi lễ như hướng d�
 
 Theo thiết kế, game chỉ gửi thống kê khi người chơi đồng ý và xóa dữ liệu trên máy chủ khi người chơi rút đồng ý, bám nguyên tắc đồng ý và quyền rút lại sự đồng ý của Luật Bảo vệ dữ liệu cá nhân [@law-pdp].
 
-Về bản quyền, mô hình 3D do nhóm tự dựng trong Blender; nhóm không dùng công cụ AI tạo model 3D. Bối cảnh dùng một số vật liệu từ Poly Haven (CC0). Nguồn gốc và quyền sử dụng thương mại của mesh một nhân vật phụ (cô Liên) đang được kiểm tra; nếu không xác nhận được giấy phép thì phải thay mesh trước khi bán.
+Về bản quyền, nguồn và giấy phép của từng mô hình 3D, vật liệu, phông chữ và âm thanh được ghi trong danh mục nguồn tài sản của repo. Bối cảnh dùng một số vật liệu từ Poly Haven (CC0). Giấy phép mesh thân của chú Hùng, người phụ nữ rửa chén và một số đoạn hoạt ảnh nhân vật chưa được xác minh; nếu không xác nhận được giấy phép thì phải thay trước khi bán.
 
 ## 6. Rủi ro và biện pháp
 

@@ -4,36 +4,48 @@ using System.Linq;
 using UnityEngine;
 
 // Patches the boarding-house stairwell at import (no .blend source in the repo):
-// closes the 30 cm gap at the corridor end of the divider and puts a post under every handrail end.
+// closes the 30 cm gap at the corridor end of the divider, closes the far end of the ground-floor passage under
+// the second flight and puts a post under every handrail end.
 // Coordinates are mesh-local; the scene places the model at RealisticSceneBuilder.BoardingOffset (x - 0.5 m).
 public static class BoardingStairwell
 {
     public const float DividerEnd = -2.75f, Opening = -2.45f, Landing = -5.15f;
     public const float DividerZMin = -39.25f, DividerZMax = -39.15f, Top = 10.2f, Storey = 3.4f;
+    // Far end of the ground-floor passage under the second flight (scene x -5.65), set 1 cm back so it is not
+    // coplanar with the landing edge (FacadeZFight); the landing slab starts at y 1.5.
+    public const float UnderWallX = -5.16f, UnderZMin = -40.24f, UnderZMax = -39.22f, UnderTop = 1.56f;
     static readonly Rect Well = Rect.MinMaxRect(-6.2f, -40.25f, -2.4f, -38.25f);
-    const float Post = .02f;
+    const float Post = .02f, Skirt = .01f;
 
     public static (bool divider, int posts) Patch(Mesh mesh, Material[] mats)
     {
         int wall = Array.FindIndex(mats, m => m != null && m.name == "M_WallPaintYellow");
         int steel = Array.FindIndex(mats, m => m != null && m.name == "M_SteelDark");
+        int skirting = Array.FindIndex(mats, m => m != null && m.name == "M_SkirtingTileBrown");
         if (wall < 0 || steel < 0 || wall >= mesh.subMeshCount || steel >= mesh.subMeshCount) return (false, 0);
         var b = new Builder(mesh);
         bool divider = false;
         // The divider stops at DividerEnd while both flights run to the corridor opening.
         if (!Covered(mesh, wall))
         {
-            var uv = DividerUv(mesh, wall);
-            b.Box(wall, new Vector3(DividerEnd, 0, DividerZMin), new Vector3(Opening, Top, DividerZMax), uv);
+            b.Box(wall, new Vector3(DividerEnd, 0, DividerZMin), new Vector3(Opening, Top, DividerZMax), Planar);
+            // Exported walls carry an 11 cm skirting, 1 cm proud, at every storey.
+            if (skirting >= 0)
+                for (float y = 0; y < Top - .1f; y += Storey)
+                    foreach (var z in new[] { DividerZMin - Skirt, DividerZMax })
+                        b.Box(skirting, new Vector3(DividerEnd, y, z), new Vector3(Opening, y + .11f, z + Skirt), Planar);
             divider = true;
         }
+        // Ground floor: the passage under the second flight runs on under the landing; close it at the landing column.
+        b.Box(wall, new Vector3(UnderWallX - .1f, -.05f, UnderZMin), new Vector3(UnderWallX, UnderTop, UnderZMax), Planar);
+        if (skirting >= 0) b.Box(skirting, new Vector3(UnderWallX, 0, UnderZMin + .001f), new Vector3(UnderWallX + Skirt, .11f, UnderZMax - .001f), Planar);
         int posts = 0;
         foreach (var rail in Rails(mesh, steel))
             foreach (var end in new[] { rail.low, rail.high })
             {
                 float bottom = Tread(end, rail.ascendsWest) - .17f;
                 if (end.y - bottom < .3f) continue;
-                b.Box(steel, new Vector3(end.x - Post, bottom, end.z - Post), new Vector3(end.x + Post, end.y, end.z + Post), p => new Vector2(p.x + p.z, p.y));
+                b.Box(steel, new Vector3(end.x - Post, bottom, end.z - Post), new Vector3(end.x + Post, end.y, end.z + Post), Planar);
                 posts++;
             }
         b.Apply();
@@ -56,18 +68,10 @@ public static class BoardingStairwell
         return mesh.GetTriangles(sub).Any(i => v[i].x > DividerEnd + .05f && v[i].x < Opening + .3f && v[i].z > DividerZMin - .01f && v[i].z < DividerZMax + .01f && v[i].y > 1);
     }
 
-    static Func<Vector3, Vector2> DividerUv(Mesh mesh, int sub)
-    {
-        var v = mesh.vertices; var uv = mesh.uv;
-        var face = mesh.GetTriangles(sub).Distinct().Where(i => Mathf.Abs(v[i].z - DividerZMin) < .005f && v[i].x > Landing && v[i].x < DividerEnd + .01f).ToList();
-        if (uv.Length == 0 || face.Count < 2) return p => new Vector2(p.x + p.z, p.y);
-        int x0 = face.OrderBy(i => v[i].x).First(), x1 = face.OrderBy(i => v[i].x).Last();
-        int y0 = face.OrderBy(i => v[i].y).First(), y1 = face.OrderBy(i => v[i].y).Last();
-        float su = Mathf.Abs(v[x1].x - v[x0].x) > .1f ? (uv[x1].x - uv[x0].x) / (v[x1].x - v[x0].x) : 1;
-        float sv = Mathf.Abs(v[y1].y - v[y0].y) > .1f ? (uv[y1].y - uv[y0].y) / (v[y1].y - v[y0].y) : 1;
-        float cu = uv[x0].x - su * v[x0].x, cv = uv[y0].y - sv * v[y0].y;
-        return p => new Vector2(cu + su * (p.x + p.z - DividerZMin), cv + sv * p.y);
-    }
+    // Same mapping as the exported walls: 1 UV unit per metre, projected along the face normal
+    // (z faces use (x, y), x faces use (y, z), floors and tops use (x, z)).
+    static Vector2 Planar(Vector3 p, Vector3 n) =>
+        Mathf.Abs(n.z) > .5f ? new Vector2(p.x, p.y) : Mathf.Abs(n.x) > .5f ? new Vector2(p.y, p.z) : new Vector2(p.x, p.z);
 
     public struct Rail { public Vector3 low, high; public bool ascendsWest; }
 
@@ -116,7 +120,7 @@ public static class BoardingStairwell
         readonly Dictionary<int, List<int>> added = new Dictionary<int, List<int>>();
         public Builder(Mesh m) { mesh = m; m.GetVertices(pos); m.GetNormals(nrm); m.GetUVs(0, uv); m.GetColors(col); }
 
-        public void Box(int sub, Vector3 min, Vector3 max, Func<Vector3, Vector2> map)
+        public void Box(int sub, Vector3 min, Vector3 max, Func<Vector3, Vector3, Vector2> map)
         {
             if (!added.TryGetValue(sub, out var t)) added[sub] = t = new List<int>();
             var c = (min + max) / 2;
@@ -126,7 +130,7 @@ public static class BoardingStairwell
                 var ext = (max - min) / 2; var center = c + Vector3.Scale(n, ext);
                 var corners = new[] { -a - bb, a - bb, a + bb, -a + bb }.Select(k => center + Vector3.Scale(k, ext)).ToArray();
                 int start = pos.Count;
-                foreach (var p in corners) { pos.Add(p); nrm.Add(n); if (uv.Count > 0) uv.Add(map(p)); if (col.Count > 0) col.Add(Color.white); }
+                foreach (var p in corners) { pos.Add(p); nrm.Add(n); if (uv.Count > 0) uv.Add(map(p, n)); if (col.Count > 0) col.Add(Color.white); }
                 // Winding chosen so the face points along n (Unity: clockwise when viewed from the front).
                 bool front = Vector3.Dot(Vector3.Cross(corners[1] - corners[0], corners[2] - corners[0]), n) > 0;
                 if (front) t.AddRange(new[] { start, start + 1, start + 2, start, start + 2, start + 3 });

@@ -4,6 +4,8 @@ using UnityEngine;
 
 public class BoardingHouseZFight : AssetPostprocessor
 {
+    public override uint GetVersion() => 1;
+
     public const float Depth = .005f;
 
     public static int Rank(string material)
@@ -31,8 +33,10 @@ public class BoardingHouseZFight : AssetPostprocessor
             foreach (var f in root.GetComponentsInChildren<MeshFilter>())
                 if (f.sharedMesh != null && f.GetComponent<MeshRenderer>() != null)
                 {
-                    // Window bars and frame sit flush with the wall reveal and flicker; push the wall back.
-                    receded += FacadeZFight.RecedeLosers(f, Rank, Depth, 4);
+                    // The Room 7 importer splits the jamb and fits the sill and header.
+                    // Leave those faces in their original positions until that pass.
+                    receded += FacadeZFight.RecedeLosers(f, Rank, Depth, 4,
+                        overlap => !Room7ZFight.HandlesOverlap(overlap));
                     sunk += CloseFloorGaps(f, Room7Floor);
                 }
             Debug.Log($"ROOM7_FLOOR_GAP vertices={sunk} ROOM7_ZFIGHT receded_vertices={receded}");
