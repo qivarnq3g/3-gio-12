@@ -1,0 +1,55 @@
+{
+  "checkedAt": "2026-12-02T17:40:19.128125+00:00",
+  "after0600VN": false,
+  "ranges": [
+    {
+      "rangeLabel": "last30days",
+      "from": "2026-11-02T17:40:19.128125+00:00",
+      "to": "2026-12-02T17:40:19.128125+00:00",
+      "httpStatus": 200,
+      "utf8BOM": true,
+      "eventsAvailable": false,
+      "vietnameseTextAvailable": false,
+      "comparisonChecks": {
+        "players": true,
+        "sessions": true,
+        "totalSeconds": true,
+        "averageSessionSeconds": true,
+        "receivedAtWithinRange": true,
+        "eventIdsUnique": true,
+        "nights": true,
+        "caughtLocations": true,
+        "quitLocations": true,
+        "endings": true,
+        "choices": true,
+        "summaryRows": true
+      },
+      "allComparisonsMatch": true
+    },
+    {
+      "rangeLabel": "todayVN",
+      "from": "2026-12-02T17:00:00+00:00",
+      "to": "2026-12-02T17:40:19.128125+00:00",
+      "httpStatus": 200,
+      "utf8BOM": true,
+      "eventsAvailable": false,
+      "vietnameseTextAvailable": false,
+      "comparisonChecks": {
+        "players": true,
+        "sessions": true,
+        "totalSeconds": true,
+        "averageSessionSeconds": true,
+        "receivedAtWithinRange": true,
+        "eventIdsUnique": true,
+        "nights": true,
+        "caughtLocations": true,
+        "quitLocations": true,
+        "endings": true,
+        "choices": true,
+        "summaryRows": true
+      },
+      "allComparisonsMatch": true
+    }
+  ],
+  "acceptanceStatus": "Chưa kiểm đủ — cần dữ liệu Windows thật, lượt giao diện và kiểm tiếng Việt"
+}

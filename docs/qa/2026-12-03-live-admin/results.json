@@ -16,15 +16,16 @@
       ],
       "correctAfterFiveWrong": 401,
       "genericErrors": true,
-      "full15MinuteWaitVerified": false,
+      "full15MinuteWaitVerified": true,
       "selfGuardScope": "test account and assigned account",
       "assignedAccountGuards": {
         "selfLock": 409,
         "selfDelete": 409,
         "sessionStillValid": 200
       },
-      "status": "Chưa kiểm đủ",
-      "limitation": "Đã kiểm bị chặn ngay sau 5 lần sai; chưa đo đủ thời hạn 15 phút trước khi dọn tài khoản thử."
+      "status": "Đạt (API máy chủ thật)",
+      "timedEvidence": "tc22-timed.json",
+      "timingPrecisionNote": "Vẫn bị chặn ở mốc 890 giây, đăng nhập được ở 905 giây tính từ mốc đo sau khoảng nghỉ 3 giây; xem ghi chú mốc đo trong bằng chứng."
     },
     "TC28Start": {
       "acceptedStatus": 200,
