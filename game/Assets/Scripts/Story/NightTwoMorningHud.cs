@@ -192,7 +192,9 @@ namespace BaGio12.Story
             CloseAction("Đóng");
             HudKit.Heading(left, 70, story.State.clock, "Sổ tay");
             var notes = story.State.notebook;
-            float width = Mathf.Min(1200, HudKit.Width - 2 * left), total = 0;
+            var readings = OdometerReadings();
+            bool compare = readings.Count >= 2;
+            float panelWidth = 600, width = compare ? Mathf.Min(1000, HudKit.Width - 2 * left - panelWidth - 40) : Mathf.Min(1200, HudKit.Width - 2 * left), total = 0;
             foreach (var note in notes) total += HudKit.TextHeight(note, 26, width - 20) + 22;
             var area = new Rect(left, 214, width, HudKit.Height - 214 - 180);
             scroll = HudKit.BeginScroll(area, scroll, width - 20, total);
@@ -208,7 +210,67 @@ namespace BaGio12.Story
                 y += h + 22;
             }
             HudKit.EndScroll();
-            HudKit.Footer("N", "Đóng sổ tay", "Esc", "Đóng");
+            if (compare) DrawOdometerCompare(readings, left + width + 40, panelWidth);
+            if (compare) HudKit.Footer("W S", "Chọn", "Enter", "Đánh dấu để so", "N", "Đóng sổ tay", "Esc", "Đóng");
+            else HudKit.Footer("N", "Đóng sổ tay", "Esc", "Đóng");
+        }
+
+        struct OdometerReading { public string label; public float km; public bool engineOn; }
+        readonly HudChoices odometerChoices = new HudChoices();
+        int odometerMarked = -1;
+        string odometerThought = "";
+
+        List<OdometerReading> OdometerReadings()
+        {
+            var list = new List<OdometerReading>();
+            if (story.State.notebook.Exists(n => n.Contains("Đồng hồ xe") && n.Contains("lúc 21:00")))
+                list.Add(new OdometerReading { label = "24/11, 21:00, tắt máy", km = story.State.odo_2100, engineOn = false });
+            int day = 25;
+            string last = null;
+            foreach (var e in State.odoLog)
+            {
+                if (last != null && string.CompareOrdinal(e.time, last) < 0) day++;
+                last = e.time;
+                list.Add(new OdometerReading { label = day + "/11, " + e.time + (e.engineOn ? ", bật máy" : ", tắt máy"), km = e.km, engineOn = e.engineOn });
+            }
+            if (list.Count > 10) list.RemoveRange(0, list.Count - 10);
+            return list;
+        }
+
+        static string Km(float km) => km.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+
+        void DrawOdometerCompare(List<OdometerReading> readings, float x, float width)
+        {
+            HudKit.Label(new Rect(x, 214, width, 70), "Bạn có thể chọn hai lần ghi đồng hồ xe để so với nhau.", 24, HudKit.Fade(HudKit.Paper, .7f));
+            var labels = new List<string>();
+            for (int i = 0; i < readings.Count; i++)
+                labels.Add(readings[i].label + ": " + Km(readings[i].km) + " km" + (i == odometerMarked ? " (đã chọn)" : ""));
+            float top = 290, row = 44;
+            int picked = HudKit.Choices(odometerChoices, x, top, labels, null, 22, row, width);
+            if (picked >= 0)
+            {
+                if (odometerMarked < 0 || odometerMarked == picked) { odometerMarked = odometerMarked == picked ? -1 : picked; odometerThought = ""; }
+                else { odometerThought = CompareOdometer(readings, odometerMarked, picked); odometerMarked = -1; }
+            }
+            if (odometerThought != "")
+            {
+                float ty = top + readings.Count * row + 16;
+                HudKit.Label(new Rect(x, ty, width, HudKit.TextHeight(odometerThought, 26, width) + 8), odometerThought, 26, HudKit.Warm);
+            }
+        }
+
+        string CompareOdometer(List<OdometerReading> readings, int first, int second)
+        {
+            int i = Mathf.Min(first, second), j = Mathf.Max(first, second);
+            var a = readings[i];
+            var b = readings[j];
+            float gain = b.km - a.km;
+            if (j != i + 1) return "Giữa hai lần này còn mấy lần ghi khác. Mình nên so hai lần ghi liền nhau.";
+            if (a.engineOn && !b.engineOn) return "Lúc đó mình đang chạy xe, đồng hồ tăng " + Km(gain) + " km là phải.";
+            if (gain < .5f) return "Hai số gần như bằng nhau. Xe nằm yên trong nhà xe.";
+            string fact = "Xe dựng trong nhà xe từ " + a.label.Replace(", tắt máy", "") + " tới " + b.label.Replace(", bật máy", "") + " mà đồng hồ tăng thêm " + Km(gain) + " km.";
+            story.State.Note(fact);
+            return "Mình tắt máy rồi dựng xe đó, tới lúc bật lại thì đồng hồ đã chạy thêm " + Km(gain) + " km. Mình đâu có chạy. Ai lấy xe mình đi?";
         }
 
         public static Rect PhoneScreen => HeldPhoneView.Ready

@@ -119,6 +119,8 @@ namespace BaGio12.Story
 
         void Awake()
         {
+            if (passingBikes != null) foreach (var bike in passingBikes) if (bike != null) bike.gameObject.SetActive(false);
+            passingBikes = new NightPassingBike[0];
             Clock = new StoryClock(State);
             Dialogue = JsonUtility.FromJson<NightDialogue>(Resources.Load<TextAsset>("Story/night-one-dialogue").text);
             sound = gameObject.AddComponent<AudioSource>(); sound.loop = true; AudioChannels.Bind(sound, AudioChannel.Effects, .13f);
