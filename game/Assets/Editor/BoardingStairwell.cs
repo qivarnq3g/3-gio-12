@@ -39,11 +39,7 @@ public static class BoardingStairwell
         // Ground floor: the passage under the second flight runs on under the landing; close it at the landing column.
         b.Box(wall, new Vector3(UnderWallX - .1f, -.05f, UnderZMin), new Vector3(UnderWallX, UnderTop, UnderZMax), Planar);
         if (skirting >= 0) b.Box(skirting, new Vector3(UnderWallX, 0, UnderZMin + .001f), new Vector3(UnderWallX + Skirt, .11f, UnderZMax - .001f), Planar);
-        // Enclose the stairwell behind its landings through the top storey.
-        // The exported floor slab continues towards the toilets without a west wall.
-        b.Box(wall, new Vector3(-6.25f, -.05f, -40.25f), new Vector3(-6.15f, 13.6f, -38.1f), Planar);
-        b.Box(wall, new Vector3(-6.25f, -.05f, -38.2f), new Vector3(Opening, 13.6f, -38.1f), Planar);
-        b.Box(wall, new Vector3(-6.25f, 13.45f, -40.25f), new Vector3(Opening, 13.6f, -38.1f), Planar);
+        AddEnclosure(b, wall, false);
         int posts = 0;
         foreach (var rail in Rails(mesh, steel))
             foreach (var end in new[] { rail.low, rail.high })
@@ -55,6 +51,27 @@ public static class BoardingStairwell
             }
         b.Apply();
         return (divider, posts);
+    }
+
+    static void AddEnclosure(Builder builder, int wall, bool wide)
+    {
+        float north = wide ? -37.7f : -38.1f;
+        builder.Box(wall, new Vector3(-6.25f, -.05f, -40.25f), new Vector3(-6.15f, 13.6f, north), Planar);
+        builder.Box(wall, new Vector3(-6.25f, -.05f, north - .1f), new Vector3(Opening, 13.6f, north), Planar);
+        builder.Box(wall, new Vector3(-6.25f, 13.45f, -40.25f), new Vector3(Opening, 13.6f, north), Planar);
+    }
+
+    internal static bool EnsureWideEnclosure(Mesh mesh, Material[] materials)
+    {
+        int wall = Array.FindIndex(materials, m => m != null && m.name == "M_WallPaintYellow");
+        if (wall < 0) throw new InvalidOperationException("Stairwell wall material missing");
+        var vertices = mesh.vertices;
+        if (mesh.GetTriangles(wall).Any(i => vertices[i].x > -6.26f && vertices[i].x < -6.14f &&
+            vertices[i].y > 13.55f && vertices[i].z > -37.85f)) return false;
+        var builder = new Builder(mesh);
+        AddEnclosure(builder, wall, true);
+        builder.Apply();
+        return true;
     }
 
     // Approximate tread height under a point of a flight: A (z > divider) climbs westwards, B climbs eastwards.
@@ -81,8 +98,9 @@ public static class BoardingStairwell
     public struct Rail { public Vector3 low, high; public bool ascendsWest; }
 
     // Each handrail is one connected steel tube running diagonally the length of a flight.
-    public static List<Rail> Rails(Mesh mesh, int sub)
+    public static List<Rail> Rails(Mesh mesh, int sub, Rect? searchArea = null)
     {
+        var well = searchArea ?? Well;
         var v = mesh.vertices; var tris = mesh.GetTriangles(sub);
         var parent = new Dictionary<int, int>();
         var key = new Dictionary<Vector3Int, int>();
@@ -92,14 +110,14 @@ public static class BoardingStairwell
         for (int t = 0; t < tris.Length; t += 3)
         {
             var c = (v[tris[t]] + v[tris[t + 1]] + v[tris[t + 2]]) / 3;
-            if (!Well.Contains(new Vector2(c.x, c.z))) continue;
+            if (!well.Contains(new Vector2(c.x, c.z))) continue;
             int a = Find(Id(tris[t]));
             for (int k = 1; k < 3; k++) { int r = Find(Id(tris[t + k])); if (r != a) parent[r] = a; }
         }
         for (int t = 0; t < tris.Length; t += 3)
         {
             var c = (v[tris[t]] + v[tris[t + 1]] + v[tris[t + 2]]) / 3;
-            if (!Well.Contains(new Vector2(c.x, c.z))) continue;
+            if (!well.Contains(new Vector2(c.x, c.z))) continue;
             for (int k = 0; k < 3; k++) { int r = Find(Id(tris[t + k])); if (!members.TryGetValue(r, out var l)) members[r] = l = new List<int>(); l.Add(tris[t + k]); }
         }
         var rails = new List<Rail>();

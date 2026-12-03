@@ -147,7 +147,7 @@ Bảng tin nhắn ở cuối mục này là khung cho Thắng dựng giao diện
 
 1. Cổng: cô Liên đang dựng lại mấy chậu kiểng bị mưa làm ngã. Sinh viên tự cúi xuống phụ (một tương tác). Nếu `prologue_beaten` từ 1, cô kể "hồi nãy tụi nó đập một thằng ăn trộm ngoài nhà xe, mà nó vùng chạy mất"; từ 2, cô chìa chiếc găng xám nhặt được và nói cất trong buồng. Rồi cô nhắc chuyện căn cước hẹn đưa mà chưa đưa; Sinh viên nói rớt bóp hôm té xe, đang làm lại.
 2. Có thể đưa máy Ngân cho cô Liên: cô không nhận, bảo cứ giữ, ai kiếm thì đưa.
-3. Cầu thang ba tầng, hành lang tầng 3 có đèn cảm ứng bật khi có người đi qua, tiếng tivi phòng bên. Nhà vệ sinh chung cuối hành lang có gương mờ (luật 2 ở mục 2). Đứng trước gương thì Sinh viên nghĩ gương mờ quá, soi không ra mặt.
+3. Cầu thang ba tầng có tay vịn thép, lan can ở mép chiếu nghỉ và nẹp chống trượt trên bậc. Lối nấp dưới gầm thang mở từ phía hành lang. Hành lang tầng 3 có đèn cảm ứng bật khi có người đi qua, tiếng tivi phòng bên. Các phòng phụ dùng cửa gỗ nâu vân dọc và mặc định đóng kín. Nhà vệ sinh chung cuối hành lang có gương mờ (luật 2 ở mục 2). Đứng trước gương thì Sinh viên nghĩ gương mờ quá, soi không ra mặt.
 4. Phòng 7, cửa có ô thoáng phía trên (dùng ở đêm 5). Bên trong gần như trống: nệm, quạt đứng, móc treo, túi quần áo còn nhãn, hộp điện thoại, cục sạc.
 5. Vật xem được, mỗi vật một câu nghĩ và một dòng Sổ tay:
    - Giấy nhận cọc dưới hộp điện thoại: "Phòng 7, nhận cọc ngày 22/11", không ghi tên. Biến `found_deposit_slip`.

@@ -16,7 +16,6 @@ public static class BoardingFloor1Regression
     static readonly Bounds Room1DoorAndInterior = MinMax(-5.6f, 3.35f, -47.8f, -2.0f, 5.6f, -40.5f);
     static readonly Bounds DoorThresholdLower = MinMax(-3.4f, 3.35f, -42.2f, -2.2f, 4.2f, -41.2f);
     static readonly Bounds DoorThresholdFloor = MinMax(-3.4f, 3.35f, -41.8f, -2.2f, 3.85f, -41.3f);
-    static readonly Bounds RealDoorRegion = MinMax(-2.55f, 3.34f, -42.65f, -2.20f, 5.55f, -41.65f);
 
     static Bounds MinMax(float x0, float y0, float z0, float x1, float y1, float z1)
     {
@@ -59,7 +58,7 @@ public static class BoardingFloor1Regression
             Debug.LogError("[BoardingFloor1Regression] FAIL");
             Debug.LogException(e);
         }
-        EditorApplication.Exit(code);
+        if (Application.isBatchMode) EditorApplication.Exit(code);
     }
 
     static void RunCheck(Action action, List<string> failures)
@@ -249,13 +248,18 @@ public static class BoardingFloor1Regression
         Require(CountTrisInBox(dressGo, upperHandle, "M_MetalHandle") == 0, "Floating handle at room 4");
         Require(CountTrisInBox(dressGo, upperThreshold, "M_DoorWoodDark") == 0, "Stray trim at room 4");
 
-        var houseGo = GameObject.Find("env_boarding_house");
-        Require(houseGo != null, "env_boarding_house missing");
-        int realDoorWood = CountTrisInBox(houseGo, RealDoorRegion, "M_DoorWoodBrown") + CountTrisInBox(houseGo, RealDoorRegion, "M_DoorWoodDark");
-        int realDoorHandles = CountTrisInBox(houseGo, RealDoorRegion, "M_MetalHandle");
-        log.Add($"real_door_wood_tris={realDoorWood} real_door_handle_tris={realDoorHandles}");
-        Require(realDoorWood > 0, "real Room 1 door wood geometry missing");
-        Require(realDoorHandles > 0, "real Room 1 door handle geometry missing");
+        foreach (int room in new[] { 1, 2, 3, 4, 5, 6, 8, 9 })
+        {
+            int floor = 1 + (room - 1) / 3;
+            var leaf = GameObject.Find($"BH_F{floor}_Room{room}_Door");
+            Require(leaf != null && leaf.TryGetComponent<MeshRenderer>(out var visible) && visible.enabled,
+                $"Room {room} has no visible door");
+            var renderer = leaf.GetComponent<MeshRenderer>();
+            Require(CountTrisInBox(leaf, renderer.bounds, "M_MetalHandle") > 0, $"Room {room} is missing its door handle");
+            Require(leaf.TryGetComponent<BoxCollider>(out var seal) && seal.enabled && !seal.isTrigger &&
+                Mathf.Abs(seal.bounds.center.z + 41.65f) < .02f && seal.bounds.size.x > .88f,
+                $"Room {room} has no solid closed doorway");
+        }
     }
 
     static int CountTrisInBox(GameObject go, Bounds box, string materialFilter)
@@ -311,7 +315,7 @@ public static class BoardingFloor1Regression
         Vector3 p1 = new Vector3(-2.80f, 3.37f, -42.60f);
         bool blocked = Physics.CapsuleCast(p0 + Vector3.up * lift, p0 + Vector3.up * top, r, (p1 - p0).normalized, out var blockHit, (p1 - p0).magnitude, PlayerGeometry.WorldMask, QueryTriggerInteraction.Ignore);
         log.Add($"doorway_capsule_blocked={blocked}" + (blocked ? $"({blockHit.collider.name}@{blockHit.point:F2})" : ""));
-        Require(!blocked, "player capsule blocked passing through Room 1 doorway");
+        Require(blocked && blockHit.collider == doorCollider, "closed Room 1 door does not block passage");
     }
 
     public static void CaptureEvidence()
