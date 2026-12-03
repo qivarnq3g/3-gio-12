@@ -4,41 +4,45 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Lưu trữ tệp đính kèm / Secure Drop - Nguyễn Thảo Ngân</title>
+  <link rel="icon" href="assets/icons/khoa.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/css/style.css">
 </head>
-<body style="background-color: #121217; padding: 40px 0;">
+<body class="drop-page">
 
-  <div class="drop-container">
-    <div class="drop-card">
-      <header class="drop-header">
-        <span class="drop-badge">Khu vực lưu trữ đính kèm</span>
-        <h1 class="drop-title">Lưu trữ tệp an toàn / Secure Attachment Drop</h1>
-        <p class="drop-desc">Bản sao lưu tệp cá nhân của Nguyễn Thảo Ngân</p>
-      </header>
+  <main class="container">
+    <header class="drop-header">
+      <span class="drop-badge">
+        <img src="assets/icons/khoa.svg" alt="">
+        Khu vực lưu trữ đính kèm
+      </span>
+      <h1 class="drop-title">Lưu trữ tệp an toàn / Secure Attachment Drop</h1>
+      <p class="drop-desc">Bản sao lưu tệp cá nhân của Nguyễn Thảo Ngân</p>
+    </header>
 
-      <div class="drop-memo">
-        <strong>GHI CHÚ LƯU TRỮ:</strong><br>
-        Nếu bạn tìm thấy trang này: Tệp ảnh dưới đây là bản lưu trữ dữ liệu cá nhân quan trọng của tôi trước ngày rời đi. Dữ liệu cần thiết đã được đóng gói và bảo vệ an toàn.
-      </div>
+    <div class="drop-memo panel">
+      <strong>GHI CHÚ LƯU TRỮ:</strong>
+      Nếu bạn tìm thấy trang này: Tệp ảnh dưới đây là bản lưu trữ dữ liệu cá nhân quan trọng của tôi trước ngày rời đi. Dữ liệu cần thiết đã được đóng gói và bảo vệ an toàn.
+    </div>
 
-      <!-- Attachment Box -->
-      <section class="decrypt-box" style="text-align: center;">
-        <h3 style="margin-bottom: 16px; color: #f1f5f9;">Tệp đính kèm: hoang-hon-song-sai-gon.jpg</h3>
-
-        <img src="drop/hoang-hon-song-sai-gon.jpg" alt="Hoàng hôn sông Sài Gòn" class="evidence-img-preview" style="max-height: 420px; border-radius: 8px; border: 1px solid #334155;">
-
-        <div style="margin: 24px 0 12px 0;">
+    <section aria-labelledby="file-title">
+      <h2 class="section-title" id="file-title">Tệp đính kèm</h2>
+      <div class="drop-file">
+        <img src="drop/hoang-hon-song-sai-gon.jpg" alt="Hoàng hôn sông Sài Gòn" class="evidence-img-preview">
+        <div class="file-row glass">
+          <img src="assets/icons/tep-anh.svg" alt="" class="app-icon">
+          <div class="file-meta">
+            <p class="file-name">hoang-hon-song-sai-gon.jpg</p>
+            <p class="file-size">Ảnh JPEG, 690 KB</p>
+          </div>
           <a href="drop/hoang-hon-song-sai-gon.jpg" download="hoang-hon-song-sai-gon.jpg" class="btn-download">
-            &darr; Tải tệp gốc: hoang-hon-song-sai-gon.jpg
+            <span class="btn-icon" aria-hidden="true"></span>
+            Tải về
           </a>
         </div>
-      </section>
+      </div>
+    </section>
 
-      <footer style="border-top: 1px dashed #334155; padding-top: 16px; margin-top: 24px; text-align: center; font-size: 0.8rem; color: #64748b;">
-        Secure Attachment Storage &copy; 2026. Chỉ dành cho người có chìa khóa bảo mật.
-      </footer>
-    </div>
-  </div>
-
+    <p class="drop-footnote">Secure Attachment Storage &copy; 2026. Chỉ dành cho người có chìa khóa bảo mật.</p>
+  </main>
 </body>
 </html>
