@@ -130,34 +130,43 @@ a:hover {
   padding: 0 var(--gutter);
 }
 
-/* Liquid Glass: kính dày, viền bắt sáng, bẻ cong nội dung ở mép.
-   Mọi trình duyệt: làm mờ và tăng bão hòa phần phía sau.
-   Chromium: thêm khúc xạ bằng bộ lọc SVG #liquid (làm mờ nằm trong bộ lọc,
-   nếu ghép blur() của CSS với url() thì Chromium bỏ mất lớp mờ). */
+/* Kính kiểu Liquid Glass cho lớp điều khiển: kính dày, viền bắt sáng, bóng nổi.
+   Ba lớp: phần tử mang bóng đổ; ::before là mặt kính (làm mờ, tăng bão hòa, nhuộm);
+   ::after là viền bắt sáng. Mặt kính bị cắt theo góc bo bằng clip-path vì
+   backdrop-filter không luôn bị cắt theo border-radius.
+   Đã thử khúc xạ bằng bộ lọc SVG (feDisplacementMap) nhưng Chromium vẽ ra
+   một khung chữ nhật bên trong thanh, nên bỏ. */
 
 .glass {
+  --glass-r: 999px;
+  position: relative;
+  isolation: isolate;
+  border-radius: var(--glass-r);
+  box-shadow: var(--glass-lift), 0 0 0 0.5px var(--glass-edge);
+}
+
+.glass::before,
+.glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.glass::before {
   background: var(--glass-tint);
   -webkit-backdrop-filter: blur(12px) saturate(180%);
   backdrop-filter: blur(12px) saturate(180%);
+  clip-path: inset(0 round var(--glass-r));
+}
+
+.glass::after {
   box-shadow:
-    var(--glass-lift),
-    0 0 0 0.5px var(--glass-edge),
     inset 0 0 0 0.5px var(--glass-rim),
     inset 1.5px 2px 0 -0.5px var(--glass-spec),
     inset -1px -1.5px 0 -0.5px var(--glass-spec-soft);
-}
-
-@supports (backdrop-filter: url("#liquid")) and (not (-moz-appearance: none)) {
-  .glass {
-    backdrop-filter: url("#liquid");
-  }
-}
-
-.svg-defs {
-  position: absolute;
-  width: 0;
-  height: 0;
-  overflow: hidden;
 }
 
 .glass-bar {
@@ -369,6 +378,7 @@ main.container {
 }
 
 .intro-avatar {
+  --glass-r: 50%;
   position: relative;
   width: 84px;
   height: 84px;
@@ -684,6 +694,7 @@ main.container {
 
 /* Thanh tệp là kính nổi trên ảnh, góc đồng tâm với ảnh (26 - 10). */
 .file-row {
+  --glass-r: 16px;
   position: absolute;
   left: 10px;
   right: 10px;
@@ -753,9 +764,12 @@ main.container {
   transition-duration: 0.1s;
 }
 
-.btn-download svg {
+.btn-icon {
   width: 17px;
   height: 17px;
+  background: currentColor;
+  -webkit-mask: url("../icons/tai-ve-net.svg") center / contain no-repeat;
+  mask: url("../icons/tai-ve-net.svg") center / contain no-repeat;
 }
 
 .drop-footnote {
@@ -849,7 +863,7 @@ main.container {
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  .glass {
+  .glass::before {
     background: var(--surface);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
