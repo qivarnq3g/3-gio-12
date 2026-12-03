@@ -4,15 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Về mình - Góc nhỏ của Bống</title>
+  <link rel="icon" href="assets/icons/ca-bong.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
 
   <header class="site-header">
-    <div class="container header-inner">
+    <div class="glass-bar glass">
       <a class="brand" href="index.html">
-        <img src="assets/img/avatar.jpg" alt="Nguyễn Thảo Ngân" class="brand-avatar">
-        <span>Góc nhỏ của Bống</span>
+        <img src="assets/icons/ca-bong.svg" alt="" class="brand-icon">
+        <span class="brand-name">Góc nhỏ của Bống</span>
       </a>
       <nav class="site-nav" aria-label="Điều hướng chính">
         <a href="index.html">Trang chủ</a>
@@ -23,7 +24,7 @@
 
   <main class="container layout-grid">
     <section class="main-content">
-      <article class="single-post">
+      <article class="single-post panel">
         <h1>Về mình và góc nhỏ này</h1>
 
         <div class="post-body">
@@ -59,17 +60,17 @@
 
     <!-- Sidebar -->
     <aside class="sidebar">
-      <div class="sidebar-widget author-profile">
+      <div class="sidebar-widget panel author-profile">
         <img src="assets/img/avatar.jpg" alt="Nguyễn Thảo Ngân" class="author-avatar">
         <h3 class="author-name">Nguyễn Thảo Ngân</h3>
         <p class="author-bio">
           Sinh viên năm 2 Công nghệ thông tin, thành viên CLB CTF. Mẹ hay gọi ở nhà là Bống.
         </p>
         <ul class="author-details">
-          <li><strong>Tuổi:</strong> 19</li>
-          <li><strong>Nơi ở:</strong> Căn 44, tầng 4, Cư xá C4</li>
-          <li><strong>Mục tiêu:</strong> Học bổng sang Nhật, nhập học tháng 4/2027</li>
-          <li><strong>Sở thích:</strong> May vá thêu thùa, chụp ảnh, giải đố mật mã</li>
+          <li><img src="assets/icons/tuoi.svg" alt="" class="row-icon"><strong>Tuổi:</strong> 19</li>
+          <li><img src="assets/icons/noi-o.svg" alt="" class="row-icon"><strong>Nơi ở:</strong> Căn 44, tầng 4, Cư xá C4</li>
+          <li><img src="assets/icons/muc-tieu.svg" alt="" class="row-icon"><strong>Mục tiêu:</strong> Học bổng sang Nhật, nhập học tháng 4/2027</li>
+          <li><img src="assets/icons/so-thich.svg" alt="" class="row-icon"><strong>Sở thích:</strong> May vá thêu thùa, chụp ảnh, giải đố mật mã</li>
         </ul>
       </div>
     </aside>
@@ -81,5 +82,6 @@
     </div>
   </footer>
 
+  <script src="assets/js/glass.js" defer></script>
 </body>
 </html>

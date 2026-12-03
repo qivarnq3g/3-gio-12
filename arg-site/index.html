@@ -4,15 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Góc nhỏ của Bống - Nhật ký thường ngày</title>
+  <link rel="icon" href="assets/icons/ca-bong.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
 
   <header class="site-header">
-    <div class="container header-inner">
+    <div class="glass-bar glass">
       <a class="brand" href="index.html">
-        <img src="assets/img/avatar.jpg" alt="Nguyễn Thảo Ngân" class="brand-avatar">
-        <span>Góc nhỏ của Bống</span>
+        <img src="assets/icons/ca-bong.svg" alt="" class="brand-icon">
+        <span class="brand-name">Góc nhỏ của Bống</span>
       </a>
       <nav class="site-nav" aria-label="Điều hướng chính">
         <a href="index.html" aria-current="page">Trang chủ</a>
@@ -24,18 +25,21 @@
   <main class="container">
     <section class="intro">
       <img src="assets/img/theu-ca-bong.jpg" alt="Miếng vải thêu con cá bống" class="intro-cover">
-      <img src="assets/img/avatar.jpg" alt="Nguyễn Thảo Ngân" class="intro-avatar">
+      <div class="intro-avatar glass">
+        <img src="assets/img/avatar.jpg" alt="Nguyễn Thảo Ngân">
+      </div>
       <h1>Góc nhỏ của Bống</h1>
       <p class="intro-tagline">Chút vụn vặt thường ngày, thêu thùa và ước mơ sang Nhật</p>
     </section>
 
     <section class="main-content" aria-labelledby="posts-title">
       <h2 class="section-title" id="posts-title">Bài viết</h2>
-      <ul class="post-list">
+      <ul class="post-list panel">
 
         <!-- Post 4 -->
         <li>
           <a class="post-row" href="posts/2026-11-02-dem-nguoc-30-ngay.html">
+            <img src="assets/icons/nhat-ky.svg" alt="" class="app-icon">
             <div class="post-row-text">
               <p class="post-meta">
                 <span class="post-tag">Nhật ký</span>
@@ -52,6 +56,7 @@
         <!-- Post 3 -->
         <li>
           <a class="post-row" href="posts/2026-10-28-hoang-hon-song-sai-gon.html">
+            <img src="assets/icons/nhiep-anh.svg" alt="" class="app-icon">
             <div class="post-row-text">
               <p class="post-meta">
                 <span class="post-tag">Nhiếp ảnh</span>
@@ -69,6 +74,7 @@
         <!-- Post 2 -->
         <li>
           <a class="post-row" href="posts/2026-10-15-chuyen-be-na.html">
+            <img src="assets/icons/cu-xa.svg" alt="" class="app-icon">
             <div class="post-row-text">
               <p class="post-meta">
                 <span class="post-tag">Chuyện cư xá</span>
@@ -86,6 +92,7 @@
         <!-- Post 1 -->
         <li>
           <a class="post-row" href="posts/2026-09-28-hen-ngay-3-thang-12.html">
+            <img src="assets/icons/ky-niem.svg" alt="" class="app-icon">
             <div class="post-row-text">
               <p class="post-meta">
                 <span class="post-tag">Kỷ niệm</span>
@@ -104,21 +111,21 @@
     </section>
 
     <aside class="sidebar">
-      <div class="sidebar-widget author-profile">
+      <div class="sidebar-widget panel author-profile">
         <img src="assets/img/avatar.jpg" alt="Nguyễn Thảo Ngân" class="author-avatar">
         <h3 class="author-name">Nguyễn Thảo Ngân</h3>
         <p class="author-bio">
           Sinh viên năm 2 Công nghệ thông tin, thành viên CLB CTF. Mẹ hay gọi ở nhà là Bống.
         </p>
         <ul class="author-details">
-          <li><strong>Tuổi:</strong> 19</li>
-          <li><strong>Nơi ở:</strong> Căn 44, tầng 4, Cư xá C4</li>
-          <li><strong>Mục tiêu:</strong> Học bổng sang Nhật, nhập học tháng 4/2027</li>
-          <li><strong>Sở thích:</strong> May vá thêu thùa, chụp ảnh, giải đố mật mã</li>
+          <li><img src="assets/icons/tuoi.svg" alt="" class="row-icon"><strong>Tuổi:</strong> 19</li>
+          <li><img src="assets/icons/noi-o.svg" alt="" class="row-icon"><strong>Nơi ở:</strong> Căn 44, tầng 4, Cư xá C4</li>
+          <li><img src="assets/icons/muc-tieu.svg" alt="" class="row-icon"><strong>Mục tiêu:</strong> Học bổng sang Nhật, nhập học tháng 4/2027</li>
+          <li><img src="assets/icons/so-thich.svg" alt="" class="row-icon"><strong>Sở thích:</strong> May vá thêu thùa, chụp ảnh, giải đố mật mã</li>
         </ul>
       </div>
 
-      <div class="sidebar-widget">
+      <div class="sidebar-widget panel">
         <h3 class="widget-title">Ghi chú nhỏ</h3>
         <p class="quote-widget">
           "Dù có đi xa đến đâu, chỉ cần nhìn thấy miếng vải thêu con cá bống mẹ tặng, mình lại nhớ về căn phòng nhỏ ở cư xá."
@@ -133,5 +140,6 @@
     </div>
   </footer>
 
+  <script src="assets/js/glass.js" defer></script>
 </body>
 </html>
