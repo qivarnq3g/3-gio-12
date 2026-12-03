@@ -1,0 +1,36 @@
+{
+  "checkedAt": "2026-12-03T03:34:26.407Z",
+  "checks": [
+    {
+      "filter": "7 ngày",
+      "from": "2026-11-26",
+      "to": "2026-12-04",
+      "httpStatus": 200,
+      "metricsMatch": true,
+      "nightCardsMatch": true,
+      "hasEndingData": false,
+      "hasCaughtData": false
+    },
+    {
+      "filter": "90 ngày",
+      "from": "2026-09-04",
+      "to": "2026-12-04",
+      "httpStatus": 200,
+      "metricsMatch": true,
+      "nightCardsMatch": true,
+      "hasEndingData": false,
+      "hasCaughtData": false
+    },
+    {
+      "filter": "30 ngày",
+      "from": "2026-11-03",
+      "to": "2026-12-04",
+      "httpStatus": 200,
+      "metricsMatch": true,
+      "nightCardsMatch": true,
+      "hasEndingData": false,
+      "hasCaughtData": false
+    }
+  ],
+  "restoredFilter": "30 ngày"
+}
