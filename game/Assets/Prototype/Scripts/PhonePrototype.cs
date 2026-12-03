@@ -164,12 +164,12 @@ namespace BaGio12.Prototype
                     followupTiles[i].style.backgroundColor = i == morning.PhoneHomeSelection ? AccentSoft : Color.clear;
                 return;
             }
+            bool visible = morning != null && morning.MorningChatVisible;
             if (followupHomeShown)
             {
                 followupHomeShown = false; followupHomeKey = null;
-                SetPhoneOpen(false);
+                if (!visible) SetPhoneOpen(false); // Messages keeps the same screen open
             }
-            bool visible = morning != null && morning.MorningChatVisible;
             if (!visible)
             {
                 if (MorningThreadVisible)
@@ -185,22 +185,30 @@ namespace BaGio12.Prototype
             if (powerBarElement != null) powerBarElement.style.display = DisplayStyle.None;
             if (!IsOpen) SetPhoneOpen(true);
             SetClock(director.State.clock);
-            string key = string.Join("\n", director.State.messages) + "|" + morning.CanReplyMorningChat;
+            string who = morning.MorningSender;
+            if (who == null)
+            {
+                string listKey = "list|" + string.Join("\n", director.State.messages);
+                if (listKey != morningThreadKey || screenHost.childCount == 0 || screenHost[0].name != "morning-list")
+                { morningThreadKey = listKey; ShowMorningList(morning); }
+                for (int i = 0; i < morningRows.Count; i++)
+                    morningRows[i].style.backgroundColor = morning.MorningListSelection == i ? AccentSoft : Color.clear;
+                return;
+            }
+            string key = who + "|" + string.Join("\n", director.State.messages) + "|" + morning.CanReplyMorningChat;
             if (key != morningThreadKey || screenHost.childCount == 0 || screenHost[0].name != "chat")
             {
                 morningThreadKey = key;
-                var contact = new Contact { id = "morning-thread", name = "Tin nhắn", status = "Máy Ngân" };
+                var contact = new Contact { id = "morning-thread", name = who, status = "Máy Ngân" };
                 var messages = Transcript(contact.id);
                 messages.Clear();
-                messages.Add(new Message { from = "system", text = director.State.night1_slept
-                    ? "Báo thức 03:12 · Đã tắt lúc 03:41" : "Báo thức 03:12" });
+                if (who == "Mẹ" && !director.InNightThree)
+                    messages.Add(new Message { from = "system", text = director.State.night1_slept
+                        ? "Báo thức 03:12 · Đã tắt lúc 03:41" : "Báo thức 03:12" });
                 foreach (string line in director.State.messages)
                 {
-                    int split = line.IndexOf(": ");
-                    string meta = split >= 0 ? line.Substring(0, split) : "";
-                    string body = split >= 0 ? line.Substring(split + 2) : line;
-                    string time = System.Text.RegularExpressions.Regex.Match(meta, @"\d{2}:\d{2}").Value;
-                    messages.Add(new Message { from = meta.StartsWith("Bạn") ? "me" : meta.Split('·')[0].Trim(), text = body, time = time });
+                    NightTwoMorning.ParseMessage(line, out string thread, out string time, out string body, out bool mine);
+                    if (thread == who) messages.Add(new Message { from = mine ? "me" : who, text = body, time = time });
                 }
                 var shownMessages = Shown(contact);
                 shownMessages.Clear(); shownMessages.AddRange(messages);
@@ -208,6 +216,54 @@ namespace BaGio12.Prototype
             }
             for (int i = 0; i < morningReplies.Count; i++)
                 morningReplies[i].style.backgroundColor = morning.MorningReplySelection == i ? Accent : AccentSoft;
+        }
+
+        readonly List<VisualElement> morningRows = new List<VisualElement>();
+
+        // Same layout as ShowTicList (Night 1), built from the Night 2 message log.
+        void ShowMorningList(BaGio12.Story.NightTwoMorning morning)
+        {
+            var s = AppScreen();
+            var head = Row(); head.style.paddingLeft = 56; head.style.paddingRight = 48; head.style.marginTop = 130; head.style.justifyContent = Justify.SpaceBetween;
+            head.Add(T("Tin nhắn", 68, Ink, boldFont));
+            var acts = Row(); acts.Add(Icon(IcCamera, 40, Ink)); var add = Icon(IcAdd, 40, Ink); add.style.marginLeft = 40; acts.Add(add); head.Add(acts);
+            s.Add(head);
+            var search = Row(); search.style.marginLeft = search.style.marginRight = 48; search.style.marginTop = 28; search.style.height = 92;
+            search.style.backgroundColor = Raised; Radius(search, 46); search.style.paddingLeft = 34;
+            search.Add(Icon(IcSearch, 32, Faint)); var ph = T("Tìm kiếm cuộc trò chuyện", 32, Faint); ph.style.marginLeft = 20; search.Add(ph);
+            s.Add(search);
+
+            var lines = boundDirector.State.messages;
+            var list = new ScrollView(ScrollViewMode.Vertical); list.style.marginTop = 24; list.style.flexGrow = 1;
+            morningRows.Clear();
+            foreach (string who in morning.MorningSenders())
+            {
+                string time = "", body = ""; bool mine = false;
+                foreach (string line in lines)
+                {
+                    NightTwoMorning.ParseMessage(line, out string thread, out string t, out string b, out bool m);
+                    if (thread == who) { time = t; body = b; mine = m; }
+                }
+                var row = Row(); row.style.paddingLeft = 48; row.style.paddingRight = 48; row.style.height = 168;
+                row.Add(Avatar(who, 108));
+                var col = new VisualElement(); col.style.marginLeft = 30; col.style.flexGrow = 1; col.style.flexShrink = 1;
+                col.style.borderBottomWidth = 1; col.style.borderBottomColor = Hair; col.style.height = Length.Percent(100); col.style.justifyContent = Justify.Center;
+                var top = Row(); top.style.justifyContent = Justify.SpaceBetween;
+                top.Add(T(who, 38, Ink, boldFont));
+                top.Add(T(time, 26, Faint));
+                col.Add(top);
+                var lt = T((mine ? "Bạn: " : "") + body, 31, Dim); lt.style.marginTop = 6;
+                lt.style.flexShrink = 1; lt.style.overflow = Overflow.Hidden; lt.style.textOverflow = TextOverflow.Ellipsis; lt.style.whiteSpace = WhiteSpace.NoWrap;
+                col.Add(lt);
+                row.Add(col);
+                string open = who;
+                row.RegisterCallback<PointerUpEvent>(_ => morning.OpenMorningSender(open));
+                row.name = "MorningConversation-" + who;
+                morningRows.Add(row);
+                list.Add(row);
+            }
+            s.Add(list);
+            Switch(s, ShowHome, "morning-list");
         }
 
         void LateUpdate()
@@ -1273,7 +1329,7 @@ namespace BaGio12.Prototype
             var s = AppScreen();
             var head = Row(); head.style.marginTop = 92; head.style.height = 140; head.style.paddingLeft = 20; head.style.paddingRight = 44;
             head.style.borderBottomWidth = 1; head.style.borderBottomColor = Hair; head.style.flexShrink = 0;
-            var b = Icon(IcBack, 44, Ink); Pad(b, 22); b.RegisterCallback<PointerUpEvent>(_ => { if (c.id == "morning-thread") boundDirector.Morning.ReturnToPhoneHome(); else GoBack(); }); head.Add(b);
+            var b = Icon(IcBack, 44, Ink); Pad(b, 22); b.RegisterCallback<PointerUpEvent>(_ => { if (c.id == "morning-thread") boundDirector.Morning.CloseMorningSender(); else GoBack(); }); head.Add(b);
             head.Add(Avatar(c.name, 84));
             var nm = new VisualElement(); nm.style.marginLeft = 24; nm.style.flexGrow = 1;
             nm.Add(T(c.name, 38, Ink, boldFont));
@@ -1656,12 +1712,6 @@ namespace BaGio12.Prototype
             else { b.style.borderBottomLeftRadius = 12; if (grouped) b.style.borderTopLeftRadius = 12; }
             b.style.paddingTop = 20; b.style.paddingBottom = 16; b.style.paddingLeft = 32; b.style.paddingRight = 28;
             b.style.marginTop = grouped ? 6 : 22;
-            if (c != null && c.id == "morning-thread" && !mine)
-            {
-                var sender = T(m.from, 24, Dim);
-                sender.style.flexShrink = 0; sender.style.marginBottom = 8;
-                b.Add(sender);
-            }
             var t = T(m.text, 34, Ink); t.name = "ChatMessageBody"; t.style.flexShrink = 0; t.style.whiteSpace = WhiteSpace.Normal; b.Add(t);
             if (!string.IsNullOrEmpty(m.time))
             {

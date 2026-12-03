@@ -185,7 +185,13 @@ public static class NightPhoneUiRegression
                     Capture("n2-morning-home"); break;
                 case -3: Key(true); break;
                 case -2: Key(false); Check(!night.NganHomeVisible && night.State.roomReply == "unanswered", "opening messages sent a reply"); break;
-                case -1: step = 6; break;
+                case -1:
+                    Check(night.MorningSender == null && PhonePrototype.Instance.GetComponent<UIDocument>().rootVisualElement.Q<VisualElement>("morning-list") != null,
+                        "messages app skipped the conversation list");
+                    Check(story.State.messages.Count == 0 || night.MorningSenders().Count > 0, "conversation list is empty");
+                    Capture("n2-morning-list"); step = -10; break;
+                case -10: Key(true); break;
+                case -9: Key(false); Check(night.MorningSender == night.MorningSenders()[0], "Enter did not open the first conversation: " + night.MorningSender); step = 6; break;
                 case 6: Check(PhonePrototype.Instance.MorningThreadVisible, "morning thread UI missing"); CheckChatLayout(); Capture("n2-ngan"); break;
                 case 7: Key(true); break;
                 case 8:
@@ -224,6 +230,9 @@ public static class NightPhoneUiRegression
                 case 31:
                     Key(false); Check(!night.NganHomeVisible && night.NganTab == "messages" && night.State.readEveningBatch, "grid did not open messages");
                     Check(!night.State.eveningSent.Contains("Q6"), "opening app also sent its first reply");
+                    Check(night.MorningSender == null && PhonePrototype.Instance.MorningThreadVisible &&
+                        PhonePrototype.Instance.GetComponent<UIDocument>().rootVisualElement.Q<VisualElement>("morning-list") != null,
+                        "evening messages skipped the conversation list");
                     Capture("n2-evening-messages"); break;
                 case 32: Key(true, UnityEngine.InputSystem.Key.Backspace); break;
                 case 33: Key(false); Check(night.NganHomeVisible, "messages back home"); break;

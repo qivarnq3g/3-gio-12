@@ -138,8 +138,10 @@ namespace BaGio12.Story
             if (ngan && Third.stage < NightThreeStage.Evening) { tabs = new[] { "messages" }; labels = new[] { "Tin nhắn" }; threeTab = "messages"; }
             if (!ngan && Array.IndexOf(ThreeOwnTabs, threeTab) < 0) threeTab = "contacts";
             string shownTab = threeTab == "history" ? "stranger" : threeTab;
+            if (MessagesBackToList()) return;
             if (DrawNganHome(tabs, labels, shownTab, tab => OpenThreePhoneTab(tab))) return;
-            HudKit.Heading(left, PhoneHeaderTop, story.State.clock + (ngan ? "   ·   Pin " + Third.battery + "%" : ""), ngan ? "Máy Ngân" : "Máy của bạn", listWidth);
+            if (MessagesList()) return;
+            if (!ProtoMessages) HudKit.Heading(left, PhoneHeaderTop, story.State.clock + (ngan ? "   ·   Pin " + Third.battery + "%" : ""), ngan ? "Máy Ngân" : "Máy của bạn", listWidth);
             CloseAction("Cất máy");
             float top = ngan ? PhoneHeaderTop + 180 : DrawTabStrip(tabs, labels, shownTab, tab => OpenThreePhoneTab(tab));
             var body = new Rect(left, top, listWidth, PhoneScreen.yMax - top - 30);
@@ -203,7 +205,7 @@ namespace BaGio12.Story
                             items.Add((NightThreeContent.VaultNames[i], () => ViewThreeVault(item), true));
                         }
                         break;
-                    default: DrawMessageList(body); break;
+                    default: if (!ProtoMessages) DrawMessageList(body); break;
                 }
                 if (Third.sentCasePhoto && !Third.answeredCall) items.Add(("Cô Hòa đang gọi. Nghe máy", () => AnswerThreeCall(), true));
                 if (Third.answeredCall && State.sawStorage && !Third.gotVaultCode) items.Add(("Hỏi về ứng dụng Máy tính 3,9 GB", () => AskThreeCode(), true));

@@ -326,18 +326,91 @@ namespace BaGio12.Story
             else HudKit.Footer("Esc", "Cất máy");
         }
 
-        public bool MorningChatVisible => story.InNightTwo && State.stage < MorningStage.Evening &&
-            State.stage != MorningStage.Ended && page == "" && !Transitioning && story.player.ActivePhone == 1 && !nganHome;
-        public bool CanReplyMorningChat => CanReplyRoom;
+        // Ngân's Messages app (Night 2 morning, Night 2 evening, Night 3) is drawn by
+        // PhonePrototype with Night 1's Tíc layout: a conversation list, then one chat.
+        public bool MorningChatVisible => page == "" && !Transitioning && story.player.ActivePhone == 1 && !nganHome &&
+            (story.InNightThree ? threeTab == "messages"
+                : story.InNightTwo && State.stage != MorningStage.Ended && (State.stage < MorningStage.Evening || NganTab == "messages"));
+        bool InMorning => story.InNightTwo && !story.InNightThree && State.stage < MorningStage.Evening;
+        public bool CanReplyMorningChat => InMorning && CanReplyRoom && morningSender == "Mẹ";
         public int MorningReplySelection => screenChoices.selected;
+        bool ProtoMessages => BaGio12.Prototype.PhonePrototype.Instance != null && MorningChatVisible;
+
+        string morningSender; // null = conversation list
+        int morningListSelection, morningListFrame = -1;
+        public string MorningSender => morningSender;
+        public int MorningListSelection => morningListSelection;
+        public void OpenMorningSender(string who) { morningSender = who; screenChoices.selected = -1; scroll = Vector2.zero; }
+        public void CloseMorningSender() { morningSender = null; }
+
+        // One log holds every message. Formats: "Mẹ · 21:26: text", "Bạn · 06:30 · Đã gửi: text",
+        // "Bạn: text" (advice to cô Hòa), "Bạn → cô Hòa · [Ảnh]", "0918 xxx 418 · 21:05 · Tin thoại 0:19",
+        // "Cô Hòa → máy Ngân · 23:47 · Tin thoại 0:38".
+        public static void ParseMessage(string line, out string thread, out string time, out string body, out bool mine)
+        {
+            int split = line.IndexOf(": ");
+            string meta;
+            if (split >= 0) { meta = line.Substring(0, split); body = line.Substring(split + 2); }
+            else { int dot = line.LastIndexOf(" · "); meta = dot >= 0 ? line.Substring(0, dot) : line; body = dot >= 0 ? line.Substring(dot + 3) : line; }
+            time = System.Text.RegularExpressions.Regex.Match(meta, @"\d{1,2}:\d{2}").Value;
+            string name = meta.Split('·')[0].Trim();
+            mine = name.StartsWith("Bạn");
+            int arrow = name.IndexOf('→');
+            if (mine && arrow >= 0) name = name.Substring(arrow + 1).Trim();
+            else if (mine) name = split >= 0 && !meta.Contains("·") ? "Cô Hòa" : "Mẹ";
+            else if (arrow >= 0) name = name.Substring(0, arrow).Trim();
+            thread = name.Length > 0 ? char.ToUpper(name[0]) + name.Substring(1) : name;
+        }
+
+        // Newest conversation first.
+        public List<string> MorningSenders()
+        {
+            var order = new List<string>();
+            for (int i = story.State.messages.Count - 1; i >= 0; i--)
+            {
+                ParseMessage(story.State.messages[i], out string who, out _, out _, out _);
+                if (who != "" && !order.Contains(who)) order.Add(who);
+            }
+            return order;
+        }
+
+        // Backspace inside a chat returns to the list, before the home screen sees it.
+        bool MessagesBackToList()
+        {
+            if (!ProtoMessages || morningSender == null || Event.current.type != EventType.Repaint || !HudKit.AnyKeyPressed(UnityEngine.InputSystem.Key.Backspace)) return false;
+            CloseMorningSender(); HudKit.Tick(); return true;
+        }
+
+        // While the list shows, W/S/Enter pick a conversation and no other action is drawn.
+        bool MessagesList()
+        {
+            if (!ProtoMessages || morningSender != null) return false;
+            CloseAction("Cất máy");
+            var senders = MorningSenders();
+            morningListSelection = Mathf.Clamp(morningListSelection, 0, Mathf.Max(0, senders.Count - 1));
+            if (Event.current.type == EventType.Repaint && morningListFrame != Time.frameCount && senders.Count > 0)
+            {
+                morningListFrame = Time.frameCount;
+                if (HudKit.AnyKeyPressed(UnityEngine.InputSystem.Key.W) || HudKit.AnyKeyPressed(UnityEngine.InputSystem.Key.UpArrow))
+                { morningListSelection = (morningListSelection + senders.Count - 1) % senders.Count; HudKit.Tick(); }
+                else if (HudKit.AnyKeyPressed(UnityEngine.InputSystem.Key.S) || HudKit.AnyKeyPressed(UnityEngine.InputSystem.Key.DownArrow))
+                { morningListSelection = (morningListSelection + 1) % senders.Count; HudKit.Tick(); }
+                else if (HudKit.AnyKeyPressed(UnityEngine.InputSystem.Key.Enter))
+                { OpenMorningSender(senders[morningListSelection]); HudKit.Tick(); }
+            }
+            HudKit.Footer("W S", "Chọn", "Enter", "Mở", "Backspace", "Màn hình chính", "Esc", "Cất máy");
+            return true;
+        }
 
         void DrawNganMorning()
         {
+            if (MessagesBackToList()) return;
             if (DrawNganHome(MorningNganApps, MorningNganLabels, "messages", OpenFollowupApp)) return;
             if (BaGio12.Prototype.PhonePrototype.Instance != null)
             {
+                if (MessagesList()) return;
                 CloseAction("Cất máy");
-                if (CanReplyRoom)
+                if (CanReplyMorningChat)
                 {
                     var replies = new List<(string label, Action run, bool enabled)>
                     {
@@ -348,7 +421,8 @@ namespace BaGio12.Story
                     Pick(screenChoices, -2000, 252, replies, 26, 62, 800, explicitChoice: true);
                     HudKit.Pop();
                 }
-                HudKit.Footer("W S", "Chọn", "Enter", "Gửi", "2", "Máy của bạn", "Esc", "Cất máy");
+                if (CanReplyMorningChat) HudKit.Footer("W S", "Chọn", "Enter", "Gửi", "Backspace", "Danh sách", "Esc", "Cất máy");
+                else HudKit.Footer("Backspace", "Danh sách", "2", "Máy của bạn", "Esc", "Cất máy");
                 return;
             }
             PhoneLayout(out float left, out float listWidth, out float choiceX, out float choiceWidth);

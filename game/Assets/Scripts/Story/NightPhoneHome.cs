@@ -67,12 +67,12 @@ namespace BaGio12.Story
         void EnterNganApp()
         {
             if (CurrentPhoneHome) appOpenedFrame = Time.frameCount;
-            CurrentPhoneHome = false;
+            CurrentPhoneHome = false; morningSender = null; morningListSelection = 0;
         }
 
         void ShowNganHome()
         {
-            CurrentPhoneHome = true; scroll = Vector2.zero;
+            CurrentPhoneHome = true; scroll = Vector2.zero; morningSender = null;
         }
 
         // The same wallpaper, four-column grid, rounded app tiles and thin white
@@ -84,8 +84,11 @@ namespace BaGio12.Story
                 if (Event.current.type == EventType.Repaint && (HudKit.AnyKeyPressed(Key.Home) || current != "calculator" && HudKit.AnyKeyPressed(Key.Backspace)))
                 { ShowNganHome(); return true; }
                 var back = new Rect(PhoneScreen.x + PhonePad, PhoneHeaderTop + 116, PhoneScreen.width - 2 * PhonePad, 44);
-                HudKit.Label(back, "‹  Màn hình chính", 22, PhoneInk);
-                if (TabClicked(back) || TabClicked(new Rect(PhoneScreen.center.x - 90, PhoneScreen.yMax - 36, 180, 36)))
+                // PhonePrototype draws its own header and back button over the morning messages.
+                var proto = BaGio12.Prototype.PhonePrototype.Instance;
+                bool ownScreen = proto != null && proto.MorningThreadVisible;
+                if (!ownScreen) HudKit.Label(back, "‹  Màn hình chính", 22, PhoneInk);
+                if (!ownScreen && TabClicked(back) || TabClicked(new Rect(PhoneScreen.center.x - 90, PhoneScreen.yMax - 36, 180, 36)))
                 { ShowNganHome(); HudKit.Tick(); return true; }
                 // A retained A/D shortcut doesn't replace the app launcher. Arrows
                 // belong to the grid or the current app's choices, never both.
