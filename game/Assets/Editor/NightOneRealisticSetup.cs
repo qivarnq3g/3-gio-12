@@ -126,6 +126,43 @@ public static class NightOneRealisticSetup
         var wall = new GameObject(UnderStairWallName); wall.transform.SetParent(parent, false);
         var box = wall.AddComponent<BoxCollider>();
         box.center = new Vector3(-5.71f, .755f, -39.73f); box.size = new Vector3(.1f, 1.61f, 1.02f);
+        AddStairwellEnclosure(parent);
+
+    }
+
+    static void AddStairwellEnclosure(Transform parent)
+    {
+        foreach (var existing in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+            .Where(t => t.name == "Stairwell enclosure colliders").ToArray())
+            Object.DestroyImmediate(existing.gameObject);
+        var shell = new GameObject("Stairwell enclosure colliders");
+        shell.transform.SetParent(parent, false);
+        shell.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+        foreach (var bounds in new[]
+        {
+            new Bounds(new Vector3(-6.7f, 6.775f, -39.175f), new Vector3(.1f, 13.65f, 2.15f)),
+            new Bounds(new Vector3(-4.85f, 6.775f, -38.15f), new Vector3(3.8f, 13.65f, .1f)),
+            new Bounds(new Vector3(-4.85f, 13.525f, -39.175f), new Vector3(3.8f, .15f, 2.15f)),
+        })
+        {
+            var collider = shell.AddComponent<BoxCollider>();
+            collider.center = bounds.center; collider.size = bounds.size;
+        }
+    }
+
+    public static void UpdateStairwellEnclosure()
+    {
+        AssetDatabase.ImportAsset("Assets/Art/Models/Environment/env_boarding_house.fbx", ImportAssetOptions.ForceSynchronousImport | ImportAssetOptions.ForceUpdate);
+        foreach (string path in new[] { SourcePath, ScenePath })
+        {
+            var scene = EditorSceneManager.OpenScene(path);
+            var root = GameObject.Find("Night1 gameplay");
+            if (root == null) root = GameObject.Find("env_boarding_house");
+            AddStairwellEnclosure(root.transform);
+            EditorSceneManager.SaveScene(scene);
+        }
+        Debug.Log("STAIRWELL_ENCLOSURE_UPDATED");
+        EditorApplication.Exit(0);
     }
 
     [MenuItem("3 Gio 12/Add under-stair wall in Night One Realistic")]

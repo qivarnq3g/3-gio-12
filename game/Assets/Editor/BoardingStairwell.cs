@@ -39,6 +39,11 @@ public static class BoardingStairwell
         // Ground floor: the passage under the second flight runs on under the landing; close it at the landing column.
         b.Box(wall, new Vector3(UnderWallX - .1f, -.05f, UnderZMin), new Vector3(UnderWallX, UnderTop, UnderZMax), Planar);
         if (skirting >= 0) b.Box(skirting, new Vector3(UnderWallX, 0, UnderZMin + .001f), new Vector3(UnderWallX + Skirt, .11f, UnderZMax - .001f), Planar);
+        // Enclose the stairwell behind its landings through the top storey.
+        // The exported floor slab continues towards the toilets without a west wall.
+        b.Box(wall, new Vector3(-6.25f, -.05f, -40.25f), new Vector3(-6.15f, 13.6f, -38.1f), Planar);
+        b.Box(wall, new Vector3(-6.25f, -.05f, -38.2f), new Vector3(Opening, 13.6f, -38.1f), Planar);
+        b.Box(wall, new Vector3(-6.25f, 13.45f, -40.25f), new Vector3(Opening, 13.6f, -38.1f), Planar);
         int posts = 0;
         foreach (var rail in Rails(mesh, steel))
             foreach (var end in new[] { rail.low, rail.high })

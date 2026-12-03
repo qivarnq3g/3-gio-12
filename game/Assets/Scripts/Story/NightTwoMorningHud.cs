@@ -68,7 +68,7 @@ namespace BaGio12.Story
             scroll = Vector2.zero;
             phoneActionScroll = Vector2.zero;
             screenChoices.Reset(id == "ended" ? 1.1f : .1f);
-            if (id == "phone1:messages" && (CanReplyRoom || CanSend("room:given"))) screenChoices.selected = -1;
+            if ((id == "phone1:messages" || (id.StartsWith("phone1") && State.stage < MorningStage.Evening)) && (CanReplyRoom || CanSend("room:given"))) screenChoices.selected = -1;
             shownMessageCount = -1;
         }
 
@@ -325,8 +325,30 @@ namespace BaGio12.Story
             else HudKit.Footer("Esc", "Cất máy");
         }
 
+        public bool MorningChatVisible => story.InNightTwo && State.stage < MorningStage.Evening &&
+            State.stage != MorningStage.Ended && page == "" && !Transitioning && story.player.ActivePhone == 1;
+        public bool CanReplyMorningChat => CanReplyRoom;
+        public int MorningReplySelection => screenChoices.selected;
+
         void DrawNganMorning()
         {
+            if (BaGio12.Prototype.PhonePrototype.Instance != null)
+            {
+                CloseAction("Cất máy");
+                if (CanReplyRoom)
+                {
+                    var replies = new List<(string label, Action run, bool enabled)>
+                    {
+                        ("Cháu ở phòng 7.", () => ReplyRoom(true), true),
+                        ("Cháu xin phép không gửi số phòng.", () => ReplyRoom(false), true),
+                    };
+                    HudKit.Push(0);
+                    Pick(screenChoices, -2000, 252, replies, 26, 62, 800, explicitChoice: true);
+                    HudKit.Pop();
+                }
+                HudKit.Footer("W S", "Chọn", "Enter", "Gửi", "2", "Máy của bạn", "Esc", "Cất máy");
+                return;
+            }
             PhoneLayout(out float left, out float listWidth, out float choiceX, out float choiceWidth);
             HudKit.Heading(left, PhoneHeaderTop, story.State.clock, "Máy Ngân", listWidth);
             CloseAction("Cất máy");

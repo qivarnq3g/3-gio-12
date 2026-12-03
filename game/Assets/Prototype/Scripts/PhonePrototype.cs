@@ -72,6 +72,7 @@ namespace BaGio12.Prototype
         public bool IsOpen { get; private set; } = false;
         private string currentScenario = "Prototype/dem-1";
         FirstPersonPlayer boundPlayer;
+        NightOneDirector boundDirector;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
@@ -137,8 +138,60 @@ namespace BaGio12.Prototype
             if (boundPlayer != null) boundPlayer.PhoneChanged -= OnPlayerPhoneChanged;
         }
 
+        string morningThreadKey;
+        readonly List<VisualElement> morningReplies = new List<VisualElement>();
+
+        public bool MorningThreadVisible { get; private set; }
+
+        void SyncMorningThread()
+        {
+            var director = boundDirector;
+            var morning = director != null ? director.Morning : null;
+            bool visible = morning != null && morning.MorningChatVisible;
+            if (!visible)
+            {
+                if (MorningThreadVisible)
+                {
+                    SetPhoneOpen(false);
+                    if (powerBarElement != null) powerBarElement.style.display = DisplayStyle.Flex;
+                }
+                MorningThreadVisible = false;
+                morningThreadKey = null;
+                return;
+            }
+            MorningThreadVisible = true;
+            if (powerBarElement != null) powerBarElement.style.display = DisplayStyle.None;
+            if (!IsOpen) SetPhoneOpen(true);
+            SetClock(director.State.clock);
+            string key = string.Join("\n", director.State.messages) + "|" + morning.CanReplyMorningChat;
+            if (key != morningThreadKey || screenHost.childCount == 0 || screenHost[0].name != "chat")
+            {
+                morningThreadKey = key;
+                var contact = new Contact { id = "morning-thread", name = "Tin nhắn", status = "Máy Ngân" };
+                var messages = Transcript(contact.id);
+                messages.Clear();
+                messages.Add(new Message { from = "system", text = director.State.night1_slept
+                    ? "Báo thức 03:12 · Đã tắt lúc 03:41" : "Báo thức 03:12" });
+                foreach (string line in director.State.messages)
+                {
+                    int split = line.IndexOf(": ");
+                    string meta = split >= 0 ? line.Substring(0, split) : "";
+                    string body = split >= 0 ? line.Substring(split + 2) : line;
+                    string time = System.Text.RegularExpressions.Regex.Match(meta, @"\d{2}:\d{2}").Value;
+                    messages.Add(new Message { from = meta.StartsWith("Bạn") ? "me" : meta.Split('·')[0].Trim(), text = body, time = time });
+                }
+                var shownMessages = Shown(contact);
+                shownMessages.Clear(); shownMessages.AddRange(messages);
+                ShowChat(contact);
+            }
+            for (int i = 0; i < morningReplies.Count; i++)
+                morningReplies[i].style.backgroundColor = morning.MorningReplySelection == i ? Accent : AccentSoft;
+        }
+
         void LateUpdate()
         {
+            if (phoneOverlay == null) return;
+            SyncMorningThread();
             if (!IsOpen || phoneOverlay?.panel == null) return;
             bool projected = boundPlayer != null && boundPlayer.ActivePhone == 1 && HeldPhoneView.Available;
             if (projected != projectedPhone) SetProjectedPhone(projected);
@@ -205,6 +258,7 @@ namespace BaGio12.Prototype
         {
             if (boundPlayer != null) boundPlayer.PhoneChanged -= OnPlayerPhoneChanged;
             boundPlayer = FindAnyObjectByType<FirstPersonPlayer>();
+            boundDirector = FindAnyObjectByType<NightOneDirector>();
             if (boundPlayer != null)
             {
                 boundPlayer.PhoneChanged += OnPlayerPhoneChanged;
@@ -1159,7 +1213,7 @@ namespace BaGio12.Prototype
             var s = AppScreen();
             var head = Row(); head.style.marginTop = 92; head.style.height = 140; head.style.paddingLeft = 20; head.style.paddingRight = 44;
             head.style.borderBottomWidth = 1; head.style.borderBottomColor = Hair; head.style.flexShrink = 0;
-            var b = Icon(IcBack, 44, Ink); Pad(b, 22); b.RegisterCallback<PointerUpEvent>(_ => GoBack()); head.Add(b);
+            var b = Icon(IcBack, 44, Ink); Pad(b, 22); b.RegisterCallback<PointerUpEvent>(_ => { if (c.id == "morning-thread") CloseViaPlayerOrDirect(); else GoBack(); }); head.Add(b);
             head.Add(Avatar(c.name, 84));
             var nm = new VisualElement(); nm.style.marginLeft = 24; nm.style.flexGrow = 1;
             nm.Add(T(c.name, 38, Ink, boldFont));
@@ -1178,7 +1232,10 @@ namespace BaGio12.Prototype
 
             var scroll = new ScrollView(ScrollViewMode.Vertical); scroll.style.flexGrow = 1;
             scroll.verticalScrollerVisibility = ScrollerVisibility.Hidden;
-            var cc = scroll.contentContainer; cc.style.paddingLeft = 36; cc.style.paddingRight = 36; cc.style.paddingTop = 30; cc.style.paddingBottom = 20;
+            scroll.style.minHeight = 0; scroll.style.flexBasis = 0;
+            scroll.contentViewport.style.overflow = Overflow.Hidden;
+            scroll.contentViewport.style.minHeight = 0;
+            var cc = scroll.contentContainer; cc.style.flexShrink = 0; cc.style.paddingLeft = 36; cc.style.paddingRight = 36; cc.style.paddingTop = 30; cc.style.paddingBottom = 20;
             var day = T(string.IsNullOrEmpty(data.chatDay) ? "Hôm nay" : data.chatDay, 26, Faint); day.style.alignSelf = Align.Center; day.style.marginBottom = 26; cc.Add(day);
             s.Add(scroll);
 
@@ -1187,7 +1244,7 @@ namespace BaGio12.Prototype
             choiceBox.style.display = DisplayStyle.None;
             s.Add(choiceBox);
 
-            var input = Row(); input.style.flexShrink = 0; input.style.marginLeft = 28; input.style.marginRight = 28; input.style.marginTop = 14; input.style.marginBottom = 76;
+            var input = Row(); input.name = "ChatComposer"; input.style.flexShrink = 0; input.style.marginLeft = 28; input.style.marginRight = 28; input.style.marginTop = 14; input.style.marginBottom = 76;
             input.Add(Icon(IcAdd, 44, Dim));
             var field = Row(); field.style.flexGrow = 1; field.style.height = 92; field.style.marginLeft = 22; field.style.marginRight = 22; field.style.backgroundColor = Raised; Radius(field, 46); field.style.paddingLeft = 36;
             var placeholder = T(blocked.Contains(c.id) ? "Bạn đã chặn số này" : "Nhập tin nhắn...", 32, Faint); field.Add(placeholder); input.Add(field);
@@ -1204,6 +1261,11 @@ namespace BaGio12.Prototype
             Message prev = null;
             foreach (var m in Shown(c)) { cc.Add(Bubble(m, prev, c)); prev = m; }
             typing = StartCoroutine(Play(c, scroll, presence, () => OfferChoices(c, scroll, presence, choiceBox, placeholder)));
+            scroll.schedule.Execute(() =>
+            {
+                var latest = cc.Children().LastOrDefault();
+                if (latest != null && scroll.panel != null) scroll.ScrollTo(latest);
+            }).StartingIn(100);
         }
 
         string Status(Contact c) => string.IsNullOrEmpty(c.status) ? "Đang hoạt động" : c.status;
@@ -1239,6 +1301,26 @@ namespace BaGio12.Prototype
         void OfferChoices(Contact c, ScrollView scroll, Label presence, ScrollView box, Label placeholder)
         {
             box.Clear();
+            morningReplies.Clear();
+            if (c.id == "morning-thread")
+            {
+                var morning = FindAnyObjectByType<NightOneDirector>().Morning;
+                box.style.display = morning.CanReplyMorningChat ? DisplayStyle.Flex : DisplayStyle.None;
+                if (!morning.CanReplyMorningChat) return;
+                foreach (bool giveRoom in new[] { true, false })
+                {
+                    var reply = new VisualElement();
+                    reply.style.flexShrink = 0;
+                    reply.style.marginBottom = 12;
+                    Pad(reply, 22); Radius(reply, 24);
+                    reply.style.backgroundColor = AccentSoft;
+                    reply.Add(T(giveRoom ? "Cháu ở phòng 7." : "Cháu xin phép không gửi số phòng.", 32, Ink));
+                    reply.RegisterCallback<PointerUpEvent>(_ => morning.ReplyRoom(giveRoom));
+                    box.Add(reply); morningReplies.Add(reply);
+                }
+                placeholder.text = "Chọn câu trả lời...";
+                return;
+            }
             var open = c.choices == null ? new List<Choice>() : c.choices.FindAll(ch => Offered(c, ch));
             if (!blocked.Contains(c.id)) placeholder.text = open.Count > 0 ? "Chạm để chọn câu trả lời..." : "Nhập tin nhắn...";
             placeholder.style.color = open.Count > 0 ? Dim : Faint;
@@ -1504,21 +1586,29 @@ namespace BaGio12.Prototype
             }
             bool mine = m.from == "me";
             bool grouped = prev != null && prev.from == m.from;
-            var b = new VisualElement();
+            var b = new VisualElement { name = "ChatBubble" };
+            b.style.flexShrink = 0;
             b.style.alignSelf = mine ? Align.FlexEnd : Align.FlexStart;
-            b.style.maxWidth = Length.Percent(76);
+            b.style.maxWidth = Length.Percent(88);
             b.style.backgroundColor = mine ? Accent : Theirs;
             b.style.borderTopLeftRadius = b.style.borderTopRightRadius = b.style.borderBottomLeftRadius = b.style.borderBottomRightRadius = 40;
             if (mine) { b.style.borderBottomRightRadius = 12; if (grouped) b.style.borderTopRightRadius = 12; }
             else { b.style.borderBottomLeftRadius = 12; if (grouped) b.style.borderTopLeftRadius = 12; }
             b.style.paddingTop = 20; b.style.paddingBottom = 16; b.style.paddingLeft = 32; b.style.paddingRight = 28;
             b.style.marginTop = grouped ? 6 : 22;
-            var t = T(m.text, 34, Ink); t.style.whiteSpace = WhiteSpace.Normal; b.Add(t);
+            if (c != null && c.id == "morning-thread" && !mine)
+            {
+                var sender = T(m.from, 24, Dim);
+                sender.style.flexShrink = 0; sender.style.marginBottom = 8;
+                b.Add(sender);
+            }
+            var t = T(m.text, 34, Ink); t.name = "ChatMessageBody"; t.style.flexShrink = 0; t.style.whiteSpace = WhiteSpace.Normal; b.Add(t);
             if (!string.IsNullOrEmpty(m.time))
             {
                 string statusSuffix = mine ? "  Đã gửi" : (c != null && c.autoRead ? "  Đã đọc" : "");
                 var tm = T(m.time + statusSuffix, 22, mine ? new Color(1, 1, 1, 0.7f) : Faint);
-                tm.style.alignSelf = Align.FlexEnd; tm.style.marginTop = 4; b.Add(tm);
+                tm.name = "ChatMessageTime";
+                tm.style.flexShrink = 0; tm.style.alignSelf = Align.FlexEnd; tm.style.marginTop = 4; b.Add(tm);
             }
             return b;
         }

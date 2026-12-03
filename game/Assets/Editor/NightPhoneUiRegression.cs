@@ -1,5 +1,9 @@
 using System;
 using System.IO;
+using System.Linq;
+using UnityEngine.UIElements;
+using BaGio12.Prototype;
+using System.Reflection;
 using BaGio12.Gameplay;
 using BaGio12.Persistence;
 using BaGio12.Story;
@@ -111,6 +115,41 @@ public static class NightPhoneUiRegression
     }
     static void MouseAt(float x, float y, bool down) => mouseState = new MouseState { position = new Vector2(x * viewportSize.y / 1080f, viewportSize.y - y * viewportSize.y / 1080f), buttons = (ushort)(down ? 1 : 0) };
     static void Key(bool down, UnityEngine.InputSystem.Key key = UnityEngine.InputSystem.Key.Enter) => heldState = down ? new KeyboardState(key) : new KeyboardState();
+    static void SeedChat()
+    {
+        var ui = PhonePrototype.Instance;
+        var contact = new Contact { id = "layout-review", name = "Mẹ", status = "Không hoạt động" };
+        var method = typeof(PhonePrototype).GetMethod("Transcript", BindingFlags.Instance | BindingFlags.NonPublic);
+        var messages = (System.Collections.Generic.List<Message>)method.Invoke(ui, new object[] { contact.id });
+        for (int i = 0; i < 12; i++)
+            messages.Add(new Message { from = i % 4 == 3 ? "me" : "them", time = "21:26",
+                text = "Có số lạ xưng là mẹ nhắn tới. Đó là người yêu cũ giả làm cô, cháu đừng trả lời." });
+        var shown = (System.Collections.Generic.List<Message>)typeof(PhonePrototype)
+            .GetMethod("Shown", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(ui, new object[] { contact });
+        shown.AddRange(messages);
+        typeof(PhonePrototype).GetMethod("ShowChat", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(ui, new object[] { contact });
+    }
+
+    static void CheckChatLayout()
+    {
+        var root = PhonePrototype.Instance.GetComponent<UIDocument>().rootVisualElement;
+        var bubbles = root.Query<VisualElement>("ChatBubble").ToList();
+        Check(bubbles.Count > 0, "chat has no bubbles");
+        var composer = root.Q<VisualElement>("ChatComposer");
+        var viewport = bubbles[0].GetFirstAncestorOfType<ScrollView>().contentViewport;
+        Check(viewport.worldBound.yMax <= composer.worldBound.yMin + 1, "messages overlap the input field");
+        foreach (var bubble in bubbles)
+        {
+            var body = bubble.Q<Label>("ChatMessageBody");
+            var timestamp = bubble.Q<Label>("ChatMessageTime");
+            Check(body.layout.height > 30 && body.layout.yMax <= bubble.layout.height, "message clipped by bubble");
+            if (timestamp != null)
+                Check(timestamp.layout.yMin >= body.layout.yMax - 1 && timestamp.layout.yMax <= bubble.layout.height,
+                    "timestamp overlaps message or exceeds bubble");
+        }
+        Debug.Log("CHAT_BUBBLE_LAYOUT_PASSED count=" + bubbles.Count);
+    }
+
     static void Tick()
     {
         EditorApplication.QueuePlayerLoopUpdate();
@@ -126,8 +165,8 @@ public static class NightPhoneUiRegression
             {
                 case 0:
                     Check(persistence.StartNewGame(), "new game"); story.State.hasNganPhone = true;
-                    story.State.stage = NightStage.Room; story.player.SetPhone(1); break;
-                case 1: Capture("n1-phone"); break;
+                    story.State.stage = NightStage.Room; story.player.SetPhone(1); SeedChat(); break;
+                case 1: CheckChatLayout(); Capture("n1-phone"); break;
                 case 2:
                     story.player.SetPhone(0); story.State.night1_slept = true;
                     story.FinishNight(); Check(night.Begin(), "begin N2"); break;
@@ -136,7 +175,7 @@ public static class NightPhoneUiRegression
                 case 5:
                     Key(false); Check(night.State.stage == MorningStage.Breakfast, "Enter did not dismiss N2 alarm");
                     story.player.SetPhone(1); break;
-                case 6: Capture("n2-ngan"); break;
+                case 6: Check(PhonePrototype.Instance.MorningThreadVisible, "morning thread UI missing"); CheckChatLayout(); Capture("n2-ngan"); break;
                 case 7: Key(true); break;
                 case 8:
                     Key(false); Check(night.State.roomReply == "unanswered", "Enter sent a default room reply"); break;

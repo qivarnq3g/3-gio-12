@@ -30,6 +30,14 @@ public static class BoardingStairwellRegression
             Physics.SyncTransforms();
             Check(Physics.Raycast(new Vector3(-2.2f, .9f, -39.7f), Vector3.left, out var hit, 5f) && hit.point.x < -5.5f && hit.point.x > -5.8f,
                 "passage under the ground-floor flight is not open from the corridor and closed at the landing (hit x=" + hit.point.x + ")");
+            foreach (float y in new[] { .9f, 2.5f, 4.3f, 5.9f, 7.7f, 9.3f, 11.1f, 12.7f })
+            foreach (float z in new[] { -40.1f, -39.7f, -39.3f, -38.9f, -38.3f })
+            {
+                var origin = new Vector3(-5.9f, y, z);
+                Check(Physics.Raycast(origin, Vector3.left, out var rear, 1f) && rear.point.x > -6.8f,
+                    "open rear wall at " + origin);
+            }
+            Check(Physics.Raycast(new Vector3(-4f, 12f, -39f), Vector3.up, 1.6f), "open stairwell roof");
             // Added walls must tile the paint like the exported walls: 1 UV unit per metre along the face.
             var uv = mesh.uv; var nrm = mesh.normals;
             foreach (var i in mesh.GetTriangles(wall).Distinct())
