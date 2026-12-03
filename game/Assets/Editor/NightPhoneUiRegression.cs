@@ -1,5 +1,9 @@
 using System;
 using System.IO;
+using System.Linq;
+using UnityEngine.UIElements;
+using BaGio12.Prototype;
+using System.Reflection;
 using BaGio12.Gameplay;
 using BaGio12.Persistence;
 using BaGio12.Story;
@@ -29,7 +33,7 @@ public static class NightPhoneUiRegression
     static int step;
     static NightOneDirector story;
     static NightTwoMorning night;
-    static readonly string[] captures = { "n1-phone", "n2-alarm", "n2-ngan", "n2-own", "n3-alarm", "n3-stranger", "n3-profile", "n2-home", "n2-storage", "n2-evening-messages", "n3-home" };
+    static readonly string[] captures = { "n1-phone", "n2-alarm", "n2-ngan", "n2-own", "n3-alarm", "n3-stranger", "n3-profile", "n2-home", "n2-storage", "n2-evening-messages", "n3-home", "n2-morning-home", "n3-own-home" };
     static NightPhoneUiRegression()
     { if (SessionState.GetBool(Flag, false)) EditorApplication.playModeStateChanged += Changed; }
     public static void RunWithCompetingKeyboard()
@@ -104,13 +108,51 @@ public static class NightPhoneUiRegression
     // EditorApplication.update can report the desktop Screen size on Retina Mac.
     // Use the size sampled inside the running player's Update instead.
     // The home grid follows the phone screen top since #198 (NightPhoneHome: top + 310).
-    static float PhotosTileX()
+    static void ClickApp(string id)
     {
-        float pad = Mathf.Min(28, viewportPhone.width * .07f);
-        return viewportPhone.x + pad + (viewportPhone.width - 2 * pad) * .375f;
+        var root = PhonePrototype.Instance.GetComponent<UIDocument>().rootVisualElement;
+        var tile = root.Q<VisualElement>("FollowupApp-" + id);
+        Check(tile != null, "missing app icon " + id);
+        Check(tile.worldBound.width > 0 && tile.worldBound.height > 0, "app icon has no clickable area");
+        using (var click = PointerUpEvent.GetPooled()) { click.target = tile; tile.SendEvent(click); }
     }
     static void MouseAt(float x, float y, bool down) => mouseState = new MouseState { position = new Vector2(x * viewportSize.y / 1080f, viewportSize.y - y * viewportSize.y / 1080f), buttons = (ushort)(down ? 1 : 0) };
     static void Key(bool down, UnityEngine.InputSystem.Key key = UnityEngine.InputSystem.Key.Enter) => heldState = down ? new KeyboardState(key) : new KeyboardState();
+    static void SeedChat()
+    {
+        var ui = PhonePrototype.Instance;
+        var contact = new Contact { id = "layout-review", name = "Mẹ", status = "Không hoạt động" };
+        var method = typeof(PhonePrototype).GetMethod("Transcript", BindingFlags.Instance | BindingFlags.NonPublic);
+        var messages = (System.Collections.Generic.List<Message>)method.Invoke(ui, new object[] { contact.id });
+        for (int i = 0; i < 12; i++)
+            messages.Add(new Message { from = i % 4 == 3 ? "me" : "them", time = "21:26",
+                text = "Có số lạ xưng là mẹ nhắn tới. Đó là người yêu cũ giả làm cô, cháu đừng trả lời." });
+        var shown = (System.Collections.Generic.List<Message>)typeof(PhonePrototype)
+            .GetMethod("Shown", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(ui, new object[] { contact });
+        shown.AddRange(messages);
+        typeof(PhonePrototype).GetMethod("ShowChat", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(ui, new object[] { contact });
+    }
+
+    static void CheckChatLayout()
+    {
+        var root = PhonePrototype.Instance.GetComponent<UIDocument>().rootVisualElement;
+        var bubbles = root.Query<VisualElement>("ChatBubble").ToList();
+        Check(bubbles.Count > 0, "chat has no bubbles");
+        var composer = root.Q<VisualElement>("ChatComposer");
+        var viewport = bubbles[0].GetFirstAncestorOfType<ScrollView>().contentViewport;
+        Check(viewport.worldBound.yMax <= composer.worldBound.yMin + 1, "messages overlap the input field");
+        foreach (var bubble in bubbles)
+        {
+            var body = bubble.Q<Label>("ChatMessageBody");
+            var timestamp = bubble.Q<Label>("ChatMessageTime");
+            Check(body.layout.height > 30 && body.layout.yMax <= bubble.layout.height, "message clipped by bubble");
+            if (timestamp != null)
+                Check(timestamp.layout.yMin >= body.layout.yMax - 1 && timestamp.layout.yMax <= bubble.layout.height,
+                    "timestamp overlaps message or exceeds bubble");
+        }
+        Debug.Log("CHAT_BUBBLE_LAYOUT_PASSED count=" + bubbles.Count);
+    }
+
     static void Tick()
     {
         EditorApplication.QueuePlayerLoopUpdate();
@@ -126,8 +168,8 @@ public static class NightPhoneUiRegression
             {
                 case 0:
                     Check(persistence.StartNewGame(), "new game"); story.State.hasNganPhone = true;
-                    story.State.stage = NightStage.Room; story.player.SetPhone(1); break;
-                case 1: Capture("n1-phone"); break;
+                    story.State.stage = NightStage.Room; story.player.SetPhone(1); SeedChat(); break;
+                case 1: CheckChatLayout(); Capture("n1-phone"); break;
                 case 2:
                     story.player.SetPhone(0); story.State.night1_slept = true;
                     story.FinishNight(); Check(night.Begin(), "begin N2"); break;
@@ -135,8 +177,22 @@ public static class NightPhoneUiRegression
                 case 4: Key(true); break;
                 case 5:
                     Key(false); Check(night.State.stage == MorningStage.Breakfast, "Enter did not dismiss N2 alarm");
-                    story.player.SetPhone(1); break;
-                case 6: Capture("n2-ngan"); break;
+                    story.player.SetPhone(1); step = -4; break;
+                case -4:
+                    Check(night.NganHomeVisible && night.FollowupHomeVisible, "morning phone bypassed icons");
+                    Check(PhonePrototype.Instance.GetComponent<UIDocument>().rootVisualElement.Q<VisualElement>("FollowupApp-messages") != null,
+                        "morning messages icon missing");
+                    Capture("n2-morning-home"); break;
+                case -3: Key(true); break;
+                case -2: Key(false); Check(!night.NganHomeVisible && night.State.roomReply == "unanswered", "opening messages sent a reply"); break;
+                case -1:
+                    Check(night.MorningSender == null && PhonePrototype.Instance.GetComponent<UIDocument>().rootVisualElement.Q<VisualElement>("morning-list") != null,
+                        "messages app skipped the conversation list");
+                    Check(story.State.messages.Count == 0 || night.MorningSenders().Count > 0, "conversation list is empty");
+                    Capture("n2-morning-list"); step = -10; break;
+                case -10: Key(true); break;
+                case -9: Key(false); Check(night.MorningSender == night.MorningSenders()[0], "Enter did not open the first conversation: " + night.MorningSender); step = 6; break;
+                case 6: Check(PhonePrototype.Instance.MorningThreadVisible, "morning thread UI missing"); CheckChatLayout(); Capture("n2-ngan"); break;
                 case 7: Key(true); break;
                 case 8:
                     Key(false); Check(night.State.roomReply == "unanswered", "Enter sent a default room reply"); break;
@@ -150,7 +206,7 @@ public static class NightPhoneUiRegression
                 case 14:
                     Key(false); Check(night.State.roomReply == "given", "Enter did not send the selected room reply");
                     story.player.SetPhone(2); break;
-                case 15: Capture("n2-own"); break;
+                case 15: Check(night.FollowupHomeVisible, "own phone bypassed icons"); Capture("n2-own"); break;
                 case 16:
                     story.player.SetPhone(0); night.State.stage = MorningStage.Evening;
                     night.State.readEveningBatch = false; story.Clock.Set("21:08", 1); story.player.SetPhone(1);
@@ -174,10 +230,13 @@ public static class NightPhoneUiRegression
                 case 31:
                     Key(false); Check(!night.NganHomeVisible && night.NganTab == "messages" && night.State.readEveningBatch, "grid did not open messages");
                     Check(!night.State.eveningSent.Contains("Q6"), "opening app also sent its first reply");
+                    Check(night.MorningSender == null && PhonePrototype.Instance.MorningThreadVisible &&
+                        PhonePrototype.Instance.GetComponent<UIDocument>().rootVisualElement.Q<VisualElement>("morning-list") != null,
+                        "evening messages skipped the conversation list");
                     Capture("n2-evening-messages"); break;
                 case 32: Key(true, UnityEngine.InputSystem.Key.Backspace); break;
                 case 33: Key(false); Check(night.NganHomeVisible, "messages back home"); break;
-                case 34: MouseAt(PhotosTileX(), viewportPhone.y + 360, true); break;
+                case 34: ClickApp("photos"); break;
                 case 35:
                     mouseState.buttons = 0; Check(!night.NganHomeVisible && night.NganTab == "photos" && night.State.sawPhotos, "mouse did not open Photos: home=" + night.NganHomeVisible + " tab=" + night.NganTab + " pos=" + mouse.position.ReadValue() + " screen=" + Screen.width + "x" + Screen.height); break;
                 case 36: MouseAt(viewportPhone.center.x, viewportPhone.yMax - 20, true); break;
@@ -212,6 +271,16 @@ public static class NightPhoneUiRegression
                     Check((string)tab.GetValue(night) == "profile", "D did not switch to profile tab"); break;
                 case 53: Capture("n3-profile"); break;
                 case 54:
+                    story.player.SetPhone(2); break;
+                case 55:
+                    Check(night.FollowupHomeVisible, "N3 own phone bypassed icons");
+                    Capture("n3-own-home"); break;
+                case 56: ClickApp("clock"); break;
+                case 57:
+                    mouseState.buttons = 0; Check(!night.FollowupHomeVisible, "N3 clock icon did not open");
+                    Key(true, UnityEngine.InputSystem.Key.Backspace); break;
+                case 58:
+                    Key(false); Check(night.FollowupHomeVisible, "N3 own phone did not return home");
                     foreach (string file in captures)
                         Check(File.Exists(Path.Combine(NightPersistence.DataRoot, file + ".png")), "missing " + file);
                     Debug.Log("NIGHT_PHONE_UI_KEYBOARD_CAPTURE_PASSED"); Finish(0); return;

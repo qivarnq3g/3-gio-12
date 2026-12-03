@@ -117,15 +117,58 @@ public static class NightOneRealisticSetup
         return instance;
     }
 
-    // The ground-floor passage under the second flight runs on under the landing; env_boarding_house is unpacked
-    // in the scene, so its import patch (BoardingStairwell) supplies the wall's look and this supplies collision.
+    // Match the baked wall at the far end of the widened ground-floor passage.
     public const string UnderStairWallName = "Under-stair wall collider";
     static void UnderStairWall(Transform parent)
     {
         foreach (var old in parent.GetComponentsInChildren<Transform>(true).Where(t => t.name == UnderStairWallName).ToList()) Object.DestroyImmediate(old.gameObject);
         var wall = new GameObject(UnderStairWallName); wall.transform.SetParent(parent, false);
         var box = wall.AddComponent<BoxCollider>();
-        box.center = new Vector3(-5.71f, .755f, -39.73f); box.size = new Vector3(.1f, 1.61f, 1.02f);
+        box.center = new Vector3(-5.71f, .755f, -39.632f); box.size = new Vector3(.1f, 1.61f, 1.216f);
+        AddStairwellEnclosure(parent);
+
+    }
+
+    static void AddStairwellEnclosure(Transform parent)
+    {
+        foreach (var existing in Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+            .Where(t => t.name == "Stairwell enclosure colliders").ToArray())
+            Object.DestroyImmediate(existing.gameObject);
+        var shell = new GameObject("Stairwell enclosure colliders");
+        shell.transform.SetParent(parent, false);
+        shell.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+        foreach (var bounds in new[]
+        {
+            new Bounds(new Vector3(-6.7f, 6.775f, -38.975f), new Vector3(.1f, 13.65f, 2.55f)),
+            new Bounds(new Vector3(-4.85f, 6.775f, -37.75f), new Vector3(3.8f, 13.65f, .1f)),
+            new Bounds(new Vector3(-4.85f, 13.525f, -38.975f), new Vector3(3.8f, .15f, 2.55f)),
+        })
+        {
+            var collider = shell.AddComponent<BoxCollider>();
+            collider.center = bounds.center; collider.size = bounds.size;
+        }
+    }
+
+    public static void UpdateStairwellEnclosure()
+    {
+        AssetDatabase.ImportAsset("Assets/Art/Models/Environment/env_boarding_house.fbx", ImportAssetOptions.ForceSynchronousImport | ImportAssetOptions.ForceUpdate);
+        foreach (string path in new[] { SourcePath, ScenePath })
+        {
+            var scene = EditorSceneManager.OpenScene(path);
+            NightOneBoardingSetup.Apply(scene);
+            var door = GameObject.Find("env_room7_door");
+            door.GetComponent<MeshCollider>().sharedMesh = door.GetComponent<MeshFilter>().sharedMesh;
+            var house = GameObject.Find("env_boarding_house");
+            var mesh = house.GetComponent<MeshFilter>().sharedMesh;
+            if (BoardingStairwell.EnsureWideEnclosure(mesh, house.GetComponent<MeshRenderer>().sharedMaterials))
+            { EditorUtility.SetDirty(mesh); AssetDatabase.SaveAssets(); }
+            var root = GameObject.Find("Night1 gameplay");
+            if (root == null) root = GameObject.Find("env_boarding_house");
+            AddStairwellEnclosure(root.transform);
+            EditorSceneManager.SaveScene(scene);
+        }
+        Debug.Log("STAIRWELL_ENCLOSURE_UPDATED");
+        EditorApplication.Exit(0);
     }
 
     [MenuItem("3 Gio 12/Add under-stair wall in Night One Realistic")]
@@ -684,7 +727,9 @@ public static class NightOneRealisticSetup
         EditorSceneManager.OpenScene(ScenePath);
         var dress = GameObject.Find("BH_Dress").GetComponent<MeshFilter>();
         var mesh = dress.sharedMesh;
-        if (AssetDatabase.GetAssetPath(mesh) != DressNoBedMesh) throw new System.Exception("Unexpected boarding dress mesh");
+        var path = AssetDatabase.GetAssetPath(mesh);
+        if (path == NightOneBoardingSetup.StairAsset) { EditorApplication.Exit(0); return; }
+        if (path != DressNoBedMesh) throw new System.Exception("Unexpected boarding dress mesh");
         int removed = RemoveClosedDoorDetails(mesh, dress.GetComponent<MeshRenderer>().sharedMaterials, dress.transform.localToWorldMatrix);
         if (removed > 0) { EditorUtility.SetDirty(mesh); AssetDatabase.SaveAssets(); }
         Debug.Log("OPEN_DOOR_DETAIL_TRIANGLES_REMOVED " + removed);
@@ -693,45 +738,6 @@ public static class NightOneRealisticSetup
 
     static void PlaceRoomMattress(Bounds bed)
     {
-        var filter = Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault(f => f.name == "BH_Dress");
-        if (filter == null || filter.sharedMesh == null) missing.Add("BH_Dress");
-        else
-        {
-            var source = filter.sharedMesh;
-            var mesh = source.name.EndsWith("_without_room7_bed") ? source : Object.Instantiate(source);
-            mesh.name = source.name.EndsWith("_without_room7_bed") ? source.name : source.name + "_without_room7_bed";
-            var toWorld = filter.transform.localToWorldMatrix;
-            var v = mesh.vertices;
-            var bedCut = new Bounds(new Vector3(bed.center.x, bed.min.y + .3f, bed.center.z), new Vector3(bed.size.x + .1f, .7f, bed.size.z + .1f));
-            var cord = new Bounds();
-            cord.SetMinMax(new Vector3(-3.66f, bed.min.y - .01f, -46.1f), new Vector3(-1.97f, bed.min.y + .29f, -45.54f));
-            var materials = filter.GetComponent<MeshRenderer>().sharedMaterials;
-            var wire = AssetDatabase.LoadAssetAtPath<Material>(PbrRoot + "/M_WireBlack.mat");
-            int removed = 0;
-            RemoveClosedDoorDetails(mesh, materials, toWorld);
-            for (int s = 0; s < mesh.subMeshCount; s++)
-            {
-                bool isWire = wire != null && s < materials.Length && materials[s] == wire;
-                var tris = mesh.GetTriangles(s); var keep = new List<int>(tris.Length);
-                for (int i = 0; i < tris.Length; i += 3)
-                {
-                    var c = toWorld.MultiplyPoint3x4((v[tris[i]] + v[tris[i + 1]] + v[tris[i + 2]]) / 3f);
-                    if (bedCut.Contains(c) || (isWire && cord.Contains(c))) removed++; else keep.AddRange(new[] { tris[i], tris[i + 1], tris[i + 2] });
-                }
-                mesh.SetTriangles(keep, s);
-            }
-            if (mesh != source)
-            {
-                System.IO.Directory.CreateDirectory("Assets/Art/MeshesPBR");
-                AssetDatabase.DeleteAsset(DressNoBedMesh);
-                AssetDatabase.CreateAsset(mesh, DressNoBedMesh);
-                var collider = filter.GetComponent<MeshCollider>();
-                if (collider != null && collider.sharedMesh == source) collider.sharedMesh = mesh;
-                filter.sharedMesh = mesh;
-            }
-            if (removed == 0 && mesh != source) missing.Add("BH_Dress room 7 bed triangles");
-        }
-
         var mattress = PlaceProp("prop_mattress_room7", gameplay, Vector3.zero, Quaternion.identity);
         if (mattress == null) { missing.Add("prop_mattress_room7.fbx"); return; }
         var size = RendererBounds(mattress).size;
@@ -851,6 +857,7 @@ public static class NightOneRealisticSetup
     [MenuItem("3 Gio 12/Night 1/Create Realistic (overwrites scene)")]
     public static void Create()
     {
+        NightOneBoardingSetup.RequireAssets();
         missing.Clear(); watchers.Clear();
         if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) != null) AssetDatabase.DeleteAsset(ScenePath);
         if (!AssetDatabase.CopyAsset(SourcePath, ScenePath)) throw new System.Exception("Cannot copy " + SourcePath);
@@ -1040,6 +1047,7 @@ public static class NightOneRealisticSetup
             var t = Child(ghost); var c = t == null ? null : t.GetComponent<Collider>(); var r = t == null ? null : t.GetComponent<Renderer>();
             if (c != null && c.enabled && (r == null || !r.enabled)) { c.enabled = false; Debug.Log("NIGHT1_REAL_HIDDEN_BLOCKER_OFF " + ghost); }
         }
+        NightOneBoardingSetup.Apply(scene);
         SetupNightTwoProps(gameplay);
         var sill = new GameObject("Night1 boarding gate sill").AddComponent<BoxCollider>();
         sill.transform.position = new Vector3(gate.center.x - .02f, -.05f, gate.center.z - 1.1f); sill.size = new Vector3(.5f, .1f, 2.2f);

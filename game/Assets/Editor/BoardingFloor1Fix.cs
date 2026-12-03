@@ -82,7 +82,7 @@ public class BoardingFloor1Fix : AssetPostprocessor
 
         var mesh = filter.sharedMesh;
         var path = AssetDatabase.GetAssetPath(mesh);
-        if (path == DressModel) return;
+        if (path == DressModel || path == NightOneBoardingSetup.StairAsset) return;
         if (path != NightOneRealisticSetup.DressNoBedMesh)
             throw new System.Exception("BH_Dress dùng asset chưa được hỗ trợ: " + path);
 

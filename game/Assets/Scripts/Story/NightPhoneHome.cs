@@ -8,7 +8,50 @@ namespace BaGio12.Story
 {
     public sealed partial class NightTwoMorning
     {
-        bool nganHome = true;
+        bool nganHome = true, ownHome = true;
+        static readonly string[] MorningNganApps = { "messages" };
+        static readonly string[] MorningNganLabels = { "Tin nhắn" };
+        static readonly string[] MorningOwnApps = { "health" };
+        static readonly string[] MorningOwnLabels = { "Sức khỏe" };
+        bool CurrentPhoneHome { get => story.player.ActivePhone == 1 ? nganHome : ownHome;
+            set { if (story.player.ActivePhone == 1) nganHome = value; else ownHome = value; } }
+        public bool FollowupHomeVisible => (story.InNightTwo || story.InNightThree) && page == "" &&
+            !Transitioning && story.player.ActivePhone != 0 && CurrentPhoneHome;
+        public int PhoneHomeSelection => homeSelection;
+        public string FollowupPhoneTitle => story.player.ActivePhone == 1 ? "Máy Ngân" : "Máy của bạn";
+        public string FollowupPhoneDate => story.InNightThree ? "Thứ Năm, 26 tháng 11" : "Thứ Tư, 25 tháng 11";
+
+        public void FollowupApps(out string[] tabs, out string[] labels)
+        {
+            bool ngan = story.player.ActivePhone == 1;
+            if (story.InNightThree)
+            {
+                tabs = ngan ? ThreeNganTabs : ThreeOwnTabs;
+                labels = ngan ? ThreeNganLabels : ThreeOwnLabels;
+                if (ngan && Third.stage < NightThreeStage.Evening)
+                { tabs = MorningNganApps; labels = MorningNganLabels; }
+            }
+            else
+            {
+                tabs = ngan ? NganTabs : MorningOwnApps;
+                labels = ngan ? NganTabLabels : MorningOwnLabels;
+                if (ngan && State.stage < MorningStage.Evening)
+                { tabs = MorningNganApps; labels = MorningNganLabels; }
+            }
+        }
+
+        public void OpenFollowupApp(string id)
+        {
+            if (!FollowupHomeVisible) return;
+            if (story.InNightThree) { OpenThreePhoneTab(id); return; }
+            if (story.player.ActivePhone == 1 && State.stage >= MorningStage.Evening) { OpenNganTab(id); return; }
+            if (story.player.ActivePhone == 1 && id != "messages" || story.player.ActivePhone == 2 && id != "health") return;
+            EnterNganApp();
+            screenChoices.selected = -1;
+        }
+
+        public void ReturnToPhoneHome() { ShowNganHome(); }
+
         Vector2 phoneActionScroll;
         int homeSelection, homeInputFrame = -1, appOpenedFrame = -1;
         static readonly Color PhoneInk = new Color(.95f, .95f, .97f);
@@ -16,32 +59,36 @@ namespace BaGio12.Story
 
         void ResetNganHome(int previous, int next)
         {
-            if (next != 1) return;
-            nganHome = true; homeSelection = 0;
+            if (next == 1) nganHome = true;
+            else if (next == 2) ownHome = true;
+            homeSelection = 0;
         }
 
         void EnterNganApp()
         {
-            if (nganHome) appOpenedFrame = Time.frameCount;
-            nganHome = false;
+            if (CurrentPhoneHome) appOpenedFrame = Time.frameCount;
+            CurrentPhoneHome = false; morningSender = null; morningListSelection = 0;
         }
 
         void ShowNganHome()
         {
-            nganHome = true; scroll = Vector2.zero;
+            CurrentPhoneHome = true; scroll = Vector2.zero; morningSender = null;
         }
 
         // The same wallpaper, four-column grid, rounded app tiles and thin white
         // pictograms as PhonePrototype.ShowHome. Story actions stay in their HUDs.
         bool DrawNganHome(string[] tabs, string[] labels, string current, Action<string> open)
         {
-            if (!nganHome)
+            if (!CurrentPhoneHome)
             {
                 if (Event.current.type == EventType.Repaint && (HudKit.AnyKeyPressed(Key.Home) || current != "calculator" && HudKit.AnyKeyPressed(Key.Backspace)))
                 { ShowNganHome(); return true; }
                 var back = new Rect(PhoneScreen.x + PhonePad, PhoneHeaderTop + 116, PhoneScreen.width - 2 * PhonePad, 44);
-                HudKit.Label(back, "‹  Màn hình chính", 22, PhoneInk);
-                if (TabClicked(back) || TabClicked(new Rect(PhoneScreen.center.x - 90, PhoneScreen.yMax - 36, 180, 36)))
+                // PhonePrototype draws its own header and back button over the morning messages.
+                var proto = BaGio12.Prototype.PhonePrototype.Instance;
+                bool ownScreen = proto != null && proto.MorningThreadVisible;
+                if (!ownScreen) HudKit.Label(back, "‹  Màn hình chính", 22, PhoneInk);
+                if (!ownScreen && TabClicked(back) || TabClicked(new Rect(PhoneScreen.center.x - 90, PhoneScreen.yMax - 36, 180, 36)))
                 { ShowNganHome(); HudKit.Tick(); return true; }
                 // A retained A/D shortcut doesn't replace the app launcher. Arrows
                 // belong to the grid or the current app's choices, never both.
@@ -58,16 +105,6 @@ namespace BaGio12.Story
                 return appOpenedFrame == Time.frameCount;
             }
 
-            var wallpaper = Resources.Load<Texture2D>("Scenes/phong-tro");
-            HudKit.RoundedImage(PhoneScreen, wallpaper, new Color(.72f, .72f, .72f), 48);
-            HudKit.Round(PhoneScreen, new Color(0, 0, 0, .35f), 48);
-            float left = PhoneScreen.x + PhonePad, width = PhoneScreen.width - 2 * PhonePad;
-            float top = PhoneScreen.y;
-            HudKit.Label(new Rect(left, top + 26, width, 30), "Máy Ngân", 20, PhoneInk);
-            if (story.InNightThree) HudKit.Label(new Rect(left, top + 26, width, 30), "Pin " + Third.battery + "%", 18, PhoneInk, false, TextAnchor.UpperRight);
-            HudKit.Label(new Rect(left, top + 112, width, 100), story.State.clock, 76, PhoneInk);
-            HudKit.Label(new Rect(left, top + 212, width, 38), story.InNightThree ? "Thứ Năm, 26 tháng 11" : "Thứ Tư, 25 tháng 11", 22, PhoneInk);
-
             homeSelection = Mathf.Clamp(homeSelection, 0, tabs.Length - 1);
             bool activate = false;
             if (Event.current.type == EventType.Repaint && homeInputFrame != Time.frameCount)
@@ -81,6 +118,22 @@ namespace BaGio12.Story
                 if (selected != homeSelection) HudKit.Tick();
                 activate = HudKit.AnyKeyPressed(Key.Enter, Key.NumpadEnter);
             }
+            if (BaGio12.Prototype.PhonePrototype.Instance != null)
+            {
+                HudKit.Footer("↑ ↓ ← →", "Chọn ứng dụng", "Enter", "Mở", "Esc", "Cất máy");
+                if (activate) { open(tabs[homeSelection]); HudKit.Tick(); }
+                return true;
+            }
+            var wallpaper = Resources.Load<Texture2D>("Scenes/phong-tro");
+            HudKit.RoundedImage(PhoneScreen, wallpaper, new Color(.72f, .72f, .72f), 48);
+            HudKit.Round(PhoneScreen, new Color(0, 0, 0, .35f), 48);
+            float left = PhoneScreen.x + PhonePad, width = PhoneScreen.width - 2 * PhonePad;
+            float top = PhoneScreen.y;
+            HudKit.Label(new Rect(left, top + 26, width, 30), "Máy Ngân", 20, PhoneInk);
+            if (story.InNightThree) HudKit.Label(new Rect(left, top + 26, width, 30), "Pin " + Third.battery + "%", 18, PhoneInk, false, TextAnchor.UpperRight);
+            HudKit.Label(new Rect(left, top + 112, width, 100), story.State.clock, 76, PhoneInk);
+            HudKit.Label(new Rect(left, top + 212, width, 38), story.InNightThree ? "Thứ Năm, 26 tháng 11" : "Thứ Tư, 25 tháng 11", 22, PhoneInk);
+
             float cell = width / 4;
             for (int i = 0; i < tabs.Length; i++)
             {

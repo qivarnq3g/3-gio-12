@@ -4,7 +4,7 @@ using UnityEngine;
 
 public class BoardingHouseZFight : AssetPostprocessor
 {
-    public override uint GetVersion() => 1;
+    public override uint GetVersion() => 2;
 
     public const float Depth = .005f;
 

@@ -77,9 +77,11 @@ namespace BaGio12.Story
         void DrawNganEvening()
         {
             PhoneLayout(out float left, out float listWidth, out float choiceX, out float choiceWidth);
-            HudKit.Heading(left, PhoneHeaderTop, story.State.clock, "Máy Ngân", listWidth);
-            CloseAction("Cất máy");
+            if (MessagesBackToList()) return;
             if (DrawNganHome(NganTabs, NganTabLabels, NganTab, OpenNganTab)) return;
+            if (MessagesList()) return;
+            if (!ProtoMessages) HudKit.Heading(left, PhoneHeaderTop, story.State.clock, "Máy Ngân", listWidth);
+            CloseAction("Cất máy");
             float top = PhoneHeaderTop + 180;
             var body = new Rect(left, top, listWidth, PhoneScreen.yMax - top - 30);
             switch (NganTab)
@@ -102,8 +104,9 @@ namespace BaGio12.Story
                 else HudKit.Footer("A D", "Đổi mục", "Esc", "Cất máy");
                 return;
             }
-            if (choices) HudKit.Footer("W S", "Chọn", "Enter", confirm, "Backspace", "Màn hình chính", "Esc", "Cất máy");
-            else HudKit.Footer("Backspace", "Màn hình chính", "Esc", "Cất máy");
+            string back = ProtoMessages ? "Danh sách" : "Màn hình chính";
+            if (choices) HudKit.Footer("W S", "Chọn", "Enter", confirm, "Backspace", back, "Esc", "Cất máy");
+            else HudKit.Footer("Backspace", back, "Esc", "Cất máy");
         }
 
         void TextBlock(Rect area, string text)
@@ -116,10 +119,11 @@ namespace BaGio12.Story
 
         void DrawEveningMessages(Rect area, float choiceX, float choiceWidth)
         {
-            DrawMessageList(area);
+            if (!ProtoMessages) DrawMessageList(area);
             var items = new List<(string label, Action run, bool enabled)>();
+            // Questions go to Mẹ, so they are offered inside Mẹ's chat only.
             foreach (string id in NightTwoEvening.QuestionIds)
-                if (CanSend(id)) { string send = id; items.Add((NightTwoEvening.QuestionText(id), () => SendEvening(send), true)); }
+                if (CanSend(id) && (!ProtoMessages || morningSender == "Mẹ")) { string send = id; items.Add((NightTwoEvening.QuestionText(id), () => SendEvening(send), true)); }
             if (items.Count == 0) { TabFooter(false); return; }
             HudKit.Label(new Rect(choiceX, 246, choiceWidth, 30), "Trả lời", 20, HudKit.Fade(HudKit.Paper, .45f));
             PickPhoneActions(choiceX, 284, choiceWidth, items, explicitChoice: CanSend("room:given"));
