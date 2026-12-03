@@ -1,0 +1,45 @@
+{
+  "startedAt": "2026-12-02T17:37:59.756361+00:00",
+  "probes": [
+    {
+      "elapsedSeconds": 0.3,
+      "correctPasswordStatus": 401
+    },
+    {
+      "elapsedSeconds": 60.01,
+      "correctPasswordStatus": 401
+    },
+    {
+      "elapsedSeconds": 600.01,
+      "correctPasswordStatus": 401
+    },
+    {
+      "elapsedSeconds": 890.0,
+      "correctPasswordStatus": 401
+    },
+    {
+      "elapsedSeconds": 905.01,
+      "correctPasswordStatus": 200
+    }
+  ],
+  "accountCreated": 201,
+  "initialCorrectLogin": 200,
+  "wrongStatuses": [
+    401,
+    401,
+    401,
+    401,
+    401
+  ],
+  "lockedAt": "2026-12-02T17:38:18.224058+00:00",
+  "genericErrorMatchesUnknownEmail": true,
+  "status": "Đạt",
+  "observedLockoutBoundarySeconds": [
+    890.0,
+    905.01
+  ],
+  "testAccountDeleteStatus": 204,
+  "assignedSessionFinalStatus": 200,
+  "finishedAt": "2026-12-02T17:53:25.741541+00:00",
+  "timingNote": "Mốc đo bắt đầu sau phản hồi lần sai thứ năm và khoảng nghỉ 3 giây. Các mốc thăm dò là thời điểm bắt đầu yêu cầu; thời hạn được xác minh trong khoảng thăm dò, không đo chính xác tới mili giây."
+}

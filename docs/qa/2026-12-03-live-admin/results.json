@@ -16,15 +16,16 @@
       ],
       "correctAfterFiveWrong": 401,
       "genericErrors": true,
-      "full15MinuteWaitVerified": false,
+      "full15MinuteWaitVerified": true,
       "selfGuardScope": "test account and assigned account",
       "assignedAccountGuards": {
         "selfLock": 409,
         "selfDelete": 409,
         "sessionStillValid": 200
       },
-      "status": "Chưa kiểm đủ",
-      "limitation": "Đã kiểm bị chặn ngay sau 5 lần sai; chưa đo đủ thời hạn 15 phút trước khi dọn tài khoản thử."
+      "status": "Đạt (API máy chủ thật)",
+      "timedEvidence": "tc22-timed.json",
+      "timingPrecisionNote": "Vẫn bị chặn ở mốc 890 giây, đăng nhập được ở 905 giây tính từ mốc đo sau khoảng nghỉ 3 giây; xem ghi chú mốc đo trong bằng chứng."
     },
     "TC28Start": {
       "acceptedStatus": 200,
@@ -91,15 +92,19 @@
       "playersMatch": true,
       "sessionsMatch": true,
       "playtimeMatch": true,
-      "eventsAvailable": false,
+      "eventsAvailable": true,
       "vietnameseTextAvailable": false,
-      "application": "Apple Numbers; both CSVs opened; summary 4 columns, events 19 columns",
-      "status": "Chưa kiểm đủ"
+      "application": "Apple Numbers; both refreshed exports opened; row/column counts match CSV",
+      "status": "Chưa kiểm đủ",
+      "post0600Evidence": "post0600-audit.json",
+      "limitation": "Live CSV data contains only ASCII; Vietnamese rendering cannot be verified from this export."
     },
     "TC24": {
       "status": "Chưa kiểm đủ",
-      "reason": "Before 06:00 Windows acceptance window; no synthetic telemetry sent",
-      "dashboardHTTP": 200
+      "reason": "Checked after 06:00; existing events reconcile, but missing session_ended, ending_reached, player_caught and full three-night coverage; ZIP provenance not established",
+      "dashboardHTTP": 200,
+      "post0600Evidence": "post0600-audit.json",
+      "uiEvidence": "post0600-ui.json"
     }
   }
 }
