@@ -1,7 +1,7 @@
 Nét vẽ bên trong các biểu tượng ở thư mục này (và mũi tên, nút tải về trong
 assets/css/style.css, drop.html, drop/index.html) dựa theo bộ biểu tượng Lucide
-(https://lucide.dev). Nền ô vuông bo cong, lớp bóng và biểu tượng cá bống
-(ca-bong.svg) do nhóm vẽ.
+(https://lucide.dev). Nền ô vuông bo cong và biểu tượng cá bống (ca-bong.svg)
+do nhóm vẽ.
 
 Biểu tượng Lucide đã dùng: book-open, camera, building, heart, cake, house,
 plane, scissors, image, lock, download, chevron-right. Trong đó lock, download,
